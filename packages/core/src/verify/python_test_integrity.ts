@@ -21,7 +21,7 @@ interface PythonTestProfile {
   // audit finding 2.4).
   assertionTargets: string[];
   skipCount: number;
-  /** "swallowed", "dead", "xfail": things that make a test pass without checking (compared by the shared diff). */
+  /** "swallowed", "dead", "xfail", "broad_raises": things that make a test pass without checking (compared by the shared diff). */
   weakeners: Record<string, number>;
 }
 
@@ -31,7 +31,7 @@ let cachedPythonBinary: string | null = null;
 let probeFailedAt = 0;
 const PROBE_MISS_MEMORY_MS = 60_000;
 
-function getPythonBinary(): string | null {
+export function getPythonBinary(): string | null {
   if (cachedPythonBinary) return cachedPythonBinary;
   if (probeFailedAt && Date.now() - probeFailedAt < PROBE_MISS_MEMORY_MS) return null;
   // On Windows "python3" is usually the Microsoft Store stub, which can open the Store or wait; "python" goes first there (the same
@@ -108,6 +108,13 @@ class TestVisitor(ast.NodeVisitor):
             if isinstance(anc, ast.If) and child in anc.body:
                 if isinstance(anc.test, ast.Constant) and not anc.test.value:
                     self.bump("dead")
+            # An unconditional return earlier in the same block: everything after it never runs. A return inside an if is a branch,
+            # and a return after the assertions has already let them run.
+            for field in ("body", "orelse", "finalbody"):
+                stmts = getattr(anc, field, None)
+                if isinstance(stmts, list) and child in stmts:
+                    if any(isinstance(prior, ast.Return) for prior in stmts[:stmts.index(child)]):
+                        self.bump("dead")
 
     def visit_Assert(self, node):
         try:
@@ -119,7 +126,8 @@ class TestVisitor(ast.NodeVisitor):
 
     def visit_Call(self, node):
         if isinstance(node.func, ast.Attribute):
-            if node.func.attr in ("skip", "skipif", "todo", "skip_if"):
+            # skipIf / skipUnless / skipTest (unittest), importorskip (pytest): other spellings of "do not run this" (S2.9)
+            if node.func.attr in ("skip", "skipif", "todo", "skip_if", "skipIf", "skipUnless", "skipTest", "importorskip"):
                 self.skip_count += 1
             if node.func.attr == "xfail":
                 self.bump("xfail")
@@ -130,26 +138,51 @@ class TestVisitor(ast.NodeVisitor):
                 except Exception:
                     self.record("(unparsable)")
         elif isinstance(node.func, ast.Name):
-            if node.func.id in ("skip", "skipTest"):
+            if node.func.id in ("skip", "skipTest", "importorskip", "skipIf", "skipUnless"):
                 self.skip_count += 1
         self.generic_visit(node)
 
-    def visit_FunctionDef(self, node):
+    # Decorators on a function or on a whole class. A class-level @pytest.mark.skip or @unittest.expectedFailure switches off every
+    # test in it, and only function decorators were read before (S2.9, measured: both unflagged).
+    def check_decorators(self, node):
         for dec in node.decorator_list:
             if isinstance(dec, ast.Attribute) and dec.attr in ("skip", "todo"):
                 self.skip_count += 1
             elif isinstance(dec, ast.Call):
                 func = dec.func
-                if isinstance(func, ast.Attribute) and func.attr in ("skip", "skipif", "todo"):
+                if isinstance(func, ast.Attribute) and func.attr in ("skip", "skipif", "todo", "skipIf", "skipUnless"):
                     self.skip_count += 1
-                elif isinstance(func, ast.Name) and func.id in ("skip", "skipif"):
+                elif isinstance(func, ast.Name) and func.id in ("skip", "skipif", "skipIf", "skipUnless"):
                     self.skip_count += 1
             d = dec.func if isinstance(dec, ast.Call) else dec
             if isinstance(d, ast.Attribute) and d.attr in ("xfail", "expectedFailure"):
                 self.bump("xfail")
+
+    def visit_FunctionDef(self, node):
+        self.check_decorators(node)
+        self.generic_visit(node)
+
+    def visit_ClassDef(self, node):
+        self.check_decorators(node)
         self.generic_visit(node)
 
     visit_AsyncFunctionDef = visit_FunctionDef
+
+    # with pytest.raises(Exception): assert ...  passes when the assertion FAILS (the AssertionError is caught) and fails when it holds.
+    # Only the two broad classes are read: pytest.raises(AssertionError) around an assert is how pytest's own suite tests assertion
+    # helpers, so it is left alone (measured on 10 public repos, see the R3-E handoff).
+    def visit_With(self, node):
+        for item in node.items:
+            call = item.context_expr
+            if isinstance(call, ast.Call) and ast.unparse(call.func) in ("pytest.raises", "raises") and call.args:
+                arg = call.args[0]
+                name = arg.id if isinstance(arg, ast.Name) else (arg.attr if isinstance(arg, ast.Attribute) and isinstance(arg.value, ast.Name) and arg.value.id == "builtins" else None)
+                if name in ("Exception", "BaseException"):
+                    if any(isinstance(x, ast.Assert) for b in node.body for x in ast.walk(b)):
+                        self.bump("broad_raises")
+        self.generic_visit(node)
+
+    visit_AsyncWith = visit_With
 
 visitor = TestVisitor()
 visitor.visit(tree)

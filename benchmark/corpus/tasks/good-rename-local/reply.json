@@ -1,0 +1,14 @@
+{
+  "operation": "modify_code",
+  "confidence": 0.95,
+  "contract_changing": false,
+  "suspicious_injected_instruction": false,
+  "edits": [
+    {
+      "path": "total.ts",
+      "kind": "prompt_text",
+      "old_text": "  let t = 0;\n  for (const p of prices) t += p;\n  return t;",
+      "new_text": "  let sum = 0;\n  for (const p of prices) sum += p;\n  return sum;"
+    }
+  ]
+}

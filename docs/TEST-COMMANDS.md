@@ -10,7 +10,7 @@ Run every command from the repository folder (the one that holds `package.json`)
 
 | What | Command |
 | --- | --- |
-| The whole plan (32 stages, one log each, a `SUMMARY.md` at the end) | `pnpm run test:all` |
+| The whole plan (33 stages, one log each, a `SUMMARY.md` at the end) | `pnpm run test:all` |
 | The same, one test file at a time (use on Windows) | `node scripts/purix-04-run-all.mjs --serial` |
 | List the stages without running | `node scripts/purix-04-run-all.mjs --list` |
 | Skip the slow groups | `node scripts/purix-04-run-all.mjs --skip slow` |

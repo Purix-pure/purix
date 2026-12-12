@@ -10,11 +10,14 @@ async function loadConfigRuntime() {
 }
 
 export function registerConfigCommands(program: Command) {
-  const configCmd = program.command("config").description("List optional data flows, or read or change local Purix configuration for this project");
+  const configCmd = program.command("config").description("List optional data flows, or read or change local Purix configuration for this project")
+    .option("--json", "with no subcommand (or with list): print the optional data flows as one JSON document (schema purix.config.list)");
 
   // TR-C07: `purix config` (and `purix config list`) show every optional flow, its state and last upload.
   // Read-only; see config_flows.ts.
-  const showFlows = async () => {
+  // `--json` is declared on `config` and on `config list`; optsWithGlobals() reads it whichever of the two the command line put it on.
+  const showFlows = async (_opts: unknown, command: Command) => {
+    const asJson = Boolean(command.optsWithGlobals<{ json?: boolean }>().json);
     const { describeOptionalFlows, formatFlows } = await import("./config_flows.js");
     const { readTelemetry, effectiveConsent, hasStoredChoice } = await import("@purix/core/usage/consent");
     const { loadSession } = await import("@purix/core/security/session");
@@ -38,17 +41,21 @@ export function registerConfigCommands(program: Command) {
       keySource = providers.providerKeyStatus(providerId)?.source ?? null;
     } catch { /* no provider configured */ }
 
-    console.log(formatFlows(describeOptionalFlows({
+    const flows = describeOptionalFlows({
       telemetry: { stored: hasStoredChoice(), state: t.state, crashDiagnostics: t.crashDiagnostics, effective: { sharing: eff.reason === "enabled", reason: eff.reason } },
       login,
       savingsSyncFileTime: syncTime,
       apiUrl: purixEnv("PURIX_API_URL") ?? DEFAULT_API_BASE_URL,
       provider: { id: providerId, keySource },
       webhookUrlSet: Boolean(purixEnv("PURIX_WEBHOOK_URL")),
-    })));
+    });
+    if (asJson) { await (await import("./data_commands_json.js")).configListJson(flows); return; }
+    console.log(formatFlows(flows));
   };
   configCmd.action(showFlows);
-  configCmd.command("list").description("List every optional data flow, its state and when it last sent anything").action(showFlows);
+  configCmd.command("list").description("List every optional data flow, its state and when it last sent anything")
+    .option("--json", "print the optional data flows as one JSON document (schema purix.config.list)")
+    .action(showFlows);
 
   configCmd
     .command("set <key> <value>")
@@ -70,9 +77,11 @@ export function registerConfigCommands(program: Command) {
   configCmd
     .command("get <key>")
     .description("Show a config value")
-    .action(async (key: string) => {
+    .option("--json", "print the key and its value as one JSON document (schema purix.config.get; a key that is not set has set: false and value: null)")
+    .action(async (key: string, _opts: unknown, command: Command) => {
       const runtime = await loadConfigRuntime();
       const value = runtime.config.get(key);
+      if (command.optsWithGlobals<{ json?: boolean }>().json) { await (await import("./data_commands_json.js")).configGetJson(key, value); return; }
       console.log(value === undefined ? `(not set)` : String(value));
     });
 

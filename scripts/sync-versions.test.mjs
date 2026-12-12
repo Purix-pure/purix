@@ -83,6 +83,37 @@ test("a bump changes every site, rolls the changelog, and --check passes afterwa
   assert.doesNotMatch(readFileSync(join(d, "pnpm-lock.yaml"), "utf8"), new RegExp(`specifier: workspace:\\^${old.replace(/\./g, "\\.")}`));
 });
 
+test("`next` works out the following version, sets it everywhere, and --check passes afterwards", () => {
+  const d = fixture();
+  assert.equal(run(d, "9.9.9-test.9").code, 0);
+  const r = run(d, "next");
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /"next" after 9\.9\.9-test\.9 is 9\.9\.9-test\.10/);
+  assert.equal(rootVersion(d), "9.9.9-test.10");
+  for (const p of ["core", "mcp-server", "cli"]) assert.equal(JSON.parse(readFileSync(join(d, `packages/${p}/package.json`), "utf8")).version, "9.9.9-test.10");
+  assert.equal(run(d, "--check").code, 0);
+});
+
+test("`next --dry-run` names the version and writes nothing; a plain version goes up one patch", () => {
+  const d = fixture();
+  assert.equal(run(d, "9.9.9").code, 0);
+  const before = snapshot(d);
+  const r = run(d, "next", "--dry-run");
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /is 9\.9\.10/);
+  assert.equal(snapshot(d), before);
+});
+
+test("--check fails when the Dockerfile installs a different pnpm than packageManager says", () => {
+  const d = fixture();
+  const f = join(d, "Dockerfile");
+  if (!existsSync(f)) return;
+  writeFileSync(f, readFileSync(f, "utf8").replace(/ARG PNPM_VERSION=\d+\.\d+\.\d+/, "ARG PNPM_VERSION=1.0.0"));
+  const r = run(d, "--check");
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /Dockerfile: ARG PNPM_VERSION is 1\.0\.0/);
+});
+
 test("a lower version is refused and nothing changes; --allow-downgrade overrides", () => {
   const d = fixture();
   assert.equal(run(d, "9.9.9-test.5").code, 0);

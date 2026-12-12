@@ -9,7 +9,7 @@
 // `version` and cannot be looked up from the manifest alone. A lockfile does name exact versions. A git, URL, path or workspace
 // source is not a registry version at all and is never given one.
 
-import { isLockfile, isPyproject, lockPairs, pyprojectPairs } from "./lock_parsers.js";
+import { isLockfile, isPyproject, lockPairs, normalizePypiName, pyprojectPairs } from "./lock_parsers.js";
 
 export interface DepPair {
   ecosystem: "npm" | "PyPI";
@@ -92,11 +92,14 @@ function npmPairsFromPackageJson(text: string): Map<string, DepPair> | undefined
 function pypiPairsFromRequirements(text: string): Map<string, DepPair> {
   const out = new Map<string, DepPair>();
   for (const raw of text.split(/\r?\n/)) {
-    const line = raw.replace(/\s#.*$/, "").trim();
+    // A trailing "\" continues the line (pip's --hash style); it is not part of the spec.
+    const line = raw.replace(/\s#.*$/, "").replace(/\s*\\$/, "").trim();
     if (!line || line.startsWith("#") || line.startsWith("-")) continue;
+    // A URL, VCS or path requirement has no registry name: without this, `git+https://...` read as the name "git" and `https://...whl` as "https".
+    if (/^(?:[a-z][a-z0-9+.-]*:\/\/|git\+|\.{0,2}[\\/]|~[\\/]|[A-Za-z]:[\\/])/i.test(line)) continue;
     const m = /^([A-Za-z0-9][A-Za-z0-9._-]*)(?:\[[^\]]*\])?\s*(.*)$/.exec(line.split(";")[0] ?? "");
     if (!m) continue;
-    const name = (m[1] ?? "").toLowerCase().replace(/_/g, "-");
+    const name = normalizePypiName(m[1] ?? "");
     const rest = (m[2] ?? "").trim();
     const pin = /^===?\s*([0-9][0-9A-Za-z.+!_-]*)$/.exec(rest);
     out.set(name, { ecosystem: "PyPI", name, spec: rest || "(unpinned)", ...(pin ? { version: pin[1] } : {}) });

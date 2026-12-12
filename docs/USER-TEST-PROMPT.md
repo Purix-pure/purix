@@ -4,7 +4,7 @@ Give the block below to the coding agent (OpenCode) in a copy of the Purix repo 
 
 What changed from the first version, and why:
 
-- It named commands that do not exist at the top level (`purix list`, `purix show`, `purix find`, `purix doctor`). Searching components is the MCP tool `purix_find`; the CLI has subcommands such as `purix lang list` and `purix tools list`. The agent now reads `--help` and uses only what it lists.
+- It named commands that do not exist at the top level (`purix list`, `purix show`, `purix find`; `purix doctor` was missing then and exists now). Searching components is the MCP tool `purix_find`; the CLI has subcommands such as `purix lang list` and `purix tools list`. The agent now reads `--help` and uses only what it lists.
 - It never said that diff approval is human-only by design. An agent that cannot answer `[y/N]` has found the gate working, not a bug. The agent now stops at a pending approval and the person answers in a terminal.
 - A copy of the repo whose files were moved or removed shows "drifted" for every component. The agent now runs `purix check` first and reports that as a setup problem, not a Purix failure.
 - It had no phase for stored credentials. Phase 14 covers them.

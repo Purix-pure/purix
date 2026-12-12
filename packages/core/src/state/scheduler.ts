@@ -26,6 +26,9 @@ import { userStateDir } from "../usage/consent.js";
 import { mkdirSync, readFileSync as readFileSyncFs } from "node:fs";
 import { randomBytes } from "node:crypto";
 
+/** The one place this file talks to the person (single-point rule R1). Same stream as before: stderr. */
+const say = (line: string): void => console.error(line);
+
 interface ScheduledTask {
   name: string;
   // Part 2 (hot reload) fix: this used to be a plain `intervalMs: number`
@@ -154,7 +157,7 @@ export function runAuditVerifyNow(opts: { verifyChain?: typeof verifyAuditChainW
 
 function reportAuditStatus(status: AuditVerifyStatus): void {
   if (status.state === "failed" || status.state === "busy") {
-    console.error(status.state === "failed" ? `[scheduler] Audit verification FAILED: ${status.problems.join("; ")}` : `[scheduler] Audit verification skipped: ${status.warnings.join("; ")}.`);
+    say(status.state === "failed" ? `[scheduler] Audit verification FAILED: ${status.problems.join("; ")}` : `[scheduler] Audit verification skipped: ${status.warnings.join("; ")}.`);
   }
 }
 
@@ -206,7 +209,7 @@ function runTask(task: ScheduledTask): void {
     task.run();
   } catch (err) {
     // Surface errors explicitly, not silently
-    console.error(`[scheduler] Task "${task.name}" failed: ${err instanceof Error ? err.message : String(err)}`);
+    say(`[scheduler] Task "${task.name}" failed: ${err instanceof Error ? err.message : String(err)}`);
   }
 }
 
@@ -260,7 +263,7 @@ export function startScheduler(announce: boolean = true): void {
   if (schedulerInterval.unref) schedulerInterval.unref();
 
   if (announce) {
-    console.error(`[scheduler] Started, polling every ${POLL_INTERVAL_MS}ms for due tasks`);
+    say(`[scheduler] Started, polling every ${POLL_INTERVAL_MS}ms for due tasks`);
   }
 
   // A2a-1: check the audit chain once now. The hourly task never ran inside a short CLI command (the process is gone before the
@@ -300,7 +303,7 @@ registerScheduledTask(
     try {
       pruneAuditChain(olderThanMs);
     } catch (err) {
-      console.error(`[scheduler] Audit chain pruning failed: ${err instanceof Error ? err.message : String(err)}`);
+      say(`[scheduler] Audit chain pruning failed: ${err instanceof Error ? err.message : String(err)}`);
     }
   }
 );

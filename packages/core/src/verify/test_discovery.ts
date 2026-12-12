@@ -117,9 +117,9 @@ function parseJsonc(text: string): any {
   return JSON.parse(out.replace(/,(\s*[}\]])/g, "$1"));
 }
 
-interface AliasConfig { baseUrl: string | null; paths: { prefix: string; suffix: string; targets: string[] }[] }
+export interface AliasConfig { baseUrl: string | null; paths: { prefix: string; suffix: string; targets: string[] }[] }
 
-function loadAliases(baseDir: string): AliasConfig {
+export function loadAliases(baseDir: string): AliasConfig {
   const cfg: AliasConfig = { baseUrl: null, paths: [] };
   const p = join(baseDir, "tsconfig.json");
   if (!existsSync(p)) return cfg;
@@ -194,6 +194,25 @@ export function deriveImportEdges(files: string[], baseDir: string): { from: str
     }
   }
   return [...edges.values()];
+}
+
+/**
+ * S3.1: the project files ONE file imports, resolved against the disk instead of a pre-built file list, so nothing has to walk the
+ * repository first. Same specifier reader and resolver as deriveImportEdges; package imports and anything that matches no file on
+ * disk are left out. `aliases` can be passed in when many files are resolved in one go (loadAliases reads tsconfig.json).
+ */
+export function importTargetsOnDisk(fromRel: string, baseDir: string, aliases: AliasConfig = loadAliases(baseDir)): string[] {
+  const from = norm(fromRel);
+  if (!isJsTsFile(from)) return [];
+  let source: string;
+  try { source = readFileSync(join(baseDir, from), "utf-8"); } catch { return []; }
+  const onDisk = { has: (p: string): boolean => { try { return statSync(join(baseDir, p)).isFile(); } catch { return false; } } } as unknown as Set<string>;
+  const out = new Set<string>();
+  for (const spec of extractSpecifiers(source)) {
+    const to = resolveSpecifier(spec, from, onDisk, aliases);
+    if (to !== null && to !== from) out.add(to);
+  }
+  return [...out].sort();
 }
 
 export function discoverRelatedTests(changedPaths: string[], baseDir: string): TestDiscovery {

@@ -1,6 +1,6 @@
 {
   "name": "purix-monorepo",
-  "version": "0.4.0-beta.5",
+  "version": "0.4.0-beta.6",
   "private": true,
   "type": "module",
   "engines": {
@@ -19,6 +19,7 @@
     "benchmark:analyze": "node --import tsx scripts/benchmark-analyze.ts",
     "benchmark:run": "node --import tsx scripts/benchmark-run.ts",
     "eval:l1": "node --import tsx scripts/eval-l1.ts",
+    "eval:l2": "node --import tsx scripts/eval-l2.ts",
     "single-point-check": "node --import tsx scripts/check-single-point.ts",
     "single-point-check:test": "node --import tsx --test scripts/check-single-point.test.ts",
     "env-docs-check": "node --import tsx scripts/check-env-docs.ts",
@@ -36,6 +37,12 @@
     "tool-boundary-check:test": "node --import tsx --test scripts/check-tool-boundary.test.ts",
     "artifact-check": "node --import tsx scripts/check-no-toolchain-artifacts.ts",
     "version-check": "node scripts/sync-versions.mjs --check",
+    "exposure-quotes:check": "node scripts/spikes/check-exposure-quotes.mjs",
+    "e2e-corpus": "node scripts/e2e-corpus.mjs run",
+    "e2e-corpus:test": "node --import tsx --test scripts/e2e-corpus.test.ts",
+    "eval-l2-compare:test": "node --test scripts/eval-l2-compare.test.mjs scripts/eval-l2-regression-candidates.test.mjs scripts/eval-l2-live-workflow.test.mjs",
+    "calibrate-tokens": "node --import tsx scripts/calibrate-tokens.ts",
+    "calibrate-tokens:test": "node --import tsx --test scripts/calibrate-tokens.test.ts",
     "version-set": "node scripts/sync-versions.mjs",
     "version-check:test": "node --test scripts/sync-versions.test.mjs",
     "registry-check:test": "node --test scripts/check-registry.test.mjs",
@@ -56,7 +63,7 @@
     "@modelcontextprotocol/sdk": "catalog:",
     "cross-spawn": "catalog:"
   },
-  "description": "Governance-first AI coding agent platform. Purix classifies and verifies AI-driven code modifications *before* they run — in a sandbox, against your test suite, with a human confirmation checkpoint for anything risky — rather than applying a change and hoping it was safe.",
+  "description": "Governance-first AI coding agent platform. Purix classifies and verifies AI-driven code modifications before they land: in a copy of your project (isolated where a sandbox tool exists), against your test suite, with a person asked to confirm when a gate holds the change, rather than applying a change and hoping it was safe.",
   "main": "index.js",
   "directories": {
     "doc": "docs"

@@ -46,6 +46,7 @@ export type EventKind =
   | "secrets_scrubbed" // known secret formats were redacted from text bound for, or returned by, a model provider (detail: direction, count, formats as name -> count; never a value)
   | "apply_rolled_back" // a change was applied to files and then undone because the write failed or the manifest changed underneath it (detail: reason, rollback_failed); it never reached the audit chain
   | "audit_run" // `purix audit` / `purix_audit` ran (detail: pinning_findings, vuln {ran, findings, by_severity | reason}, tracked_files, idiom {ran, findings | reason}); ran:false means not checked, never clean
+  | "change_review" // report-only review checks ran on a change (detail: rules as name -> count, not_checked count, files; never a file's text)
   | "dependency_lookup"; // PURIX_DEP_LOOKUP ran for a change that adds or raises dependencies (detail: mode, registry exists/missing/unanswered, advisories pairs/with/unanswered, missing_names, vulnerable; "unanswered" means not checked)
 
 export interface EventRecord {

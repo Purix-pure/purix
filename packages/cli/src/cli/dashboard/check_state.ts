@@ -10,7 +10,8 @@
 // looking at it), reach the network (`purix check` makes no network call), or run a model.
 import { execFile } from "node:child_process";
 import { existsSync } from "node:fs";
-import { fileURLToPath } from "node:url";
+import { createRequire } from "node:module";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 export type CardOutcome = "pass" | "fail" | "error" | "skipped" | "not-applicable";
 
@@ -94,15 +95,31 @@ export function createCheckStateProvider(opts: CheckStateOptions): CheckStatePro
   };
 }
 
-/** Loader flags (`--import x`, `--require x`) that still mean the same thing in a child started in another folder: absolute paths and URLs only. */
+const LOADER_FLAGS = new Set(["--import", "--require", "-r", "--loader", "--experimental-loader"]);
+const ABSOLUTE_VALUE = /^(\/|file:|[A-Za-z]:[\\/])/;
+
+/**
+ * Loader flags (`--import x`, `--require x`, `--loader x`, and the `--flag=x` spelling) that still mean the same thing in a child started in
+ * another folder: absolute paths and URLs only. `--loader` is there because tsx passes its loader that way on a Node version it does not
+ * know supports `--import`; a child without it would run a .ts file bare and stop at once.
+ */
 export function loaderArgs(execArgv: readonly string[]): string[] {
   const out: string[] = [];
-  for (let i = 0; i < execArgv.length - 1; i++) {
-    const flag = execArgv[i]!;
-    const value = execArgv[i + 1]!;
-    if ((flag === "--import" || flag === "--require" || flag === "-r") && /^(\/|file:|[A-Za-z]:[\\/])/.test(value)) { out.push(flag, value); i++; }
+  for (let i = 0; i < execArgv.length; i++) {
+    const arg = execArgv[i]!;
+    const joined = arg.match(/^(--[a-z-]+)=(.*)$/);
+    if (joined && LOADER_FLAGS.has(joined[1]!) && ABSOLUTE_VALUE.test(joined[2]!)) { out.push(arg); continue; }
+    const value = execArgv[i + 1];
+    if (LOADER_FLAGS.has(arg) && value !== undefined && ABSOLUTE_VALUE.test(value)) { out.push(arg, value); i++; }
   }
   return out;
+}
+
+const hasModuleLoader = (args: readonly string[]): boolean => args.some((a) => /^(--import|--loader|--experimental-loader)(=|$)/.test(a));
+
+/** The tsx loader found from this package, for a child that must run a .ts file and did not inherit one. Empty when tsx is not installed. */
+function tsxLoaderArgs(here: string): string[] {
+  try { return ["--import", pathToFileURL(createRequire(here).resolve("tsx")).href]; } catch { return []; }
 }
 
 /**
@@ -114,8 +131,13 @@ export function loaderArgs(execArgv: readonly string[]): string[] {
 export function resolveCliEntry(argv1: string | undefined = process.argv[1], here: string = import.meta.url): { entry: string; execArgv: string[] } {
   for (const name of ["cli.js", "cli.ts"]) {
     const candidate = fileURLToPath(new URL(`../../${name}`, here));
-    // A .ts entry can only run under the same loader this process was started with (tsx), so that loader is passed on.
-    if (existsSync(candidate)) return { entry: candidate, execArgv: name.endsWith(".ts") ? loaderArgs(process.execArgv) : [] };
+    if (existsSync(candidate)) {
+      if (!name.endsWith(".ts")) return { entry: candidate, execArgv: [] };
+      // A .ts entry can only run under a loader (tsx). The one this process was started with is passed on; when none came through
+      // (the flag was spelled another way, or this process was started differently), tsx is found from this package instead.
+      const inherited = loaderArgs(process.execArgv);
+      return { entry: candidate, execArgv: hasModuleLoader(inherited) ? inherited : [...inherited, ...tsxLoaderArgs(here)] };
+    }
   }
   return { entry: argv1 ?? "", execArgv: [] };
 }
@@ -123,11 +145,19 @@ export function resolveCliEntry(argv1: string | undefined = process.argv[1], her
 /** The real runner: this same CLI, in the project's folder, with a time limit and a cap on what it may print. */
 export function spawnCheckRunner(cliEntry: string, timeoutMs = 20_000, execArgv: string[] = []): CheckRunner {
   return (projectPath) => new Promise((resolve) => {
-    execFile(process.execPath, [...execArgv, cliEntry, "check", "--json", "--no-register"], { cwd: projectPath, timeout: timeoutMs, maxBuffer: 2 * 1024 * 1024, windowsHide: true, env: process.env }, (err, stdout) => {
+    execFile(process.execPath, [...execArgv, cliEntry, "check", "--json", "--no-register"], { cwd: projectPath, timeout: timeoutMs, maxBuffer: 2 * 1024 * 1024, windowsHide: true, env: process.env }, (err, stdout, stderr) => {
       const code = err && typeof (err as { code?: unknown }).code === "number" ? (err as { code: number }).code : 0;
       // Exit 0 and 1 both carry a report (1 = the check found a problem). Exit 2, a timeout or a missing folder carry none.
       if (err && (code === 2 || (err as { killed?: boolean }).killed || typeof (err as { code?: unknown }).code !== "number")) {
         resolve({ error: (err as { killed?: boolean }).killed ? "the check took longer than 20 seconds and was stopped" : "the check could not run in that folder" });
+        return;
+      }
+      // A report is always printed, whatever the exit code. Nothing on stdout means the process died before it could (a missing loader, a
+      // crash on start): say so, with the end of what it wrote to stderr, instead of handing an empty string on to be read as a report.
+      if (String(stdout).trim() === "") {
+        const lines = String(stderr).split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+        const tail = (lines.find((l) => /Error/.test(l)) ?? lines[lines.length - 1] ?? "").slice(0, 300);
+        resolve({ error: `the check printed no report (exit ${code})${tail ? `: ${tail}` : ""}` });
         return;
       }
       resolve({ stdout: String(stdout) });

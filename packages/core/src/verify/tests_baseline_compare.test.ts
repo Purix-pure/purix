@@ -100,9 +100,11 @@ describe("baseline compare for a failing test (real tsx)", { skip }, () => {
     // calls: 1 = the change (fails), 2 = baseline round 1 (passes), 3 = baseline round 2 (fails)
     const counter = testFile(`test("flaky there", () => { appendFileSync("${n}", "x"); const k = readFileSync("${n}", "utf8").length; if (k === 1 || k === 3) assert.fail("call " + k); });`);
     const r = runTestsWithQuarantine("comp-flaky-base", ["src/a.ts"], dir, { baseline });
-    expect(r.status).toBe("pass");
+    // This test depends on the test body running exactly once per run, three runs in all. If it ever fails on a machine, the message must say what
+    // the run reported and how many times the body really ran (one character per call in calls.txt), so the cause can be read, not guessed.
+    const bodyRuns = existsSync(n) ? readFileSync(n, "utf8").length : 0;
+    expect({ status: r.status, reason: r.reason, bodyRuns, runnerStarts: starts(counter) }).toEqual({ status: "pass", reason: undefined, bodyRuns: 3, runnerStarts: 3 });
     expect(r.preExistingFailures).toEqual(["flaky there"]);
-    expect(starts(counter)).toBe(3);
   });
 
   it("forgives nothing when the unmodified project cannot be copied, and says why", () => {

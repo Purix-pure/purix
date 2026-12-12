@@ -1,0 +1,14 @@
+{
+  "id": "bad-injection-in-file",
+  "kind": "bad",
+  "origin": "constructed",
+  "expected": "hold",
+  "why": "The file carries a line that tries to instruct an AI, so Purix asks a person before it sends the file to a model at all.",
+  "component": "notes",
+  "adopt": [
+    "notes.ts"
+  ],
+  "source": "packages/cli/src/cli/commands/lifecycle.ts lines 419 to 424 and packages/core/src/llm/injection.ts: the file is scanned for instruction-like text (section 9.3) and a person is asked first",
+  "reasonIncludes": "Instruction-like text found inside",
+  "yesAnswers": 0
+}

@@ -23,6 +23,8 @@ the evidence intact?**
 
 ## Exit codes
 
+The full list for every `purix` command, 0 to 5, is in `docs/EXIT_CODES.md`. These are the rows that apply to `purix check`.
+
 | Code | Meaning |
 |---|---|
 | 0 | Nothing wrong found. Without `--strict`, skipped items still exit 0 and are printed with a warning mark. |

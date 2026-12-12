@@ -3,10 +3,10 @@
 // ADR-060 D3/D4: install one catalog entry. No prompting here (that is consent.ts), no audit (that is
 // broker.ts); this file only does the install and says what happened. Every step that can refuse
 // returns a typed reason instead of throwing.
-import { existsSync, mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { spawnSync, type SpawnStop } from "../platform/spawn_sync.js";
-import { hashLockFiles, validateEntry } from "./catalog.js";
+import { NPM_RUNTIME_LOCK, NPM_RUNTIME_PACKAGE_JSON, hashLockFiles, validateEntry } from "./catalog.js";
 import { createFileExclusive, writeFileAtomic } from "../platform/atomic_write.js";
 import { toolDir } from "./state.js";
 import type { CatalogEntry, LockRecord, Platform, RefusalReason } from "./types.js";
@@ -63,6 +63,7 @@ function fail(reason: RefusalReason, message: string, hint?: string): InstallOut
 }
 
 export function binRelPath(entry: CatalogEntry, platform: Platform): string {
+  if (entry.method === "release-binary") return platform === "win32" ? `release/${entry.bin}.exe` : `release/${entry.bin}`;
   if (entry.method === "pip-venv") {
     return platform === "win32" ? `venv/Scripts/${entry.bin}.exe` : `venv/bin/${entry.bin}`;
   }
@@ -146,6 +147,12 @@ export function installEntry(entry: CatalogEntry, ctx: InstallContext): InstallO
     const stoppedPip = stoppedCommand("pip install", r, deadlineMs);
     if (stoppedPip) return stoppedPip;
     if (r.exitCode !== 0) return failedCommand("pip install", r);
+    if (entry.npmRuntime) {
+      const seeded = seedNpmRuntime(entry, dir, ctx.runner, deadlineMs);
+      if (seeded) return seeded;
+    }
+  } else if (entry.method === "release-binary") {
+    return fail("command-failed", `${entry.id} is a release-binary tool: it is installed through the tools broker (installTool), not by this synchronous installer.`);
   } else {
     const r = ctx.runner.run(["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"], { cwd: dir, deadlineMs });
     const stoppedNpm = stoppedCommand("npm ci", r, deadlineMs);
@@ -172,6 +179,35 @@ export function installEntry(entry: CatalogEntry, ctx: InstallContext): InstallO
       binRelPath: rel,
     },
   };
+}
+
+/** Where a pip tool's npm runtime is installed, inside the tool's own folder. The tool is pointed here with its cache-dir variable. */
+export const NPM_RUNTIME_DIRNAME = "runtime";
+
+/**
+ * pyright-python runs `npm install pyright@<version>` into `<cache>/pyright-python/<version>/` the first time it is used, with no lock
+ * and no hash of ours. This does that step now, from the entry's own package.json and package-lock.json (sha512 integrity) with
+ * `npm ci --ignore-scripts`, into the folder the tool will use, and checks the version that landed. The package's own folder layout
+ * (read in pyright-python 1.1.380, _utils.py install_pyright) is `<cache>/pyright-python/<version>/{package.json,node_modules/pyright}`;
+ * when it finds the installed version equal to the requested one it does not run npm.
+ */
+function seedNpmRuntime(entry: CatalogEntry, toolFolder: string, runner: Runner, deadlineMs: number): InstallOutcome | null {
+  const rt = entry.npmRuntime!;
+  const target = join(toolFolder, NPM_RUNTIME_DIRNAME, "pyright-python", rt.version);
+  mkdirSync(target, { recursive: true });
+  writeFileAtomic(join(target, "package.json"), entry.files[NPM_RUNTIME_PACKAGE_JSON] ?? "");
+  writeFileAtomic(join(target, "package-lock.json"), entry.files[NPM_RUNTIME_LOCK] ?? "");
+  const r = runner.run(["npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund"], { cwd: target, deadlineMs });
+  const stopped = stoppedCommand(`Installing the ${rt.package} runtime (npm ci)`, r, deadlineMs);
+  if (stopped) return stopped;
+  if (r.exitCode === null) return fail("runtime-missing", "npm was not found on PATH.", "Install Node.js (which includes npm) and run this again.");
+  if (r.exitCode !== 0) return failedCommand(`installing the ${rt.package} runtime (npm ci)`, r);
+  let got: string | undefined;
+  try {
+    got = (JSON.parse(readFileSync(join(target, "node_modules", rt.package, "package.json"), "utf8")) as { version?: string }).version;
+  } catch { /* reported below */ }
+  if (got !== rt.version) return fail("bin-missing", `${entry.id}: the ${rt.package} runtime is ${got ?? "missing"} after npm ci, not the pinned ${rt.version}.`);
+  return null;
 }
 
 function findPython(ctx: InstallContext, cwd: string): string | null {

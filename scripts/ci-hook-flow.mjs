@@ -57,11 +57,15 @@ const blocked = (r) => {
 const gov = join(proj, "src", "a.ts");
 const free = join(proj, "src", "free.ts");
 const payloads = {
-  "claude-code": (p) => ({ tool_name: "Edit", tool_input: { file_path: p }, cwd: proj }),
-  codex: (p) => ({ tool_name: "apply_patch", tool_input: { command: `*** Begin Patch\n*** Update File: ${p}\n*** End Patch` }, cwd: proj }),
-  cursor: (p) => ({ tool_name: "StrReplace", tool_input: { path: p }, workspace_roots: [proj] }),
+  // WP-3.5: the full field set each vendor's page (or, for Codex, a third-party reading of it) lists for a PreToolUse payload, so the
+  // engine is shown to ignore what it does not read. See docs/HOOKS_FORMAT_CHECK-2026-12-07.md for the quoted lines.
+  "claude-code": (p) => ({ session_id: "s-1", transcript_path: "/tmp/transcript.jsonl", cwd: proj, permission_mode: "default", hook_event_name: "PreToolUse", tool_name: "Edit", tool_input: { file_path: p }, tool_use_id: "toolu_01ABC123" }),
+  codex: (p) => ({ session_id: "s-1", transcript_path: null, cwd: proj, hook_event_name: "PreToolUse", model: "model-slug", permission_mode: "default", turn_id: "turn-1", tool_name: "apply_patch", tool_input: { command: `*** Begin Patch\n*** Update File: ${p}\n*** End Patch` }, tool_use_id: "call_01" }),
+  // WP-3.5 re-read (2026-12-09): the preToolUse input listed on Cursor's hooks page (read whole, via docs.grok.com), see docs/HOOKS_FORMAT_CHECK-2026-12-09-REREAD.md.
+  cursor: (p) => ({ conversation_id: "c-1", generation_id: "g-1", model: "m", hook_event_name: "preToolUse", cursor_version: "1.0.0", workspace_roots: [proj], user_email: null, transcript_path: null, tool_name: "Write", tool_input: { file_path: p }, tool_use_id: "abc123", cwd: proj, agent_message: "Editing" }),
   gemini: (p) => ({ tool_name: "write_file", tool_input: { file_path: p, content: "x" }, cwd: proj }),
-  antigravity: (p) => ({ toolCall: { name: "write_to_file", args: { TargetFile: p } }, workspacePaths: [proj] }),
+  // Antigravity's own hooks page (read whole, 2026-12-09): the active tool is `write_file` with a `Path` argument, camelCase common fields.
+  antigravity: (p) => ({ toolCall: { id: "toolu_01", name: "write_file", args: { Path: p, Content: "x" } }, stepIdx: 0, hookEventName: "PreToolUse", cwd: proj, conversationId: "c-1", workspacePaths: [proj], transcriptPath: "/tmp/t.jsonl", artifactDirectoryPath: "/tmp/a", modelName: "m", lastUserInput: "edit" }),
   opencode: (p) => ({ tool_name: "edit", tool_input: { filePath: p }, cwd: proj }),
 };
 const ownConfig = { "claude-code": ".claude/settings.local.json", codex: ".codex/hooks.json", cursor: ".cursor/hooks.json", gemini: ".gemini/settings.json", antigravity: ".agents/hooks.json", opencode: ".opencode/plugins/purix-guard.ts" };

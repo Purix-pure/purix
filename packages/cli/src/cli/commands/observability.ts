@@ -58,7 +58,9 @@ export function registerObservabilityCommands(program: Command) {
   program
     .command("library")
     .description("Show the self-extending local operation library")
-    .action(async () => {
+    .option("--json", "print the entries as one JSON document (schema purix.library; the entries' edits are counted, not included)")
+    .action(async (opts: { json?: boolean }) => {
+      if (opts.json) { await (await import("./observability_json.js")).libraryJson(); return; }
       const { storeExists, NO_STATE_MESSAGE } = await import("@purix/core/manifest/store");
       if (!storeExists()) { console.log(NO_STATE_MESSAGE); return; }
       const { listLibrary } = await import("@purix/core/manifest/library");
@@ -76,7 +78,9 @@ export function registerObservabilityCommands(program: Command) {
     .command("stats")
     .description("§10 Observability: measured metrics (escalation rate, confidence trend, failure clustering, test-integrity/coverage flag rates, approval fatigue, library growth)")
     .option("--calls", "per call type and per model: count, median tokens, estimate-to-actual ratio, retry and format-error share, plus repair rounds to a fix (sizes only, never prompt text)")
-    .action(async (opts: { calls?: boolean }) => {
+    .option("--json", "print the measured numbers as one JSON document (schema purix.stats, or purix.stats.calls with --calls)")
+    .action(async (opts: { calls?: boolean; json?: boolean }) => {
+      if (opts.json) { await (await import("./observability_json.js")).statsJson(opts.calls === true); return; }
       const { storeExists, NO_STATE_MESSAGE } = await import("@purix/core/manifest/store");
       const { usageSummaryLines } = await import("@purix/core/usage/summary");
       if (opts.calls) {
@@ -106,8 +110,10 @@ export function registerObservabilityCommands(program: Command) {
   program
     .command("audit")
     .description("Dependency pinning + vuln scan + idiom check")
-    .action(async () => {
+    .option("--json", "print the findings as one JSON document (schema purix.audit)")
+    .action(async (opts: { json?: boolean }) => {
       try {
+        if (opts.json) { await (await import("./observability_json.js")).auditJson(); return; }
         // DUPLICATION FIX (audit finding 2.3, finalized here — the
         // duplication-finder pass had extracted resolveVerification()/
         // requireGatedApproval() but left this one as "not done"): the
@@ -146,8 +152,15 @@ export function registerObservabilityCommands(program: Command) {
     .option("-s, --since <isoTimestamp>", "only include commits at or after this ISO timestamp")
     .option("-f, --format <format>", "output format: markdown or json", "markdown")
     .option("-o, --out <file>", "write to a file instead of stdout")
-    .action(async (opts: { component?: string; since?: string; format?: string; out?: string }) => {
+    .option("--json", "print the report as one JSON document with the common envelope (schema purix.audit-log.trail); the report's own fields are the same as --format json")
+    .action(async (opts: { component?: string; since?: string; format?: string; out?: string; json?: boolean }, command: Command) => {
       try {
+        // --json is stdout only. A bad combination is a usage error: nothing on stdout, the reason on stderr, exit 2.
+        if (opts.json && (opts.out !== undefined || (opts.format === "markdown" && command.getOptionValueSource("format") === "cli"))) {
+          console.error(`error: --json writes one document to stdout, so it cannot be combined with --out or --format markdown. To write the same report to a file, use --format json --out <file>.`);
+          process.exitCode = 2;
+          return;
+        }
         const { requireEntitlement } = await import("@purix/core/licensing/tier");
         const { buildAuditTrail, formatAuditTrailJson, formatAuditTrailMarkdown } = await import("@purix/core/manifest/audit_export");
         requireEntitlement("auditExport");
@@ -160,13 +173,14 @@ export function registerObservabilityCommands(program: Command) {
         }
         if (opts.component) {
           const { readManifest, storeExists: hasStore } = await import("@purix/core/manifest/store");
-          if (!hasStore()) throw new Error(`No manifest entry for "${opts.component}" (no Purix state here yet).`);
+          if (!hasStore()) throw new Error(`No manifest entry for "${opts.component}" (no Purix state here yet). Run "purix create" or "purix adopt" first.`);
           if (!readManifest(opts.component)) throw new Error(`No manifest entry for "${opts.component}". Run "purix status" to see what's tracked.`);
         }
         const { storeExists, NO_STATE_MESSAGE } = await import("@purix/core/manifest/store");
-        if (!storeExists()) { console.error(NO_STATE_MESSAGE); return; }
+        if (!storeExists()) { if (opts.json) await (await import("./observability_json.js")).auditTrailJson(null, NO_STATE_MESSAGE); else console.error(NO_STATE_MESSAGE); return; }
         const format = opts.format === "json" ? "json" : "markdown";
         const report = buildAuditTrail({ componentId: opts.component, since: opts.since });
+        if (opts.json) { await (await import("./observability_json.js")).auditTrailJson(report, NO_STATE_MESSAGE); return; }
         const output = format === "json" ? formatAuditTrailJson(report) : formatAuditTrailMarkdown(report);
         if (opts.out) {
           await writeFile(opts.out, output, "utf-8");
@@ -186,7 +200,9 @@ export function registerObservabilityCommands(program: Command) {
     .option("--commit <ref>", "check against the Purix-Evidence trailer of this commit (default: the newest commit that has one)")
     .option("--expect-head <hash>", "check against this chain head (sha256:<hex>) instead of reading git")
     .option("--require-anchor", "exit with an error when nothing anchors the end of the chain (for CI)")
-    .action(async (opts: { commit?: string; expectHead?: string; requireAnchor?: boolean }) => {
+    .option("--json", "print the verdict as one JSON document (schema purix.audit-log.verify); the exit code and the notes on stderr are the same as without it")
+    .action(async (opts: { commit?: string; expectHead?: string; requireAnchor?: boolean; json?: boolean }) => {
+      if (opts.json) { await (await import("./observability_json.js")).verifyJson(opts); return; }
       const { inspectStore, NO_STATE_MESSAGE } = await import("@purix/core/manifest/store");
       const inspected = inspectStore();
       if (inspected.state === "absent") { console.log(NO_STATE_MESSAGE); return; }
@@ -237,8 +253,10 @@ export function registerObservabilityCommands(program: Command) {
   program
     .command("diagnostics")
     .description("Review recent local diagnostics/error logs with automatic path/secret redaction")
-    .action(() => {
+    .option("--json", "print the redacted log lines as one JSON document (schema purix.diagnostics)")
+    .action(async (opts: { json?: boolean }) => {
       const logs = getRecentLogs(30);
+      if (opts.json) { await (await import("./observability_json.js")).diagnosticsJson(logs.map((l) => redactLogContent(l))); return; }
       if (logs.length === 0) {
         console.log("No recent diagnostic logs found in ~/.purix/logs/.");
         return;

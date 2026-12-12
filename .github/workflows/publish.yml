@@ -20,7 +20,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: 'Version to publish, typed exactly as in package.json (e.g. 0.4.0-beta.5). Must match all three packages. Run from main. Leave empty for the OIDC debug run.'
+        description: 'Version to publish, typed exactly as in package.json (e.g. 0.4.0-beta.6). Must match all three packages. Run from main. Leave empty for the OIDC debug run.'
         required: false
         type: string
       debug_oidc_only:
@@ -85,6 +85,9 @@ jobs:
       # or with a tool pin that disagrees with another copy of itself. `pnpm run version-set <x.y.z>` changes them all together.
       - name: Version consistency
         run: pnpm run version-check
+      # docs/MCP_RESULT_EXPOSURE.md quotes server.ts and outcome.ts by line. A code change that moves those lines must refresh the document.
+      - name: MCP exposure document quotes
+        run: pnpm run exposure-quotes:check
       - name: Boundary check
         run: pnpm run boundary-check
       - name: Single-point check

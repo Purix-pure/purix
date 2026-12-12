@@ -7,17 +7,19 @@
 // deterministic and shared with the MCP `purix_change` tool
 // (core/manifest/change_target.ts). Delete is deliberately NOT reachable
 // from here — it stays `purix delete <exact-id>` and is never inferred.
+import { addJsonResult } from "../json_result.js";
 import type { Command } from "commander";
 import { runCreate, runModify } from "./lifecycle.js";
-import { addOverrideOptions, resolveGateOverrides, type OverrideFlagOptions } from "../override_flags.js";
+import { addCoverageOverrideOption, addOverrideOptions, resolveGateOverrides, type OverrideFlagOptions } from "../override_flags.js";
 
 export function registerChangeCommands(program: Command): void {
-  addOverrideOptions(
+  addCoverageOverrideOption(addOverrideOptions(
     program
-      .command("change <intent>")
+      .command("change [intent]")
       .description("Describe a change in plain words; Purix finds the component and applies it (or proposes a new one)")
       .option("--component <id>", "Skip matching and change this exact component")
-  )
+      .option("--steps <file>", "Apply several changes from a JSON file (changes to existing components, new components, files brought under Purix): checked together, approved once, applied all or none")
+  ))
     .option("-n, --dry-run", "Resolve the target, run planning and verification, show the diff, then stop (writes nothing)")
     .addHelpText(
       "after",
@@ -26,9 +28,10 @@ Examples:
   $ purix change "round invoice totals in billing-service to 2 decimals"
   $ purix change "add retry to src/api/client.ts" --dry-run
   $ purix change "tighten validation" --component signup-form
+  $ purix change --steps steps.json --dry-run
 `
     )
-    .action(async (intent: string, opts: OverrideFlagOptions & { component?: string; dryRun?: boolean }) => {
+    .action(async (intent: string, opts: OverrideFlagOptions & { component?: string; dryRun?: boolean; steps?: string }) => {
       // F03-09: refuse the retired --override (and an empty reason) before the model-assisted matching below costs anything.
       try {
         resolveGateOverrides(opts);
@@ -37,7 +40,22 @@ Examples:
         process.exitCode = 1;
         return;
       }
-      if (intent.trim().length === 0) {
+      if (opts.steps !== undefined) {
+        if (intent !== undefined || opts.component !== undefined) {
+          console.error("--steps takes the changes from the file, so it cannot be combined with a description or --component. Nothing was run. Use `purix change --steps <file>` on its own, or give a description (or --component) without --steps.");
+          process.exitCode = 1;
+          return;
+        }
+        try {
+          const { runChangeSteps } = await import("./change_steps.js");
+          await runChangeSteps(opts.steps, { overrideBudget: opts.overrideBudget, overrideSecurity: opts.overrideSecurity, overrideTrust: opts.overrideTrust, overrideCoverage: opts.overrideCoverage, override: opts.override, dryRun: opts.dryRun });
+        } catch (err) {
+          console.error(`\n🛑 ${err instanceof Error ? err.message : String(err)}`);
+          process.exitCode = 1;
+        }
+        return;
+      }
+      if (intent === undefined || intent.trim().length === 0) {
         console.error('Describe the change, e.g. purix change "add retry to the api client".');
         process.exitCode = 1;
         return;
@@ -75,7 +93,7 @@ Examples:
         if (result.outcome === "single") {
           const why = result.source === "override" ? "via --component" : describeMatch(result.target);
           console.log(`Target: ${result.target.componentId} (${why})`);
-          await runModify(result.target.componentId, intent, { overrideBudget: opts.overrideBudget, overrideSecurity: opts.overrideSecurity, overrideTrust: opts.overrideTrust, dryRun: opts.dryRun });
+          await runModify(result.target.componentId, intent, { overrideBudget: opts.overrideBudget, overrideSecurity: opts.overrideSecurity, overrideTrust: opts.overrideTrust, overrideCoverage: opts.overrideCoverage, dryRun: opts.dryRun });
           return;
         }
 
@@ -89,13 +107,13 @@ Examples:
             console.error(
               answer === null || answer.trim() === ""
                 ? "No choice made — nothing changed. To skip this question, re-run with --component <id>."
-                : `"${answer.trim()}" is not one of 1-${result.candidates.length} — nothing changed.`
+                : `"${answer.trim()}" is not one of 1-${result.candidates.length} — nothing changed. Run the command again and pick a number from 1 to ${result.candidates.length}, or pass --component <id>.`
             );
             process.exitCode = 1;
             return;
           }
           console.log(`Target: ${chosen.componentId} (chosen from ${result.candidates.length} matches)`);
-          await runModify(chosen.componentId, intent, { overrideBudget: opts.overrideBudget, overrideSecurity: opts.overrideSecurity, overrideTrust: opts.overrideTrust, dryRun: opts.dryRun });
+          await runModify(chosen.componentId, intent, { overrideBudget: opts.overrideBudget, overrideSecurity: opts.overrideSecurity, overrideTrust: opts.overrideTrust, overrideCoverage: opts.overrideCoverage, dryRun: opts.dryRun });
           return;
         }
 
@@ -120,7 +138,7 @@ Examples:
             return;
           }
           console.log(`Target: ${adopted.componentId} (adopted ${adoptable.file})`);
-          await runModify(adopted.componentId, intent, { overrideBudget: opts.overrideBudget, overrideSecurity: opts.overrideSecurity, overrideTrust: opts.overrideTrust, dryRun: opts.dryRun });
+          await runModify(adopted.componentId, intent, { overrideBudget: opts.overrideBudget, overrideSecurity: opts.overrideSecurity, overrideTrust: opts.overrideTrust, overrideCoverage: opts.overrideCoverage, dryRun: opts.dryRun });
           return;
         }
 
@@ -140,4 +158,5 @@ Examples:
         process.exitCode = 1;
       }
     });
+  for (const cmd of program.commands) if (cmd.name() === "change") addJsonResult(cmd);
 }

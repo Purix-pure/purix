@@ -75,7 +75,9 @@ export const RULES: Rule[] = [
     // hooks/install.ts holds the source text of the OpenCode plugin. That text is written to disk and runs inside OpenCode, a
     // separate process that cannot import Purix, so it is not a spawn made by Purix. The scanner keeps template text, hence this exemption.
     // observe/opencode_panel_source.ts is the same kind of text (the sidebar panel plugin); it is only ever written to a file for OpenCode to load.
-    exempt: (p) => p === "hooks/install.ts" || p === "observe/opencode_panel_source.ts",
+    // platform/spawn_sync.ts holds the source text of the tree-kill supervisor (S3.4), run with `node -e` in its own process, the same
+    // kind of text; and it is the one sanctioned spawn point, so the rule's own subject is not broken by it.
+    exempt: (p) => p === "hooks/install.ts" || p === "observe/opencode_panel_source.ts" || p === "platform/spawn_sync.ts",
   },
 ];
 

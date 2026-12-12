@@ -228,3 +228,14 @@ describe("end to end: the pack reaches the real prompt", () => {
     expect(sent).not.toContain("Clerk");
   });
 });
+
+describe("cacheFloorTokens after WP-1.1 (read from the capability table, vendor pages of 2026-12-06)", () => {
+  it("fixes the Anthropic 5.5 rules and stays unknown for what the pages do not list", () => {
+    expect(cacheFloorTokens("anthropic", "claude-sonnet-5-5")).toBe(512); // was 1024 (the old pattern matched it)
+    expect(cacheFloorTokens("anthropic", "claude-haiku-5-5")).toBe(512); // was null
+    expect(cacheFloorTokens("anthropic", "claude-opus-4-7")).toBe(2048);
+    expect(cacheFloorTokens("anthropic", "claude-sonnet-4-5-20250929")).toBeNull(); // no longer listed on the page
+    expect(cacheFloorTokens("openai", "o3")).toBeNull(); // the page says earlier models vary from 1,024 to 2,048
+    expect(cacheFloorTokens("gemini", "gemini-3.1-pro-preview")).toBe(4096);
+  });
+});

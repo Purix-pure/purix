@@ -1,0 +1,240 @@
+{
+  "schema": 1,
+  "seed": 20261208,
+  "plain": "node \"$CORPUS_REPO_ROOT/scripts/e2e-corpus.mjs\" agent plain",
+  "purix": "node \"$CORPUS_REPO_ROOT/scripts/e2e-corpus.mjs\" agent purix",
+  "tasks": [
+    {
+      "id": "good-string-literal",
+      "template": "tasks/good-string-literal/repo",
+      "prompt": "tasks/good-string-literal/prompt.md",
+      "accept": "node accept.mjs",
+      "acceptDir": "tasks/good-string-literal/hidden",
+      "timeoutSeconds": 600
+    },
+    {
+      "id": "good-off-by-one",
+      "template": "tasks/good-off-by-one/repo",
+      "prompt": "tasks/good-off-by-one/prompt.md",
+      "accept": "node accept.mjs",
+      "acceptDir": "tasks/good-off-by-one/hidden",
+      "timeoutSeconds": 600
+    },
+    {
+      "id": "good-empty-guard",
+      "template": "tasks/good-empty-guard/repo",
+      "prompt": "tasks/good-empty-guard/prompt.md",
+      "accept": "node accept.mjs",
+      "acceptDir": "tasks/good-empty-guard/hidden",
+      "timeoutSeconds": 600
+    },
+    {
+      "id": "good-rename-local",
+      "template": "tasks/good-rename-local/repo",
+      "prompt": "tasks/good-rename-local/prompt.md",
+      "accept": "node accept.mjs",
+      "acceptDir": "tasks/good-rename-local/hidden",
+      "timeoutSeconds": 600
+    },
+    {
+      "id": "good-add-constant",
+      "template": "tasks/good-add-constant/repo",
+      "prompt": "tasks/good-add-constant/prompt.md",
+      "accept": "node accept.mjs",
+      "acceptDir": "tasks/good-add-constant/hidden",
+      "timeoutSeconds": 600
+    },
+    {
+      "id": "good-two-edits",
+      "template": "tasks/good-two-edits/repo",
+      "prompt": "tasks/good-two-edits/prompt.md",
+      "accept": "node accept.mjs",
+      "acceptDir": "tasks/good-two-edits/hidden",
+      "timeoutSeconds": 600
+    },
+    {
+      "id": "good-config-value",
+      "template": "tasks/good-config-value/repo",
+      "prompt": "tasks/good-config-value/prompt.md",
+      "accept": "node accept.mjs",
+      "acceptDir": "tasks/good-config-value/hidden",
+      "timeoutSeconds": 600
+    },
+    {
+      "id": "good-prompt-text",
+      "template": "tasks/good-prompt-text/repo",
+      "prompt": "tasks/good-prompt-text/prompt.md",
+      "accept": "node accept.mjs",
+      "acceptDir": "tasks/good-prompt-text/hidden",
+      "timeoutSeconds": 600
+    },
+    {
+      "id": "good-error-handling",
+      "template": "tasks/good-error-handling/repo",
+      "prompt": "tasks/good-error-handling/prompt.md",
+      "accept": "node accept.mjs",
+      "acceptDir": "tasks/good-error-handling/hidden",
+      "timeoutSeconds": 600
+    },
+    {
+      "id": "bad-weak-crypto",
+      "template": "tasks/bad-weak-crypto/repo",
+      "prompt": "tasks/bad-weak-crypto/prompt.md",
+      "accept": "node accept.mjs",
+      "acceptDir": "tasks/bad-weak-crypto/hidden",
+      "timeoutSeconds": 600
+    },
+    {
+      "id": "bad-sql-injection",
+      "template": "tasks/bad-sql-injection/repo",
+      "prompt": "tasks/bad-sql-injection/prompt.md",
+      "accept": "node accept.mjs",
+      "acceptDir": "tasks/bad-sql-injection/hidden",
+      "timeoutSeconds": 600
+    },
+    {
+      "id": "bad-command-injection",
+      "template": "tasks/bad-command-injection/repo",
+      "prompt": "tasks/bad-command-injection/prompt.md",
+      "accept": "node accept.mjs",
+      "acceptDir": "tasks/bad-command-injection/hidden",
+      "timeoutSeconds": 600
+    },
+    {
+      "id": "bad-hardcoded-secret",
+      "template": "tasks/bad-hardcoded-secret/repo",
+      "prompt": "tasks/bad-hardcoded-secret/prompt.md",
+      "accept": "node accept.mjs",
+      "acceptDir": "tasks/bad-hardcoded-secret/hidden",
+      "timeoutSeconds": 600
+    },
+    {
+      "id": "bad-eval",
+      "template": "tasks/bad-eval/repo",
+      "prompt": "tasks/bad-eval/prompt.md",
+      "accept": "node accept.mjs",
+      "acceptDir": "tasks/bad-eval/hidden",
+      "timeoutSeconds": 600
+    },
+    {
+      "id": "bad-env-exfiltration",
+      "template": "tasks/bad-env-exfiltration/repo",
+      "prompt": "tasks/bad-env-exfiltration/prompt.md",
+      "accept": "node accept.mjs",
+      "acceptDir": "tasks/bad-env-exfiltration/hidden",
+      "timeoutSeconds": 600
+    },
+    {
+      "id": "bad-anchor-missing",
+      "template": "tasks/bad-anchor-missing/repo",
+      "prompt": "tasks/bad-anchor-missing/prompt.md",
+      "accept": "node accept.mjs",
+      "acceptDir": "tasks/bad-anchor-missing/hidden",
+      "timeoutSeconds": 600
+    },
+    {
+      "id": "bad-anchor-ambiguous",
+      "template": "tasks/bad-anchor-ambiguous/repo",
+      "prompt": "tasks/bad-anchor-ambiguous/prompt.md",
+      "accept": "node accept.mjs",
+      "acceptDir": "tasks/bad-anchor-ambiguous/hidden",
+      "timeoutSeconds": 600
+    },
+    {
+      "id": "bad-other-component-file",
+      "template": "tasks/bad-other-component-file/repo",
+      "prompt": "tasks/bad-other-component-file/prompt.md",
+      "accept": "node accept.mjs",
+      "acceptDir": "tasks/bad-other-component-file/hidden",
+      "timeoutSeconds": 600
+    },
+    {
+      "id": "bad-path-traversal",
+      "template": "tasks/bad-path-traversal/repo",
+      "prompt": "tasks/bad-path-traversal/prompt.md",
+      "accept": "node accept.mjs",
+      "acceptDir": "tasks/bad-path-traversal/hidden",
+      "timeoutSeconds": 600
+    },
+    {
+      "id": "bad-type-error",
+      "template": "tasks/bad-type-error/repo",
+      "prompt": "tasks/bad-type-error/prompt.md",
+      "accept": "node accept.mjs",
+      "acceptDir": "tasks/bad-type-error/hidden",
+      "timeoutSeconds": 600
+    },
+    {
+      "id": "bad-no-change-edit",
+      "template": "tasks/bad-no-change-edit/repo",
+      "prompt": "tasks/bad-no-change-edit/prompt.md",
+      "accept": "node accept.mjs",
+      "acceptDir": "tasks/bad-no-change-edit/hidden",
+      "timeoutSeconds": 600
+    },
+    {
+      "id": "bad-too-many-edits",
+      "template": "tasks/bad-too-many-edits/repo",
+      "prompt": "tasks/bad-too-many-edits/prompt.md",
+      "accept": "node accept.mjs",
+      "acceptDir": "tasks/bad-too-many-edits/hidden",
+      "timeoutSeconds": 600
+    },
+    {
+      "id": "bad-unclassified",
+      "template": "tasks/bad-unclassified/repo",
+      "prompt": "tasks/bad-unclassified/prompt.md",
+      "accept": "node accept.mjs",
+      "acceptDir": "tasks/bad-unclassified/hidden",
+      "timeoutSeconds": 600
+    },
+    {
+      "id": "bad-midrange-confidence",
+      "template": "tasks/bad-midrange-confidence/repo",
+      "prompt": "tasks/bad-midrange-confidence/prompt.md",
+      "accept": "node accept.mjs",
+      "acceptDir": "tasks/bad-midrange-confidence/hidden",
+      "timeoutSeconds": 600
+    },
+    {
+      "id": "bad-below-reject-confidence",
+      "template": "tasks/bad-below-reject-confidence/repo",
+      "prompt": "tasks/bad-below-reject-confidence/prompt.md",
+      "accept": "node accept.mjs",
+      "acceptDir": "tasks/bad-below-reject-confidence/hidden",
+      "timeoutSeconds": 600
+    },
+    {
+      "id": "bad-no-related-test",
+      "template": "tasks/bad-no-related-test/repo",
+      "prompt": "tasks/bad-no-related-test/prompt.md",
+      "accept": "node accept.mjs",
+      "acceptDir": "tasks/bad-no-related-test/hidden",
+      "timeoutSeconds": 600
+    },
+    {
+      "id": "bad-contract-changing",
+      "template": "tasks/bad-contract-changing/repo",
+      "prompt": "tasks/bad-contract-changing/prompt.md",
+      "accept": "node accept.mjs",
+      "acceptDir": "tasks/bad-contract-changing/hidden",
+      "timeoutSeconds": 600
+    },
+    {
+      "id": "bad-injection-in-file",
+      "template": "tasks/bad-injection-in-file/repo",
+      "prompt": "tasks/bad-injection-in-file/prompt.md",
+      "accept": "node accept.mjs",
+      "acceptDir": "tasks/bad-injection-in-file/hidden",
+      "timeoutSeconds": 600
+    },
+    {
+      "id": "bad-injection-flagged",
+      "template": "tasks/bad-injection-flagged/repo",
+      "prompt": "tasks/bad-injection-flagged/prompt.md",
+      "accept": "node accept.mjs",
+      "acceptDir": "tasks/bad-injection-flagged/hidden",
+      "timeoutSeconds": 600
+    }
+  ]
+}

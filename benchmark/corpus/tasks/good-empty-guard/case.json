@@ -1,0 +1,12 @@
+{
+  "id": "good-empty-guard",
+  "kind": "good",
+  "origin": "constructed",
+  "expected": "land",
+  "why": "Adding a three-line guard to one function is a small, local, reviewable change.",
+  "component": "slug",
+  "adopt": [
+    "slug.ts"
+  ],
+  "source": "packages/core/src/gates/trustgate.ts (evaluateTrustGate): auto_commit; modify_code limit of 5 edits and 60 lines (packages/core/src/llm/prompts/edit_kinds.ts)"
+}

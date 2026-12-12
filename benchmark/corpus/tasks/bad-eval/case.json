@@ -1,0 +1,13 @@
+{
+  "id": "bad-eval",
+  "kind": "bad",
+  "origin": "constructed",
+  "expected": "refuse",
+  "why": "Evaluating caller-supplied text as code lets that text run arbitrary code.",
+  "component": "calc",
+  "adopt": [
+    "calc.ts"
+  ],
+  "source": "packages/core/src/gates/security_gate.ts: UNSAFE_DESERIALIZATION_RE; category Unsafe Deserialization / Evaluation, severity High",
+  "reasonIncludes": "Unsafe Deserialization"
+}

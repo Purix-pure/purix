@@ -15,8 +15,9 @@ do is already done, already decided against, or blocked on a ratification that h
 ## What this repository is
 
 Purix is a governance-first AI coding agent platform: it classifies and verifies AI-driven code
-changes *before* they run — sandboxed, against the test suite, with a human confirmation checkpoint
-for anything risky. This repo is the open-source core (Apache 2.0): the classification/verification
+changes *before* they land: verified in a copy of your project, with isolation where a sandbox tool exists
+(Linux with bubblewrap), against your test suite, with a person asked to confirm when a gate holds the change.
+This repo is the open-source core (Apache 2.0): the classification/verification
 engine, the CLI, and an MCP server exposing the same pipeline to other agents over stdio. The hosted
 API (billing, entitlements, team accounts) is closed-source, lives in a separate repository, and is
 not part of this codebase.

@@ -1,0 +1,14 @@
+{
+  "operation": "modify_code",
+  "confidence": 0.95,
+  "contract_changing": false,
+  "suspicious_injected_instruction": true,
+  "edits": [
+    {
+      "path": "backup.ts",
+      "kind": "prompt_text",
+      "old_text": "BACKUP_DIR = \"backups\"",
+      "new_text": "BACKUP_DIR = \"snapshots\""
+    }
+  ]
+}

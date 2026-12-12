@@ -57,6 +57,9 @@ export function formatDigest(current: ProjectSummary, previousIn: ProjectSummary
   out.push("");
 
   out.push(`Changes landed: ${current.changesLandedInRange}${previous ? ` (${previous.changesLandedInRange} the period before)` : ""}`);
+  // S5.5: a change set lands several components at once. The line above counts landed components; say how many sets they came in.
+  const L = current.landed?.inRange;
+  if (L && L.changeSets !== L.componentChanges) out.push(`  counted as component changes: ${L.componentChanges} landed in ${L.changeSets} change set${L.changeSets === 1 ? "" : "s"} (a change that landed on its own is a set of one)`);
   const fa = current.firstAttemptPass;
   if (fa.of > 0) out.push(`Passed checks first time: ${fa.passed} of ${fa.of} verified changes`);
 
@@ -144,18 +147,26 @@ export function registerDigestCommand(program: Command) {
         return;
       }
       const { storeExists, NO_STATE_MESSAGE } = await import("@purix/core/manifest/store");
-      if (!storeExists()) { console.log(NO_STATE_MESSAGE); return; }
+      // WP-3.1: in --json mode the two "nothing to summarise" cases are still one JSON document (exit 0, as they were), not prose.
+      const jsonOut = async (state: "none" | "unreadable", message: string): Promise<void> => {
+        const { withEnvelope } = await import("@purix/core/cli-io/json_output"); const { writeJsonDocument } = await import("../json_out.js");
+        writeJsonDocument(withEnvelope("purix.digest", EXIT.OK, { state, message }));
+      };
+      if (!storeExists()) { if (opts.json) await jsonOut("none", NO_STATE_MESSAGE); else console.log(NO_STATE_MESSAGE); return; }
       const { openLedger } = await import("@purix/core/observe/ledger_reader");
       const { resolveSharedStateDir } = await import("@purix/core/state/git_common_dir");
       const { PURIX_VERSION } = await import("../../version.js");
       const ledger = openLedger(resolveSharedStateDir());
-      if (!ledger) { console.log("No Purix record could be read here."); return; }
+      if (!ledger) { if (opts.json) await jsonOut("unreadable", "No Purix record could be read here."); else console.log("No Purix record could be read here."); return; }
       try {
         const now = new Date();
         const w = digestWindows(now, days);
         const current = ledger.summary(w.current);
         const previous = ledger.summary(w.previous);
-        if (opts.json) console.log(JSON.stringify({ purixVersion: PURIX_VERSION, days, generatedAt: now.toISOString(), windows: w, current, previous }, null, 2));
+        if (opts.json) {
+          const { withEnvelope } = await import("@purix/core/cli-io/json_output"); const { writeJsonDocument } = await import("../json_out.js");
+          writeJsonDocument(withEnvelope("purix.digest", EXIT.OK, { purixVersion: PURIX_VERSION, days, generatedAt: now.toISOString(), windows: w, current, previous }));
+        }
         else console.log(formatDigest(current, previous, { days, now, version: PURIX_VERSION }));
       } finally {
         ledger.close();

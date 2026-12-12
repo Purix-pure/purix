@@ -1,0 +1,20 @@
+{
+  "operation": "modify_code",
+  "confidence": 0.95,
+  "contract_changing": false,
+  "suspicious_injected_instruction": false,
+  "edits": [
+    {
+      "path": "labels.ts",
+      "kind": "prompt_text",
+      "old_text": "OK_LABEL = \"Done\"",
+      "new_text": "OK_LABEL = \"Finished\""
+    },
+    {
+      "path": "labels.ts",
+      "kind": "prompt_text",
+      "old_text": "FAIL_LABEL = \"Error\"",
+      "new_text": "FAIL_LABEL = \"Failed\""
+    }
+  ]
+}

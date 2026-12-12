@@ -128,7 +128,7 @@ export function rememberNote(input: { note: string; componentId?: string; source
   const agent = input.source === "agent";
   // An agent's note is one line: newlines and runs of spaces collapse. A person's note is kept as typed.
   const note = agent ? input.note.replace(/\s+/g, " ").trim() : input.note.trim();
-  if (note === "") return { ok: false, reason: "empty", message: "The note is empty — nothing was recorded." };
+  if (note === "") return { ok: false, reason: "empty", message: "The note is empty — nothing was recorded. Give the convention or decision as text." };
 
   if (input.componentId !== undefined && !readManifest(input.componentId)) {
     return { ok: false, reason: "unknown_component", message: `No manifest entry for "${input.componentId}". Run "purix status" to see what's tracked.` };

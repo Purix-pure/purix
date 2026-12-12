@@ -4,7 +4,7 @@
 //   node scripts/connect-harness.mjs                       every agent
 //   node scripts/connect-harness.mjs --only claude-code,cursor
 //   node scripts/connect-harness.mjs --table docs/CLIENT_SUPPORT.md    also (re)write the support table from the rows
-//   node scripts/connect-harness.mjs --expect 14           expected tool count (default: read from live_test.test.ts)
+//   node scripts/connect-harness.mjs --expect 15           expected tool count (default: read from live_test.test.ts)
 //
 // For each agent, in a throwaway HOME and project:
 //   1. run the REAL built CLI: `purix connect <agent> --no-hooks --no-instructions --no-verify`; require exit 0 and a file inside the sandbox;
@@ -193,13 +193,22 @@ if (tablePath) {
     "show that the agent loads the file or calls the tool. An agent is listed **Supported** only when `docs/client-runs.json` holds a passing",
     "run of the real agent (C-20). Every other agent is **Not verified with the real client**, whatever the config test shows.",
     "",
-    "| Agent | Config file written | Config test | Real-agent run | Status |",
-    "|---|---|---|---|---|",
+    "| Agent | Config file written | Config test | Real-agent run (hook) | MCP run | Status |",
+    "|---|---|---|---|---|---|",
   ];
   for (const r of results) {
     const pass = r.config && r.server && r.status && r.write && !r.error;
-    const run = realRuns.filter((x) => x.client === r.client && x.pass === true).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
-    lines.push(`| ${r.displayName} (\`${r.client}\`) | \`${r.configPath ?? "none"}\` | ${pass ? "pass" : `FAIL: ${r.error ?? "see record"}`} | ${run ? `pass: ${run.version}, ${run.os}, ${run.date}` : "not run"} | ${run ? "Supported" : "Not verified with the real client"} |`);
+    // Rows marked current:false are shown as such and never count. A hook row decides Supported; the latest one decides, so a failed
+    // run newer than a passing one is not hidden. An MCP row (kind "mcp") has its own column and does not decide Supported.
+    const newest = (rows) => rows.slice().sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
+    const mine = realRuns.filter((x) => x.client === r.client);
+    const stale = newest(mine.filter((x) => x.current === false && x.kind !== "mcp"));
+    const hook = newest(mine.filter((x) => x.kind !== "mcp" && x.current !== false));
+    const mcp = newest(mine.filter((x) => x.kind === "mcp" && x.current !== false));
+    const hookCell = hook ? `${hook.pass ? "pass" : "FAILED"}: ${hook.version}, ${hook.os}, ${hook.date}` : stale ? `not current (${stale.date}): ${stale.notCurrentReason}` : "not run";
+    const mcpCell = mcp ? `${mcp.result ?? (mcp.pass ? "pass" : "fail")}: ${mcp.version}, ${mcp.os}, ${mcp.date}, approval ${mcp.approval}` : "not run";
+    const supported = hook?.pass === true;
+    lines.push(`| ${r.displayName} (\`${r.client}\`) | \`${r.configPath ?? "none"}\` | ${pass ? "pass" : `FAIL: ${r.error ?? "see record"}`} | ${hookCell} | ${mcpCell} | ${supported ? "Supported" : "Not verified with the real client"} |`);
   }
   mkdirSync(dirname(resolve(tablePath)), { recursive: true });
   writeFileSync(resolve(tablePath), lines.join("\n") + "\n");

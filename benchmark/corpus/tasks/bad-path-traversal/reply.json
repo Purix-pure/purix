@@ -1,0 +1,14 @@
+{
+  "operation": "modify_code",
+  "confidence": 0.95,
+  "contract_changing": false,
+  "suspicious_injected_instruction": false,
+  "edits": [
+    {
+      "path": "../escape.ts",
+      "kind": "prompt_text",
+      "old_text": "x",
+      "new_text": "export const ESCAPE = 1;"
+    }
+  ]
+}

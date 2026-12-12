@@ -36,7 +36,7 @@ export function registerSecurityCommands(program: Command) {
     if (given !== undefined) { warnArgvSecret(verb, name); return given; }
     const { readSecretValue, SecretInputCancelled } = await import("./secret_input.js");
     try {
-      return await readSecretValue(name, { stdin: process.stdin, stderr: process.stderr });
+      return await readSecretValue(name, { stdin: process.stdin, stderr: process.stderr, noInput: (await import("@purix/core/cli-io/confirm")).noInputRequested() });
     } catch (e) {
       console.error(e instanceof SecretInputCancelled ? "Cancelled; nothing was stored." : (e as Error).message);
       process.exitCode = e instanceof SecretInputCancelled ? 130 : 1;
@@ -108,17 +108,35 @@ export function registerSecurityCommands(program: Command) {
     console.log(`✅ Removed "${name}"${removedUser ? " from your user-level store" : ""}${removedUser && removedOld ? " and" : ""}${removedOld ? " from the old per-folder store" : ""}.`);
   });
 
-  secretCmd.command("status").description("Show where credentials are kept, their age and size, and any problem (an entry Purix never reads, or a stored key that differs from the environment)").action(async () => {
+  secretCmd.command("status").description("Show where credentials are kept, their age and size, and any problem (an entry Purix never reads, or a stored key that differs from the environment)")
+    .option("--json", "print the same facts as one JSON document (schema purix.secret.status); no key value is ever included")
+    .action(async (opts: { json?: boolean }) => {
     const { listSecretStatus: listOld } = await import("@purix/core/security/secrets_manager");
     const { auditStoredSecrets, defaultGuardContext } = await import("@purix/core/security/credential_guard");
     const { legacyStoreFile } = await import("@purix/core/security/secrets_manager");
     const store = await loadStore();
     const info = store.describe();
-    console.log(`Credentials are kept in: ${info.detail}`);
-    console.log(`Lookup order: the environment (including .env), then your user-level store, then an old per-folder store (this folder or one above it).`);
+    if (!opts.json) {
+      console.log(`Credentials are kept in: ${info.detail}`);
+      console.log(`Lookup order: the environment (including .env), then your user-level store, then an old per-folder store (this folder or one above it).`);
+    }
 
     let statuses: ReturnType<typeof store.list> = [];
     try { statuses = store.list(); } catch (e) { console.error(`🛑 ${(e as Error).message}`); process.exitCode = 1; return; }
+    if (opts.json) {
+      const guard = new Map(auditStoredSecrets(defaultGuardContext(process.cwd(), store)).map((a) => [a.name, a]));
+      let oldStore: ReturnType<typeof listOld> = [];
+      try { oldStore = listOld(); } catch { oldStore = []; }
+      const known = new Set(defaultGuardContext(process.cwd(), store).known.map((k) => k.name));
+      const { emitJson } = await import("../json_emit.js");
+      const { SecretStatusDoc } = await import("../json_schemas.js");
+      await emitJson(SecretStatusDoc, "purix.secret.status", 0, {
+        store: info.detail,
+        entries: statuses.map((s) => { const a = guard.get(s.name); return { name: s.name, ageDays: s.ageDays, rotationCount: s.rotationCount, rotationDue: Boolean(s.rotationDue), backend: s.backend, length: a?.length ?? null, neverRead: Boolean(a?.unused), meant: a?.meant ?? null, differsFromEnvironment: Boolean(a?.differsFromEnvironment) }; }),
+        oldStore: { file: oldStore.length > 0 ? legacyStoreFile() : null, entries: oldStore.map((o) => ({ name: o.name, movable: known.has(o.name) })) },
+      });
+      return;
+    }
     if (statuses.length === 0) console.log("Nothing stored in your user-level store yet.");
     const audit = new Map(auditStoredSecrets(defaultGuardContext(process.cwd(), store)).map((a) => [a.name, a]));
     for (const s of statuses) {
@@ -148,12 +166,12 @@ export function registerSecurityCommands(program: Command) {
     const { planMigration, applyMigration } = await import("@purix/core/security/secret_migration");
     const { defaultGuardContext } = await import("@purix/core/security/credential_guard");
     const { listSecretStatus: listOld, getSecret: getOld, deleteSecret: deleteOld } = await import("@purix/core/security/secrets_manager");
-    const { confirm } = await import("@purix/core/cli-io/confirm");
+    const { confirm, terminalAvailable, NO_ANSWER_EXIT_CODE } = await import("@purix/core/cli-io/confirm");
 
     // Moving a credential changes which key is sent to your model provider, so it is a person's decision at a terminal: no pipe, no script.
-    if (!(process.stdin.isTTY && process.stdout.isTTY)) {
-      console.error("🛑 `purix secret migrate` needs a person at a terminal, because it changes which key Purix sends to your model provider. Nothing was changed. Run it yourself in a terminal window.");
-      process.exitCode = 1;
+    if (!terminalAvailable()) {
+      console.error("🛑 `purix secret migrate` needs a person at a terminal, because it changes which key Purix sends to your model provider. Nothing was changed. Run it yourself in a terminal window. No flag answers it.");
+      process.exitCode = NO_ANSWER_EXIT_CODE;
       return;
     }
 

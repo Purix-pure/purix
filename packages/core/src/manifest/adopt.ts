@@ -19,6 +19,8 @@ import { toPosixPath, storedPosixPath } from "../platform/layout.js";
 import type { ManifestEntry } from "./schema.js";
 import { CURRENT_SCHEMA_VERSION } from "./schema_migrations.js";
 import { computeSyncHash } from "../state/hash.js";
+import { planAdoptEdges } from "./edges.js";
+import { writeManifest } from "./store.js";
 
 export const CODEBASE_INDEX_COMPONENT_ID = "purix-codebase-index";
 
@@ -116,6 +118,24 @@ export interface BuildAdoptedInput {
 
 export interface AdoptedPlan {
   entry: ManifestEntry;
+  /**
+   * S3.1: other governed components whose edge lists changed because of this adoption. Optional, so a caller written before this
+   * field existed is unaffected; save them with saveAdoptedNeighbours() right after writing `entry`.
+   */
+  neighbours?: ManifestEntry[];
+}
+
+/** Saves the neighbours' updated edge lists (S3.1). Call it right after the adopted entry is written. Never throws: edges are advisory. */
+export function saveAdoptedNeighbours(plan: AdoptedPlan): string[] {
+  const problems: string[] = [];
+  for (const n of plan.neighbours ?? []) {
+    try {
+      writeManifest(n);
+    } catch (err) {
+      problems.push(`could not save the dependency edge of "${n.component_id}": ${err instanceof Error ? err.message : String(err)}`);
+    }
+  }
+  return problems;
 }
 
 /**
@@ -164,5 +184,11 @@ export function buildAdoptedEntry(input: BuildAdoptedInput): AdoptedPlan {
     last_synced_hash: computeSyncHash(files.map((p) => ({ path: p, content: readFileSync(resolve(baseDir, p), "utf8") }))),
     ...(language ? { language } : {}),
   };
-  return { entry };
+  // S3.1: edges for the new component and its governed neighbours, read from the files of those components only (never a repository walk).
+  try {
+    const planned = planAdoptEdges(entry, manifest, baseDir);
+    return { entry: planned.entry, neighbours: planned.neighbours };
+  } catch {
+    return { entry };
+  }
 }

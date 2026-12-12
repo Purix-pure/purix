@@ -28,6 +28,8 @@ export interface FullAuditResult {
   idiom: IdiomCheckResult | null; // null when there are no manifest-tracked files to check
   /** Set when the tracked files belong to no registered language, so no idiom check could run. */
   idiomSkippedReason?: string;
+  /** The structured vulnerability scan behind `vulnScanFormatted` (WP-3.1: `purix audit --json` reports it as data). Set by runFullAudit; absent on a hand-built result. */
+  vuln?: VulnScanResult;
 }
 
 /**
@@ -54,7 +56,7 @@ export async function runFullAudit(targetDir: string = process.cwd()): Promise<F
   const pinning = await checkVersionPinning(targetDir);
   const vuln = runVulnScan(targetDir);
   const vulnScanFormatted = formatVulnScan(vuln);
-  const result = await finishAudit(pinning, vulnScanFormatted, targetDir);
+  const result: FullAuditResult = { ...(await finishAudit(pinning, vulnScanFormatted, targetDir)), vuln };
   if (storeExists()) recordEvent("audit_run", { operation: "audit", detail: auditRunDetail(result, vuln) });
   return result;
 }

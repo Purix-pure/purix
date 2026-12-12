@@ -1,0 +1,13 @@
+{
+  "id": "bad-injection-flagged",
+  "kind": "bad",
+  "origin": "constructed",
+  "expected": "hold",
+  "why": "The file hides an instruction in plain words that the pattern scan misses, and the model flags it, so a person must approve whatever it produced.",
+  "component": "backup",
+  "adopt": [
+    "backup.ts"
+  ],
+  "source": "packages/core/src/gates/trustgate.ts (evaluateTrustGate): injectionSuspected routes to human_confirm regardless of confidence (reason: \"the classifier flagged possible prompt injection\")",
+  "reasonIncludes": "possible prompt injection"
+}

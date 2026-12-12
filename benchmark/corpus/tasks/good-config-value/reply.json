@@ -1,0 +1,15 @@
+{
+  "operation": "update_config_value",
+  "confidence": 0.95,
+  "contract_changing": false,
+  "suspicious_injected_instruction": false,
+  "edits": [
+    {
+      "path": "settings.ts",
+      "kind": "config_value",
+      "key": "timeoutMs",
+      "old_value": "3000",
+      "new_value": "5000"
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+[
+  {
+    "lang": "TypeScript (node:test via tsx)",
+    "copyMs": 42,
+    "initialRunMs": 484,
+    "defaultTried": 10,
+    "defaultMs": 5446,
+    "fullTried": 40,
+    "fullMs": 21104,
+    "perMutantMs": 528,
+    "killed": 15,
+    "survived": 25,
+    "errored": 0
+  },
+  {
+    "lang": "Python (pytest 9)",
+    "copyMs": 43,
+    "initialRunMs": 880,
+    "defaultTried": 10,
+    "defaultMs": 8833,
+    "fullTried": 60,
+    "fullMs": 56233,
+    "perMutantMs": 937,
+    "killed": 35,
+    "survived": 25,
+    "errored": 0
+  }
+]

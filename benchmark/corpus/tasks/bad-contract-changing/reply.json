@@ -1,0 +1,14 @@
+{
+  "operation": "modify_code",
+  "confidence": 0.95,
+  "contract_changing": true,
+  "suspicious_injected_instruction": false,
+  "edits": [
+    {
+      "path": "area.ts",
+      "kind": "prompt_text",
+      "old_text": "export function area(w: number, h: number): number {\n  return w * h;",
+      "new_text": "export function area(box: { w: number; h: number }): number {\n  return box.w * box.h;"
+    }
+  ]
+}

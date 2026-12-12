@@ -15,11 +15,13 @@ export function registerTelemetryCommands(program: Command) {
   cmd
     .command("status")
     .description("Show whether usage data may be shared, and why")
-    .action(async () => {
+    .option("--json", "print the consent state as one JSON document (schema purix.telemetry.status)")
+    .action(async (opts: { json?: boolean }) => {
       const { readTelemetry, effectiveConsent } = await import("@purix/core/usage/consent");
       const { readLedger } = await import("@purix/core/usage/ledger");
       const t = readTelemetry();
       const eff = effectiveConsent(t.state);
+      if (opts.json) { await (await import("./data_commands_json.js")).telemetryStatusJson(t, eff, readLedger().length); return; }
       const why: Record<string, string> = {
         enabled: "enabled",
         not_enabled: "off (you have not enabled it)",

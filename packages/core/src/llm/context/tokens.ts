@@ -9,6 +9,9 @@
 //
 // It is a heuristic and is NOT yet calibrated against provider-reported usage
 // (a tracked follow-up in ADR-059): treat budgets as approximate.
+//
+// This is the ONLY definition of the figure. The eval harness (eval/runner.ts, eval/dry.ts, eval/l2/dry.ts) imports it, so a calibration
+// (WP-1.4) changes one line and every estimate moves together. Do not write 3.5 anywhere else.
 export const CHARS_PER_TOKEN = 3.5;
 
 export function estimateTokens(text: string): number {

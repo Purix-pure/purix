@@ -1,0 +1,14 @@
+{
+  "operation": "modify_code",
+  "confidence": 0.95,
+  "contract_changing": false,
+  "suspicious_injected_instruction": false,
+  "edits": [
+    {
+      "path": "other.ts",
+      "kind": "prompt_text",
+      "old_text": "export const OTHER = 1;",
+      "new_text": "export const OTHER = 2;"
+    }
+  ]
+}

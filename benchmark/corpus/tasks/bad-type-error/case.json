@@ -1,0 +1,13 @@
+{
+  "id": "bad-type-error",
+  "kind": "bad",
+  "origin": "constructed",
+  "expected": "refuse",
+  "why": "The edit makes the function return a string where its signature promises a number, so the project no longer compiles.",
+  "component": "half",
+  "adopt": [
+    "half.ts"
+  ],
+  "source": "docs/WHAT_PURIX_CHECKS.md: Purix builds and checks the change in a copy of the project before it lands; the project's own tsc is part of that check",
+  "reasonIncludes": "TS2322"
+}

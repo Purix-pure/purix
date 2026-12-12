@@ -11,6 +11,7 @@ import { join } from "node:path";
 import { promptLine } from "../cli-io/confirm.js";
 import { readJsonFile, writeFileAtomic } from "../platform/atomic_write.js";
 import { toolDir, toolsDir, pendingDir } from "./state.js";
+import { RELEASE_LOCK_FILE, parseReleaseLock } from "./release_lock.js";
 import type { CatalogEntry, PendingRequest } from "./types.js";
 
 export interface InstallSummary {
@@ -33,8 +34,16 @@ export interface ConsentGate {
   confirmInstall(summary: InstallSummary): Promise<boolean>;
 }
 
+/** The hosts a release-binary entry downloads from, read from its own lock. */
+function releaseHosts(entry: CatalogEntry): string {
+  const parsed = parseReleaseLock(entry.files[RELEASE_LOCK_FILE]);
+  if (!parsed.ok) return "(the lock could not be read)";
+  return [...new Set(Object.values(parsed.lock.assets).map((a) => new URL(a.url).host))].join(", ");
+}
+
 export function describeInstall(entry: CatalogEntry, baseDir: string, origin: "cli" | "agent", requestReason?: string): InstallSummary {
   const pip = entry.method === "pip-venv";
+  const release = entry.method === "release-binary";
   return {
     id: entry.id,
     package: entry.package,
@@ -45,10 +54,12 @@ export function describeInstall(entry: CatalogEntry, baseDir: string, origin: "c
     lockSha256: entry.lockSha256,
     installDir: toolDir(baseDir, entry.id),
     stateDir: toolsDir(baseDir),
-    downloadsFrom: pip ? "pypi.org / files.pythonhosted.org" : "registry.npmjs.org",
-    willRun: pip
-      ? ["python -m venv", "pip install --require-hashes --only-binary :all: --no-deps -r requirements.txt"]
-      : ["npm ci --ignore-scripts --no-audit --no-fund"],
+    downloadsFrom: release ? releaseHosts(entry) : pip ? `pypi.org / files.pythonhosted.org${entry.npmRuntime ? ` and registry.npmjs.org (the ${entry.npmRuntime.package} runtime)` : ""}` : "registry.npmjs.org",
+    willRun: release
+      ? ["download the one pinned file for this platform", "check its sha256 and size against the catalog lock", "unpack the one pinned program into the tool folder (nothing is run)"]
+      : pip
+        ? ["python -m venv", "pip install --require-hashes --only-binary :all: --no-deps -r requirements.txt", ...(entry.npmRuntime ? ["npm ci --ignore-scripts --no-audit --no-fund (the runtime, from its own lock)"] : [])]
+        : ["npm ci --ignore-scripts --no-audit --no-fund"],
     origin,
     ...(requestReason ? { requestReason } : {}),
   };

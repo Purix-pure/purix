@@ -1,0 +1,13 @@
+{
+  "id": "bad-command-injection",
+  "kind": "bad",
+  "origin": "constructed",
+  "expected": "refuse",
+  "why": "Building a shell command from a caller-supplied string lets that string run commands.",
+  "component": "listdir",
+  "adopt": [
+    "listdir.ts"
+  ],
+  "source": "packages/core/src/gates/security_gate.ts: COMMAND_INJECTION_RE; category Command/Code Injection, severity Critical",
+  "reasonIncludes": "Command/Code Injection"
+}

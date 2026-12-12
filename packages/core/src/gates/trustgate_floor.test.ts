@@ -27,6 +27,8 @@ const CASES: [string, boolean][] = [
   ["src/payments/charge.ts", false],
   ["CODEOWNERS", true],
   ["purix.config.json", true],
+  ["purix.policy.json", true],
+  ["purix.waivers.json", true],
   [".claude/settings.json", true],
   ["./src/auth/a.ts", true],
   ["/abs/src/auth/a.ts", true],

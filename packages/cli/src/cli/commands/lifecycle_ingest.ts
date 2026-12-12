@@ -2,6 +2,7 @@
 //
 // H2: `purix ingest` (the Diff Ingestion Path, §3.1), moved out of registerLifecycleCommands unchanged so lifecycle.ts holds only create and modify.
 import { warnRecordProblems } from "./landed.js";
+import { isRuleRead } from "@purix/core/gates/waivers";
 import { formatStopLines } from "../change_summary.js";
 import { type SecurityNotes, warnIfUnisolated, printNotTested, printNotChecked, printExcludedForSafety, printSecurityNotes, loadIngestRuntime } from "./lifecycle_runtime.js";
 
@@ -18,11 +19,12 @@ export async function runIngest(componentId: string, diffFile: string, opts: { a
     holdDeletionForHuman,
     resolveLanguage,
     getLanguageProvider,
-    evaluateTrustGate,
     hasTestCoverage,
-    checkDeterministicOverrideFloor,
-    loadDofPatterns,
     recordTrustGateDecision,
+    decideTrust,
+    projectWaivers,
+    waiveSecurityAdvisories,
+    waiverLines,
     assertAuthorizedToApprove,
     resolveVerification,
     commitVersionedChange,
@@ -62,7 +64,7 @@ export async function runIngest(componentId: string, diffFile: string, opts: { a
   const ingested = await ingestDiffFromFile(diffFile, sourceAgent, process.cwd());
   if (!ingested.ok) {
     const ingestReason = (ingested).reason;
-    console.error(`\n🛑 Diff didn't apply: ${ingestReason}`);
+    console.error(`\n🛑 Diff didn't apply: ${ingestReason} Fix or regenerate the diff, then run the ingest again. Nothing was changed.`);
     process.exitCode = 1;
     return;
   }
@@ -102,6 +104,12 @@ export async function runIngest(componentId: string, diffFile: string, opts: { a
     ingested.files.map((f) => ({ path: f.path, old_content: null, new_content: f.new_content, status: f.status }))
   );
   if (injectionFindings.length > 0) {
+    // Round 4, session K: the same event MCP records (one per run, all sightings, the door in `source`), so the ledger counts both alike.
+    recordEvent("injection_flag", {
+      component_id: componentId,
+      operation: "diff_ingest",
+      detail: { stage: "direct_ingest", action: "person_asked", sightings: injectionFindings.map((f) => ({ where: `the ingested diff (${f.path})`, hits: f.hits })), source: "cli" },
+    });
     console.log(`\n⚠ Instruction-like text found in the ingested diff content (§9.3):`);
     for (const finding of injectionFindings) {
       for (const h of finding.hits) console.log(`    ${finding.path}: "${h}"`);
@@ -112,7 +120,7 @@ export async function runIngest(componentId: string, diffFile: string, opts: { a
       componentId
     );
     if (!proceed) {
-      console.error(`\n🛑 Aborted after suspicious content was flagged in the ingested diff.`);
+      console.error(`\n🛑 Aborted after suspicious content was flagged in the ingested diff. Nothing was changed. Review the diff before ingesting it again.`);
       process.exitCode = 1;
       return;
     }
@@ -184,6 +192,7 @@ export async function runIngest(componentId: string, diffFile: string, opts: { a
   let ingestCutFiles: string[] | undefined;
   let ingestExcluded: string[] | undefined;
   let ingestSecurity: SecurityNotes | undefined;
+  let ingestSecWaived: string[] = [];
   let ingestNotChecked: string[] | undefined;
   if (resolved.verification.status === "pass") {
     warnIfUnisolated(resolved.verification.isolation);
@@ -191,7 +200,10 @@ export async function runIngest(componentId: string, diffFile: string, opts: { a
     ingestSearchCut = resolved.verification.testSearchCut;
     ingestCutFiles = resolved.verification.testSearchCutFiles;
     ingestExcluded = resolved.verification.excludedForSafety;
-    ingestSecurity = { advisories: resolved.verification.securityAdvisories, notRead: resolved.verification.securityNotRead };
+    // R8-X (S6.10): waivers come from the real project; a waived security note is shown as waived, not dropped.
+    const secWaiver = waiveSecurityAdvisories(resolved.verification.securityAdvisories, projectWaivers(process.cwd()));
+    ingestSecWaived = waiverLines(secWaiver.waived.map((x: { advisory: { path: string; line: number; category: string; message: string }; waiver: unknown }) => ({ advisory: x.advisory, waiver: x.waiver as never })), []);
+    ingestSecurity = { advisories: secWaiver.open.length > 0 ? secWaiver.open : undefined, notRead: resolved.verification.securityNotRead };
     ingestNotChecked = resolved.verification.notChecked;
     if (resolved.verification.idiomFindings.length > 0) {
       console.log(`\n  Idiom findings (soft, non-blocking):`);
@@ -217,6 +229,26 @@ export async function runIngest(componentId: string, diffFile: string, opts: { a
     console.log(`\n  ⚠ Test-integrity check (§6.4): ${testIntegrity.findings.map((f) => `${f.path}: ${f.reason}`).join("; ")}`);
   }
 
+  // S1.1 remainder (round 3): report-only review notes and the protection summary, from the same stage modify and create use.
+  const { reviewIngestedChange, protectionForIngest, round3Facts, briefForIngest } = await import("@purix/core/entrypoints/review_stage");
+  const { formatProtectionSummary } = await import("@purix/core/entrypoints/protection_summary");
+  const ingestReview = reviewIngestedChange({ componentId, componentFiles: entry.files, baseDir: process.cwd(), source: "cli", originalFiles, finalFiles: workingFiles });
+  if (ingestReview.lines.length > 0) console.log(`\n  Review notes (report-only, they do not block):\n${ingestReview.lines.join("\n")}`);
+  const ingestVerified = resolved.verification.status === "pass" ? resolved.verification : undefined;
+  for (const l of formatProtectionSummary(protectionForIngest({
+    verificationPassed: ingestVerified !== undefined,
+    isolation: ingestVerified?.isolation,
+    paths: changedFiles.map((f) => f.path),
+    notTested: ingestNotTested,
+    notChecked: ingestNotChecked,
+    excludedForSafety: ingestExcluded,
+    securityNotRead: ingestSecurity?.notRead,
+    waivedNotes: ingestSecWaived,
+    coverage: ingestVerified?.changedCoverage?.ratio,
+    testIntegrityFlagged: testIntegrity.flagged,
+    round3: round3Facts({ baseDir: process.cwd(), componentId, verification: ingestVerified, review: ingestReview.result, files: changedFiles.map((f) => { const o = originalFiles.find((x) => x.path === f.path); return { path: f.path, existed: o !== undefined, before: o?.content ?? null, after: f.new_content }; }) }),
+  }))) console.log(l);
+
   const hasCoverage = hasTestCoverage(changedFiles, process.cwd());
   if (!hasCoverage) {
     recordEvent("coverage_gate_flag", { component_id: componentId, operation: "diff_ingest", detail: { changed_files: changedFiles.map((f) => f.path) } });
@@ -241,36 +273,29 @@ export async function runIngest(componentId: string, diffFile: string, opts: { a
       reason: testIntegrity.findings.map((f) => `${f.path}: ${f.reason}`).join("; ") || undefined,
     },
   };
-  let decision = evaluateTrustGate(trustInput);
-
-  // Same rule the Instruction Path applies (§7.5): an escalation-
-  // authored fix never auto-commits on the strength of a confidence
-  // score that described the ORIGINAL diff, not what escalation
-  // actually produced after that diff failed verification.
-  if (fromEscalation && decision.action === "auto_commit") {
-    decision = {
-      action: "human_confirm",
-      reason: `escalation-authored fix always requires confirmation, regardless of the original diff-classify confidence`,
-    };
-  }
-
-  // A2a-1: the Deterministic Override Floor now applies to a diff too. It was checked on the instruction path only, so a
-  // diff that touched a protected path (an agent-authored change to CI, CODEOWNERS or an auth folder) could auto-commit.
-  // Same rule as the instruction path: it holds an auto-commit for a person and never softens an abort.
-  decision = holdDeletionForHuman(decision, deletedPaths);
-  const diffDof = checkDeterministicOverrideFloor(
-    ingested.files.map((f) => f.path),
-    loadDofPatterns(process.cwd())
-  );
-  if (diffDof.hit && decision.action === "auto_commit") {
-    decision = {
-      action: "human_confirm",
-      reason: `touches a Deterministic Override Floor path ("${diffDof.matchedPath}" matches "${diffDof.matchedPattern}") — always requires confirmation regardless of confidence (§E-DOF)`,
-    };
-  }
+  // R8-X (S6.10): `decideTrust` runs the gate, the audited waivers and the deterministic floor as one step. The holds below run after the
+  // waivers and only raise: an escalation-authored fix never auto-commits on the strength of a confidence that described the ORIGINAL diff
+  // (§7.5), and a deletion always goes to a person. The floor (A2a-1) holds an auto-commit for a person and never softens an abort.
+  const trust = decideTrust(trustInput, ingested.files.map((f) => f.path), process.cwd(), {
+    hold: (d: { action: string; reason: string }) => {
+      const held = fromEscalation && d.action === "auto_commit"
+        ? { action: "human_confirm" as const, reason: `escalation-authored fix always requires confirmation, regardless of the original diff-classify confidence` }
+        : d;
+      return holdDeletionForHuman(held as never, deletedPaths);
+    },
+  });
+  const decision = trust.decision;
+  const diffDof = trust.floor;
   recordTrustGateDecision(trustInput, decision, { source: "diff", componentIds: [componentId], files: ingested.files.map((f) => f.path), floor: diffDof });
 
   console.log(`\n  TrustGate: ${decision.action} — ${decision.reason}`);
+  for (const l of waiverLines([], trust.waived)) console.log(`  ⚠ ${l}`);
+  // F3 (R10-Z, fixed in the merge): a waiver that has ended is ignored, and this door now says so, so the finding coming back is not a surprise.
+  for (const w of projectWaivers(process.cwd()).expired) {
+    if (isRuleRead(w.rule)) console.log(`  ⚠ waiver ${w.id} for ${w.rule}${w.path ? ` (${w.path})` : ""} ended ${w.expires} and is no longer honoured: the finding counts again.`);
+  }
+  // F2 (R10-Z, fixed in the merge): open security notes are shown here, before anyone is asked to approve, not only after the change landed.
+  printSecurityNotes(ingestSecurity);
 
   if (decision.action === "abort") {
     console.error(`\n🛑 ${decision.reason}`);
@@ -288,6 +313,9 @@ export async function runIngest(componentId: string, diffFile: string, opts: { a
       return;
     }
 
+    // S4.9 (round 4, session K): the review brief goes above the diff, the way modify shows it.
+    const ingestBrief = briefForIngest({ originalFiles, finalFiles: workingFiles, deletedPaths, verification: ingestVerified, review: ingestReview.result });
+    if (ingestBrief.length > 0) console.log(`\n${ingestBrief.map((l) => `  ${l}`).join("\n")}`);
     // IDEA-078 / handoff finding #5, Decision 1 (unconditional).
     console.log(`\n  Diff:`);
     console.log(
@@ -341,7 +369,6 @@ export async function runIngest(componentId: string, diffFile: string, opts: { a
   await printNotChecked(ingestNotChecked);
   await printNotTested(ingestNotTested, ingestSearchCut, ingestCutFiles);
   printExcludedForSafety(ingestExcluded);
-  printSecurityNotes(ingestSecurity);
 
   if (contractChanged || deletedPaths.length > 0) {
     reVerifyCascadeDependents(entry, process.cwd(), contractChanged ? " — diff-classify flagged this as contract-changing." : " — this change deleted file(s).");

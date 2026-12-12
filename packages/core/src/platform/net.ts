@@ -24,7 +24,9 @@ import { purixEnv } from "./env.js";
 
 // "dependency-lookup" (F03-03, D-q): names and versions of dependencies a change adds, sent to a package registry or to OSV. Opt-in
 // (PURIX_DEP_LOOKUP); never carries repository content, headers or credentials.
-export type EgressPurpose = "llm-provider" | "webhook" | "purix-api" | "dependency-lookup";
+// "tool-download" (S6.11): a pinned release file of a catalog tool (Gitleaks, OSV-Scanner). Sends nothing but the request itself, and is
+// the only purpose that may follow a redirect to another host, through `netFetchDownload` below (and only there).
+export type EgressPurpose = "llm-provider" | "webhook" | "purix-api" | "dependency-lookup" | "tool-download";
 
 export interface EgressEvent {
   purpose: EgressPurpose;
@@ -43,14 +45,14 @@ export class EgressRefusedError extends Error {
   }
 }
 
-const PURPOSES: ReadonlySet<string> = new Set<EgressPurpose>(["llm-provider", "webhook", "purix-api", "dependency-lookup"]);
+const PURPOSES: ReadonlySet<string> = new Set<EgressPurpose>(["llm-provider", "webhook", "purix-api", "dependency-lookup", "tool-download"]);
 // Only a ceiling against a hung connection, not a latency budget: a slow local model may take minutes.
 // A10c-1: the model-provider ceiling was 10 minutes, so one hung call held a change for 10 minutes and, with the retries a repair
 // loop makes, for most of an hour (research 15, finding 7). It is now 3 minutes, and PURIX_LLM_TIMEOUT_MS overrides it.
 // PROVISIONAL: 180 s is my choice, not a measurement. Research 15 has no latency distribution for real calls; replace it when
 // there is one (the call log already stores latency).
 export const DEFAULT_LLM_TIMEOUT_MS = 180_000;
-const DEFAULT_TIMEOUT_MS: Record<Exclude<EgressPurpose, "llm-provider">, number> = { webhook: 10_000, "purix-api": 30_000, "dependency-lookup": 8_000 };
+const DEFAULT_TIMEOUT_MS: Record<Exclude<EgressPurpose, "llm-provider">, number> = { webhook: 10_000, "purix-api": 30_000, "dependency-lookup": 8_000, "tool-download": 120_000 };
 
 /** Deadline for one model-provider request, in milliseconds: PURIX_LLM_TIMEOUT_MS when it is a positive number, else the default. */
 export function llmTimeoutMs(): number {
@@ -114,9 +116,7 @@ export function checkEgress(purpose: EgressPurpose, rawUrl: string): URL {
   return url;
 }
 
-export async function netFetch(purpose: EgressPurpose, rawUrl: string, init: RequestInit = {}): Promise<Response> {
-  const url = checkEgress(purpose, rawUrl);
-  const method = (init.method ?? "GET").toUpperCase();
+function announce(purpose: EgressPurpose, url: URL, method: string): void {
   const event: EgressEvent = { purpose, method, host: url.host, protocol: url.protocol as "http:" | "https:" };
   for (const fn of observers) {
     try {
@@ -125,8 +125,59 @@ export async function netFetch(purpose: EgressPurpose, rawUrl: string, init: Req
       // an observer must never break the request it observes
     }
   }
+}
+
+export async function netFetch(purpose: EgressPurpose, rawUrl: string, init: RequestInit = {}): Promise<Response> {
+  const url = checkEgress(purpose, rawUrl);
+  const method = (init.method ?? "GET").toUpperCase();
+  announce(purpose, url, method);
   const withSignal: RequestInit = init.signal ? init : { ...init, signal: AbortSignal.timeout(timeoutFor(purpose)) };
   return fetchFollowingSafeRedirects(purpose, url, method, withSignal);
+}
+
+const MAX_DOWNLOAD_REDIRECTS = 5;
+
+/**
+ * S6.11: the door for downloading a pinned tool release. A GitHub release URL always answers with a redirect to another host (the
+ * release-asset CDN), which `netFetch` refuses on purpose because its requests carry keys and prompts. This request carries neither, and
+ * the caller checks the bytes against a sha256 pinned in the catalog lock, so following the redirect cannot deliver a different program.
+ * The rules, each tested in net_tool_download.test.ts:
+ *  - GET only, purpose fixed to "tool-download"; every hop is announced to observers with its own host;
+ *  - the caller's headers go to the first host and to later hops on the same origin, never to another host;
+ *  - a hop must pass the same checks as any request (https, or http to a local address, no credentials, no other scheme);
+ *  - a request that starts on https may never be sent down to http, not even to a local address;
+ *  - at most 5 redirects; a redirect with no Location, or any other answer, is returned as it is for the caller to name.
+ * It sets no proxy. Node reads HTTPS_PROXY only when NODE_USE_ENV_PROXY=1 (Node 22.21 and later, 24.5 and later); tools/release_download.ts
+ * says so when a proxy variable is set and Node would ignore it, instead of switching proxying on for the whole process (which would also
+ * reroute model calls).
+ */
+export async function netFetchDownload(rawUrl: string, init: Pick<RequestInit, "headers" | "signal"> = {}): Promise<Response> {
+  const purpose: EgressPurpose = "tool-download";
+  let url = checkEgress(purpose, rawUrl);
+  const startedOnHttps = url.protocol === "https:";
+  const signal = init.signal ?? AbortSignal.timeout(timeoutFor(purpose));
+  let headers: HeadersInit | undefined = init.headers;
+  for (let hop = 0; ; hop++) {
+    announce(purpose, url, "GET");
+    const res = await globalThis.fetch(url.toString(), { method: "GET", redirect: "manual", signal, ...(headers ? { headers } : {}) });
+    const status = typeof res.status === "number" ? res.status : 0;
+    if (status < 300 || status >= 400 || status === 304) return res;
+    const location = res.headers?.get?.("location");
+    if (!location) return res;
+    let next: URL;
+    try {
+      next = checkEgress(purpose, new URL(location, url).toString());
+    } catch (e) {
+      if (e instanceof EgressRefusedError) throw e;
+      throw new EgressRefusedError(purpose, "the server sent a redirect to an address that is not a valid URL");
+    }
+    if (startedOnHttps && next.protocol !== "https:") {
+      throw new EgressRefusedError(purpose, `the server tried to redirect an https download to ${next.protocol}//${next.host}. A download never moves down to plain http.`);
+    }
+    if (hop >= MAX_DOWNLOAD_REDIRECTS) throw new EgressRefusedError(purpose, "too many redirects");
+    if (next.origin !== url.origin) headers = undefined;
+    url = next;
+  }
 }
 
 const MAX_SAFE_REDIRECTS = 3;

@@ -23,11 +23,11 @@ purix hooks uninstall codex
 | Agent | Where the hook goes | How it blocks | Trust or load step | Confidence in the format |
 |---|---|---|---|---|
 | Claude Code | `.claude/settings.local.json` (personal, default) or `.claude/settings.json` (`--shared`) | exit 2 + stderr | none | Anthropic's reference |
-| Cursor | `.cursor/hooks.json` | `permission:"deny"` JSON and exit 2, `failClosed` | none | Cursor docs as quoted by others; reports of hooks not firing on Windows and in the CLI |
-| Codex | `.codex/hooks.json` | exit 2 + stderr | **open `/hooks` and trust it once; until then Codex skips it silently** | OpenAI's hooks page |
+| Cursor | `.cursor/hooks.json` | `permission:"deny"` JSON and exit 2, `failClosed` | none | Cursor hooks page (the copy on docs.grok.com read whole 9 Dec 2026); reports of hooks not firing on Windows and in the CLI. Open: whether silence on allow passes with `failClosed` |
+| Codex | `.codex/hooks.json` | exit 2 + stderr | **open `/hooks` and trust it; until then Codex skips it silently. The project `.codex/` folder must be trusted, and trust is tied to the hook definition, so review again after a re-install that changes it** (OpenAI hooks page, read 7 Dec 2026 as search excerpts; see `HOOKS_FORMAT_CHECK-2026-12-07.md`) | OpenAI's hooks page |
 | Gemini CLI | `.gemini/settings.json` | `{"decision":"deny"}` on exit 0 | project hooks are fingerprinted and may need review | Google's reference |
-| Antigravity | `~/.gemini/config/hooks.json` (default; named group `purix`) or `.agents/hooks.json` (`--project`) | `{"decision":"deny"}` on exit 0 | restart the session | **third-party sources only**; one live-tested report |
-| OpenCode | `.opencode/plugins/purix-guard.ts` (a plugin Purix owns) | the plugin throws | none | OpenCode plugin docs and write-ups |
+| Antigravity | `~/.gemini/config/hooks.json` (default; named group `purix`) or `.agents/hooks.json` (`--project`) | `{"decision":"deny"}` on exit 0 | restart the session | Google's hooks page (read whole 9 Dec 2026); failure behaviour is third party only |
+| OpenCode | `.opencode/plugins/purix-guard.ts` (a plugin Purix owns) | the plugin throws | none | OpenCode V1 plugin docs. **The file is written in the V1 shape; OpenCode's own migration page says V1 plugin implementations do not run in V2** (see `HOOKS_FORMAT_CHECK-2026-12-09-REREAD.md`). Not changed yet. |
 
 The plugin for OpenCode, and the config commands for the others, all run the same `purix hook`. The Claude Code, Codex and Gemini CLI commands turn any exit code other than the engine's own into a block, because those agents treat a missing or crashed hook as "carry on". Cursor has `failClosed`; the OpenCode plugin throws when it cannot run the command. Antigravity is reported to fail closed on its own.
 
@@ -85,10 +85,12 @@ MCP diff ingest applied no Deterministic Override Floor and logged no gate decis
 | Item | Why | How to close it |
 |---|---|---|
 | Any real agent loads the config and honours the block, on any OS | Not run; payload shapes follow the vendors' documents or third-party logs | Run each agent once in a throwaway project and keep the payload log |
-| Antigravity: write-tool names, the path key, and whether the CLI loads the global file | One logged payload (`list_dir`) was available; `write_to_file`/`TargetFile` are from memory | `agy` run with a payload log |
+| Antigravity: whether the CLI loads the global file, and what happens when a hook fails or prints no decision | Google's page lists the tools (`write_file`, `edit_file`, `run_command`), the `Path` and `CommandLine` keys and the `decision` values, but no failure rule; the fail-closed report is third party | `agy` run with a payload log |
 | Codex: that `apply_patch` always arrives as `tool_input.command`, and that trust is granted by `/hooks` | OpenAI's page says so; not run | Codex run |
 | Cursor: which key holds the file path; hooks firing on Windows and in its CLI | Sources are third-party and forum reports | Cursor run on Windows and in the CLI |
 | Gemini CLI: the shell tool's name, and whether empty output is accepted | The documentation examples use `write_file`/`replace`; the shell name is from memory | Gemini CLI run |
+| OpenCode V2 loads and runs the guard | The migration page says V1 plugin implementations do not run in V2, and the file Purix writes is the V1 shape | OpenCode V2 run; then a dual-entry plugin (V1 `server()` and V2 `setup()`), once the V2 import path is confirmed |
+| Cursor: an allowed call passes while `failClosed` is true and the hook prints nothing | The page lists "no output" among the failures `failClosed` blocks | Cursor run: an edit to an ungoverned file must go through |
 | The shell snippet and the PowerShell form on Windows | Not run | Windows run (`purix hooks doctor` prints the line) |
 | Claude Code accepts `onFailure`, the 30 s timeout and the `mcp__.*` matcher, and blocks on a timeout | Written from Anthropic's reference; no client run | Claude Code 2.1.295 or later: run the doctor's live step, and a deliberately slow hook |
 | False-block rate of the whole-command scan on real agent commands | Not measured | Replay a corpus of real agent commands (logs from the real-agent runs) |

@@ -2,6 +2,7 @@
 //
 // Real SQLite stores in real temp directories, no mocks: the claims under test are about what `purix check`
 // does and does NOT do to a real store (it must change nothing), so a mocked store would prove nothing.
+import "../test-support/isolated_home.js"; // S1.7: keep this first; it gives this file an empty home folder when run outside the repo runner
 import { describe, it, beforeEach, afterEach } from "node:test";
 import { expect } from "expect";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync } from "node:fs";

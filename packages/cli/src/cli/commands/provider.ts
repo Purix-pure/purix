@@ -80,7 +80,7 @@ export function registerProviderCommands(program: Command) {
       console.log(`This project's provider-config.json asks Purix to send requests to:\n    ${found.baseUrl}\nusing the API key stored as ${found.keyEnvVar}, along with the code and instructions in each request.`);
       console.log(`Only accept this if you set it up yourself or know who runs that endpoint.`);
       const { confirm } = await import("@purix/core/cli-io/confirm");
-      if (!(await confirm(`Send your ${found.keyEnvVar} key to ${found.baseUrl}?`))) {
+      if (!(await confirm(`Send your ${found.keyEnvVar} key to ${found.baseUrl}?`, { instead: "Run `purix provider trust` yourself in a terminal window; an agent cannot accept an endpoint for you." }))) {
         console.log(`Not accepted. Nothing changed.`);
         process.exitCode = 1;
         return;
@@ -92,8 +92,34 @@ export function registerProviderCommands(program: Command) {
   providerCmd
     .command("status")
     .description("Show which LLM provider is active and whether a key is configured")
-    .action(async () => {
+    .option("--json", "print the facts as one JSON document (schema purix.provider.status)")
+    .action(async (opts: { json?: boolean }) => {
       const { listProviders, activeProviderId, activeProviderSource, getProvider, providerKeyStatus } = await import("@purix/core/llm/providers");
+      const { capabilityWarning } = await import("@purix/core/llm/capabilities");
+      // WP-1.2: a configured model with no capability record is named, once per tier, with what that costs. Empty when every model is recorded.
+      const warnings = (id: string, low: string, high: string): string[] => [...new Set([low, high])].map((m) => capabilityWarning(id, m)).filter((w): w is string => w !== undefined);
+      if (opts.json) {
+        const { withEnvelope } = await import("@purix/core/cli-io/json_output"); const { writeJsonDocument } = await import("../json_out.js");
+        let active: string | null = null;
+        try { active = activeProviderId(); } catch { /* none configured: reported below as active null */ }
+        if (active === null) { writeJsonDocument(withEnvelope("purix.provider.status", 0, { active: null, label: null, chosenBy: null, models: null, key: null, error: null, warnings: [] })); return; }
+        const label = listProviders().find((p) => p.id === active)?.label ?? null;
+        try {
+          const p = getProvider(active);
+          const key = providerKeyStatus(active);
+          writeJsonDocument(withEnvelope("purix.provider.status", 0, {
+            active, label, chosenBy: activeProviderSource() ?? null,
+            models: { low: p.modelFor("low"), high: p.modelFor("high") },
+            key: key ? { envVar: key.envVar, source: key.source ?? null, conflict: Boolean(key.conflict) } : null,
+            error: null,
+            warnings: warnings(active, p.modelFor("low"), p.modelFor("high")),
+          }));
+        } catch (err) {
+          // Exit 0, as the text form does for the same case.
+          writeJsonDocument(withEnvelope("purix.provider.status", 0, { active, label, chosenBy: activeProviderSource() ?? null, models: null, key: null, error: err instanceof Error ? err.message : String(err), warnings: [] }));
+        }
+        return;
+      }
       let id: string;
       try {
         id = activeProviderId();
@@ -111,6 +137,7 @@ export function registerProviderCommands(program: Command) {
         const p = getProvider(id);
         console.log(`Model (low tier):  ${p.modelFor("low")}`);
         console.log(`Model (high tier): ${p.modelFor("high")}`);
+        for (const w of warnings(id, p.modelFor("low"), p.modelFor("high"))) console.log(`Note: ${w}`);
         const key = providerKeyStatus(id);
         // The key is looked up in this order: the environment (including .env), the user-level store, then this folder's old store.
         // Said every time, so "NOT FOUND" is never a mystery and a key that came from an unexpected place is named.
@@ -128,13 +155,19 @@ export function registerProviderCommands(program: Command) {
   providerCmd
     .command("list")
     .description("List every supported LLM provider (registry + the custom escape hatch)")
-    .action(async () => {
+    .option("--json", "print the list as one JSON document (schema purix.provider.list)")
+    .action(async (opts: { json?: boolean }) => {
       const { listProviders, activeProviderId } = await import("@purix/core/llm/providers");
       let active: string | null = null;
       try {
         active = activeProviderId();
       } catch {
         // No provider configured yet — that's expected for a fresh install, not an error here.
+      }
+      if (opts.json) {
+        const { withEnvelope } = await import("@purix/core/cli-io/json_output"); const { writeJsonDocument } = await import("../json_out.js");
+        writeJsonDocument(withEnvelope("purix.provider.list", 0, { active, providers: listProviders().map((p) => ({ id: p.id, label: p.label, keyEnvVar: p.keyEnvVar, active: p.id === active })) }));
+        return;
       }
       for (const p of listProviders()) {
         console.log(`${p.id}${p.id === active ? "  (active)" : ""} — ${p.label} — requires ${p.keyEnvVar}`);

@@ -26,14 +26,16 @@ describe("providerKeyStatus", () => {
   });
 
   afterEach(() => {
-    delete process.env.PURIX_USER_DIR;
-    delete process.env.PURIX_SECRET_BACKEND;
-    process.chdir(oldCwd);
-    safeRmSync(tmpDir);
+    // Round 4, session K (test hygiene): the deletes ran AFTER PURIX_USER_DIR was unset and the working folder changed, so they reached the
+    // developer's real ~/.purix (a plain `node --test` left user-secrets.* there). They now run first, while the isolated folder is still in force.
     delete process.env.OPENAI_API_KEY;
     delete process.env.MY_CUSTOM_KEY;
     deleteSecret("OPENAI_API_KEY");
     deleteSecret("MY_CUSTOM_KEY");
+    delete process.env.PURIX_USER_DIR;
+    delete process.env.PURIX_SECRET_BACKEND;
+    process.chdir(oldCwd);
+    safeRmSync(tmpDir);
   });
 
   it("reports missing when neither the store nor the environment has the key", () => {
@@ -116,8 +118,14 @@ describe("keyRefusedNote", () => {
     tmp = mkdtempSync(join(tmpdir(), "purix-refused-"));
     prev = process.cwd();
     process.chdir(tmp);
+    // Round 4, session K (test hygiene): this block stored "sk-stored" with no isolation, so a plain `node --test` wrote user-secrets.* into
+    // the developer's real ~/.purix. It now uses its own user folder, like the block above.
+    process.env.PURIX_USER_DIR = join(tmp, "user");
+    process.env.PURIX_SECRET_BACKEND = "file";
   });
   afterEach(() => {
+    delete process.env.PURIX_USER_DIR;
+    delete process.env.PURIX_SECRET_BACKEND;
     process.chdir(prev);
     safeRmSync(tmp);
   });

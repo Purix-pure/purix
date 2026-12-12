@@ -2,6 +2,7 @@
 //
 // A10b-1 (research 12 findings 1 and 7, D15): installs must not lose each other's records, two installs of one tool must not
 // run side by side, and an install that hits its deadline must be reported as a timeout, not as "npm was not found".
+import "../test-support/isolated_home.js"; // S1.7: keep this first; it gives this file an empty home folder when run outside the repo runner
 import { describe, it } from "node:test";
 import { expect } from "expect";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";

@@ -1,5 +1,7 @@
 # Releasing Purix (Release 1, 0.4.0-beta.0)
 
+> **Note, 2026-12-10.** This page describes the 2026-11-11 registry state. On 2026-12-09 npm held 0.4.0-beta.0 to 0.4.0-beta.5 for all three packages, tag `beta` at 0.4.0-beta.5, and `latest` at 0.4.0-beta.3 (cli, mcp-server) and 0.4.0-beta.1 (core). The next release is therefore 0.4.0-beta.6 or higher. Use `scripts/release.ps1` and the steps in the real-user test guide, Part D.
+
 Steps only the maintainer can do. Nothing here is automated, and nothing in this repository publishes by itself until trusted publishing is turned on (step 3) and a tag is pushed.
 
 0. **Before you publish, close the open items in `docs/RELEASE_READINESS_0.4.0-beta.0.md`** (the legal name in `NOTICE`, CODEOWNERS, and the others listed there as blockers).

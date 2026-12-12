@@ -15,6 +15,7 @@ import { DatabaseSync } from "node:sqlite";
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { purixEnv } from "../platform/env.js";
+import { countLanded } from "./landed_counts.js";
 import { LEDGER_SCHEMA_VERSION } from "./ledger_version.js";
 import { approvalWaitTimes, summarizeApprovalWaits } from "../approvals/wait_times.js";
 import { reworkWithin, type ReworkResult } from "../state/rework.js";
@@ -69,6 +70,12 @@ export interface ChangeRecord {
   costUsd: number;
   landedKind: string | null;
   landedVersion: number | null;
+  /** S5.5: the change set this change landed as, or null for a change that landed on its own (every change before change sets). */
+  changeSetId?: string | null;
+  /** S5.5: how many components landed in this change. 0 when it did not land; a change recorded before change sets is a set of one step, so 1. */
+  landedSteps?: number;
+  /** The components that landed, in landing order. */
+  landedComponents?: string[];
   helped: boolean | null;
   /** How much of the changed code the passing run ran (JS and TS runners, and Python through pytest-cov). Null when the run did not measure it. Information, never a target. */
   changedCoverage: ChangeCoverage | null;
@@ -114,8 +121,17 @@ export interface ProjectSummary {
   /** When the oldest event still in the record happened (all time, whatever the range), or null when there are none. Older events may have been deleted by the log retention, so this is where the record starts, not where the project started. */
   firstEventAt: string | null;
   components: number | null;
-  /** Landed changes in the whole audit chain (all time, whatever the range). */
+  /**
+   * Landed changes in the whole audit chain (all time, whatever the range), counted as COMPONENT CHANGES: one per landed step.
+   * A change set of three steps adds 3 here. See `landed` for the same record counted as change sets.
+   */
   changesLanded: number;
+  /**
+   * S5.5: the landed record counted both ways, from the audit chain, so a figure can always say which it is. A change that landed on its
+   * own, and every change recorded before change sets existed, is a set of one step, so `changeSets` is never lower than the number of
+   * sets with an id and never counts a record as zero. `inRange` uses the range of the summary.
+   */
+  landed?: { changeSets: number; componentChanges: number; multiStepSets: number; inRange: { changeSets: number; componentChanges: number }; unit: string };
   /** Landed changes whose closing event falls in the range. Older stores have none of these events, so this can be lower than changesLanded. */
   changesLandedInRange: number;
   /** Changes that have an id (written since change ids existed) and the older events that have none. Kept apart so no figure mixes them silently. */
@@ -366,6 +382,8 @@ function buildLedger(db: DatabaseSync, stateDir: string): Ledger {
       let testCounts: TestTotals | null = null, verifyMs: number | null = null, isolation: string | null = null;
       const notTested = new Set<string>(), notChecked = new Set<string>();
       let advisories = 0, landedKind: string | null = null, landedVersion: number | null = null, helped: boolean | null = null;
+      let changeSetId: string | null = null;
+      const landedComponents: string[] = [];
       let changedCoverage: ChangeCoverage | null = null;
       let dependencies: ChangeDependencies | null = null;
       let waited = 0, waitSeen = false, asked = 0, approved = 0, denied = 0, pendingApproval = false;
@@ -401,6 +419,8 @@ function buildLedger(db: DatabaseSync, stateDir: string): Ledger {
           case "change_landed":
             landedKind = str(e.detail["kind"]);
             landedVersion = typeof e.detail["version"] === "number" ? (e.detail["version"] as number) : null;
+            if (typeof e.detail["change_set_id"] === "string") changeSetId = e.detail["change_set_id"] as string;
+            if (e.componentId) landedComponents.push(e.componentId);
             break;
           case "change_feedback":
             if (typeof e.detail["helped"] === "boolean") helped = e.detail["helped"] as boolean;
@@ -422,7 +442,7 @@ function buildLedger(db: DatabaseSync, stateDir: string): Ledger {
         notTested: [...notTested], notChecked: [...notChecked], securityAdvisories: advisories, stops,
         waitedForPersonMs: waitSeen ? waited : null, approvals: { asked, approved, denied },
         modelCalls: c?.calls ?? 0, tokensIn: c?.in ?? 0, tokensOut: c?.out ?? 0, tokensCached: c?.cached ?? 0, costUsd: c?.cost ?? 0,
-        landedKind, landedVersion, helped, changedCoverage, dependencies,
+        landedKind, landedVersion, changeSetId, landedSteps: landedKind ? Math.max(1, landedComponents.length) : 0, landedComponents, helped, changedCoverage, dependencies,
       });
     }
     out.sort((a, b) => a.startedAt.localeCompare(b.startedAt));
@@ -544,6 +564,7 @@ function buildLedger(db: DatabaseSync, stateDir: string): Ledger {
     asked += chainSummary.requested; approved += chainSummary.approved; denied += chainSummary.denied;
     for (const w of chainWaits) if (w.waitMs !== undefined) waits.push(w.waitMs);
     const verified = changes.filter((c) => c.failedBeforePass !== null);
+    const allLanded = countLanded(chainRows), rangeLanded = countLanded(inRange);
     const landedChain = hasTable("audit_chain") ? num(one(`SELECT COUNT(*) AS n FROM audit_chain WHERE payload LIKE '%"event":"component_change"%'`)?.["n"]) : 0;
     const manifestRows = hasTable("manifest") ? num(one(`SELECT COUNT(*) AS n FROM manifest WHERE component_id != 'purix-codebase-index'`)?.["n"]) : null;
 
@@ -554,6 +575,7 @@ function buildLedger(db: DatabaseSync, stateDir: string): Ledger {
       firstEventAt: hasTable("events") ? str(one("SELECT MIN(timestamp) AS t FROM events")?.["t"]) ?? null : null,
       components: manifestRows,
       changesLanded: landedChain,
+      landed: { changeSets: allLanded.sets, componentChanges: allLanded.componentChanges, multiStepSets: allLanded.multiStepSets, inRange: { changeSets: rangeLanded.sets, componentChanges: rangeLanded.componentChanges }, unit: "change sets (a change that landed on its own counts as one set of one step); component changes count every landed step" },
       changesLandedInRange: kindCounts["change_landed"] ?? 0,
       changesWithId: changes.length,
       verificationPasses: kindCounts["verification_pass"] ?? 0,

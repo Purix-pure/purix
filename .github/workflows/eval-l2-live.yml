@@ -1,0 +1,147 @@
+name: Live L2 eval (scheduled)
+
+# WP-5.5. Runs the L2 classification eval against a real model once a week and on demand, writes the result files, and compares the regression
+# set with the recorded baseline (eval/l2-baseline.jsonl, written from the WP-0.4 decision run). It is not part of the pull request checks:
+# pull requests use the replay path only. docs/EVAL_L2_SCHEDULED.md explains every setting below.
+#
+# Settings this run needs, none with a default (a missing one stops the run before any model call):
+#   repository variable PURIX_L2_COST_CEILING_USD   the most one run may spend, in US dollars (PD-3)
+#   repository variable PURIX_L2_PROVIDER           the provider id from the registry, for example anthropic (PD-4)
+#   repository variable PURIX_L2_KEY_ENV_VAR        the name of that provider's key variable, for example ANTHROPIC_API_KEY
+#   repository secret   PURIX_L2_API_KEY            the key itself. It is read in one step, only as an environment value, and is never written to a file.
+# Optional: repository variable PURIX_L2_CONFIG, one eval configuration such as "haiku:PURIX_ANTHROPIC_MODEL_LOW=<model>,PURIX_TIER_CHANGE_CLASSIFICATION=low".
+# It must use the same configuration name as the baseline file, because the compare step pairs results by that name. Unset: the name is "default".
+on:
+  schedule:
+    - cron: '0 4 * * 1'
+  workflow_dispatch:
+    inputs:
+      trials:
+        description: 'Trials per case (1 to 10). Use 3 for a result you will decide on.'
+        required: false
+        default: '3'
+      dry_run:
+        description: 'true: no model call and no key. Runs the harness with canned replies and the compare script tests.'
+        required: false
+        default: 'false'
+      allow_no_baseline:
+        description: 'true: do not fail when eval/l2-baseline.jsonl does not exist yet (the first real run). Scheduled runs never allow this.'
+        required: false
+        default: 'false'
+
+# Least privilege: nothing here writes to the repository.
+permissions:
+  contents: read
+
+# One live run at a time. A second would double the spend against a single ceiling.
+concurrency:
+  group: eval-l2-live
+  cancel-in-progress: false
+
+jobs:
+  eval:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Check the settings before anything else
+        env:
+          CEILING: ${{ vars.PURIX_L2_COST_CEILING_USD }}
+          PROVIDER: ${{ vars.PURIX_L2_PROVIDER }}
+          KEY_ENV_VAR: ${{ vars.PURIX_L2_KEY_ENV_VAR }}
+          HAVE_KEY: ${{ secrets.PURIX_L2_API_KEY != '' }}
+          TRIALS: ${{ github.event.inputs.trials || '3' }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+        run: |
+          set -eu
+          fail() { echo "::error::$1"; exit 1; }
+          [ -n "${CEILING:-}" ] || fail "repository variable PURIX_L2_COST_CEILING_USD is not set. This workflow has no default spending limit; set it under Settings, Secrets and variables, Actions, Variables."
+          printf '%s' "$CEILING" | grep -Eq '^[0-9]+(\.[0-9]+)?$' || fail "PURIX_L2_COST_CEILING_USD must be a plain positive number of dollars"
+          awk -v c="$CEILING" 'BEGIN { exit !(c > 0) }' || fail "PURIX_L2_COST_CEILING_USD must be greater than zero"
+          printf '%s' "$TRIALS" | grep -Eq '^([1-9]|10)$' || fail "trials must be a whole number from 1 to 10"
+          case "$DRY_RUN" in true|false) ;; *) fail "dry_run must be true or false" ;; esac
+          if [ "$DRY_RUN" = "false" ]; then
+            [ -n "${PROVIDER:-}" ] || fail "repository variable PURIX_L2_PROVIDER is not set"
+            [ -n "${KEY_ENV_VAR:-}" ] || fail "repository variable PURIX_L2_KEY_ENV_VAR is not set"
+            printf '%s' "$KEY_ENV_VAR" | grep -Eq '^[A-Z][A-Z0-9_]*$' || fail "PURIX_L2_KEY_ENV_VAR must be an upper-case variable name"
+            [ "$HAVE_KEY" = "true" ] || fail "repository secret PURIX_L2_API_KEY is not set"
+          fi
+          echo "settings present; ceiling is ${CEILING} USD, trials ${TRIALS}, dry run ${DRY_RUN}"
+
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: pnpm/setup@5d160c5bc68a09337ad0d5654e237e03253b5879 # v1
+        with:
+          version: 12.4.1
+          # pnpm/setup would otherwise run its own `pnpm install` here, before setup-node, on the runner's default Node. The next steps install explicitly.
+          install: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Dry run (canned replies, no key)
+        if: ${{ github.event.inputs.dry_run == 'true' }}
+        env:
+          CEILING: ${{ vars.PURIX_L2_COST_CEILING_USD }}
+          TRIALS: ${{ github.event.inputs.trials || '3' }}
+        run: |
+          set -eu
+          mkdir -p .eval
+          pnpm eval:l2 --dry --budget-usd "$CEILING" --trials "$TRIALS" --out .eval/l2-live
+          node --test scripts/eval-l2-compare.test.mjs
+
+      - name: Live run
+        if: ${{ github.event.inputs.dry_run != 'true' }}
+        env:
+          CEILING: ${{ vars.PURIX_L2_COST_CEILING_USD }}
+          PROVIDER: ${{ vars.PURIX_L2_PROVIDER }}
+          KEY_ENV_VAR: ${{ vars.PURIX_L2_KEY_ENV_VAR }}
+          TRIALS: ${{ github.event.inputs.trials || '3' }}
+          L2_CONFIG: ${{ vars.PURIX_L2_CONFIG }}
+          L2_SECRET: ${{ secrets.PURIX_L2_API_KEY }}
+        run: |
+          set -eu
+          mkdir -p .eval
+          export "$KEY_ENV_VAR=$L2_SECRET"
+          unset L2_SECRET
+          if [ -n "${L2_CONFIG:-}" ]; then
+            pnpm eval:l2 --budget-usd "$CEILING" --trials "$TRIALS" --provider "$PROVIDER" --config "$L2_CONFIG" --out .eval/l2-live
+          else
+            pnpm eval:l2 --budget-usd "$CEILING" --trials "$TRIALS" --provider "$PROVIDER" --out .eval/l2-live
+          fi
+
+      - name: Fail when the run stopped for budget
+        if: ${{ github.event.inputs.dry_run != 'true' }}
+        run: |
+          if grep -q "STOPPED EARLY" .eval/l2-live.md; then
+            echo "::error::the run stopped at the cost ceiling, so its result is incomplete and is not compared"
+            exit 1
+          fi
+
+      - name: Compare the regression set with the baseline
+        if: ${{ github.event.inputs.dry_run != 'true' }}
+        env:
+          ALLOW_NO_BASELINE: ${{ github.event.inputs.allow_no_baseline || 'false' }}
+        run: |
+          set -eu -o pipefail
+          if [ ! -f eval/l2-baseline.jsonl ]; then
+            if [ "$ALLOW_NO_BASELINE" = "true" ]; then
+              echo "::warning::eval/l2-baseline.jsonl does not exist; nothing was compared. Record this run as the baseline (docs/EVAL_L2_SCHEDULED.md)."
+              exit 0
+            fi
+            echo "::error::eval/l2-baseline.jsonl does not exist, so there is nothing to compare with"
+            exit 1
+          fi
+          node scripts/eval-l2-compare.mjs --baseline eval/l2-baseline.jsonl --candidate .eval/l2-live.jsonl | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Keep the result files
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: eval-l2-live-result
+          path: |
+            .eval/l2-live.jsonl
+            .eval/l2-live.md
+          if-no-files-found: ignore
+          retention-days: 90

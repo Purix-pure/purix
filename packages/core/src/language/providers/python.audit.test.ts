@@ -1,3 +1,4 @@
+import "../../test-support/isolated_home.js"; // S1.7: keep this first; it gives this file an empty home folder when run outside the repo runner
 import { describe, it, beforeEach, afterEach } from "node:test";
 import { expect } from "expect";
 import { mkdtempSync, writeFileSync } from "node:fs";
@@ -103,6 +104,15 @@ describe("Python Provider Audit Regression", () => {
     const r = await pythonProvider.auditDependencies(tmpDir);
     expect(r.ran).toBe(false);
     expect(r.vulnerabilities).toEqual([]);
+  });
+
+  it("a scan that printed no report says why: exit code and the end of stderr, so a failed conformance run names its cause", async () => {
+    hook({ exitCode: 1, stdout: "", stderr: "x".repeat(2000) + "ServiceError: connection refused" });
+    const r = await pythonProvider.auditDependencies(tmpDir);
+    expect(r.ran).toBe(false);
+    expect(r.reason).toContain("exit code 1");
+    expect(r.reason).toContain("ServiceError: connection refused");
+    expect(r.reason!.length).toBeLessThan(1500); // only the end of the stream is kept
   });
 
   it("output that is not a pip-audit report is ran:false", async () => {

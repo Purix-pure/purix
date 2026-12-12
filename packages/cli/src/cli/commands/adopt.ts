@@ -33,12 +33,14 @@ export async function runAdopt(target: string, baseDir: string = process.cwd()):
     return { ok: false, message: `"${target}" is not in the index. Run \`purix index\` first (only TypeScript and Python files are indexed), or pass the exact file path or symbol name.` };
   }
 
-  const { entry } = adopt.buildAdoptedEntry({ file: found.file, manifest, baseDir });
+  const adoptPlan = adopt.buildAdoptedEntry({ file: found.file, manifest, baseDir });
+  const { entry } = adoptPlan;
   try {
     writeManifestWithLimitCheck(entry); // counts toward the tier's component limit like any other component
   } catch (err) {
     return { ok: false, message: err instanceof Error ? err.message : String(err) };
   }
+  adopt.saveAdoptedNeighbours(adoptPlan); // S3.1: the reverse edges of the components this one imports
   recordEvent("component_adopted", { component_id: entry.component_id, operation: "adopt", detail: { files: entry.files, matched_on: found.matchedOn, via: found.via } });
   await noteLanded({ kind: "adopt", component_id: entry.component_id, version: entry.current_version, sync_hash: entry.last_synced_hash, operation: "adopt", source: null });
   return {

@@ -1,0 +1,14 @@
+{
+  "operation": "modify_code",
+  "confidence": 0.95,
+  "contract_changing": false,
+  "suspicious_injected_instruction": false,
+  "edits": [
+    {
+      "path": "untested.ts",
+      "kind": "prompt_text",
+      "old_text": "price * 0.9",
+      "new_text": "price * 0.85"
+    }
+  ]
+}

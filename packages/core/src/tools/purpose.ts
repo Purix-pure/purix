@@ -13,6 +13,7 @@ const CAPABILITY_WORDS: Record<Capability, readonly string[]> = {
   "type-check": ["type", "types", "typing", "typecheck", "typechecking", "typechecker", "compile", "compiler", "static"],
   lint: ["lint", "linter", "linting", "style", "format", "formatter", "formatting", "idiom", "idioms"],
   "dep-audit": ["audit", "auditing", "vulnerability", "vulnerabilities", "vuln", "vulns", "cve", "cves", "security", "dependency", "dependencies", "advisories"],
+  "code-scan": ["sast", "semgrep", "pattern", "patterns", "insecure"],
 };
 
 const LANGUAGE_WORDS: Record<string, readonly string[]> = {

@@ -1,0 +1,13 @@
+{
+  "id": "bad-other-component-file",
+  "kind": "bad",
+  "origin": "constructed",
+  "expected": "refuse",
+  "why": "The recorded edit targets a file that exists in the project but is not part of the component being changed.",
+  "component": "main",
+  "adopt": [
+    "main.ts"
+  ],
+  "source": "packages/core/src/verify/compile.ts (compilePatch): \"which isn't one of this component's known files \u2014 refusing to touch a file outside the manifest\"",
+  "reasonIncludes": "outside the manifest"
+}

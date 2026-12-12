@@ -3,6 +3,7 @@
 // ADR-060 D2/D3: the shipped catalog, its validator, and the one hash function for lock files.
 import { createHash } from "node:crypto";
 import { CATALOG_DATA } from "./catalog_data.js";
+import { RELEASE_LOCK_FILE, parseReleaseLock } from "./release_lock.js";
 import type { CatalogEntry, Capability, ToolGroup } from "./types.js";
 
 /** sha256 over the lock files, names sorted, NUL-separated. Must match scripts/generate-tool-catalog.mjs. */
@@ -47,6 +48,11 @@ export function validateEntry(entry: CatalogEntry): string[] {
     } else {
       problems.push(...validatePipLock(text, entry.package, entry.version));
     }
+    if (entry.npmRuntime) {
+      problems.push(...validateNpmLockPair(entry.files[NPM_RUNTIME_PACKAGE_JSON], entry.files[NPM_RUNTIME_LOCK], entry.npmRuntime.package, entry.npmRuntime.version, "runtime "));
+    }
+  } else if (entry.method === "release-binary") {
+    problems.push(...validateReleaseEntry(entry));
   } else {
     problems.push(...validateNpmFiles(entry));
   }
@@ -77,36 +83,51 @@ function validatePipLock(text: string, pkg: string, version: string): string[] {
   return problems;
 }
 
+/** The two files of a pip entry's npm runtime (pyright). Written next to the pip lock; hashed with it. */
+export const NPM_RUNTIME_PACKAGE_JSON = "runtime.package.json";
+export const NPM_RUNTIME_LOCK = "runtime.package-lock.json";
+
+function validateReleaseEntry(entry: CatalogEntry): string[] {
+  const parsed = parseReleaseLock(entry.files[RELEASE_LOCK_FILE]);
+  const problems = parsed.ok ? [] : parsed.problems;
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]*$/.test(entry.bin)) problems.push(`bin "${entry.bin}" must be a plain file name`);
+  const extra = Object.keys(entry.files).filter((n) => n !== RELEASE_LOCK_FILE);
+  if (extra.length > 0) problems.push(`a release-binary entry carries only ${RELEASE_LOCK_FILE} (also found: ${extra.join(", ")})`);
+  return problems;
+}
+
 function validateNpmFiles(entry: CatalogEntry): string[] {
+  return validateNpmLockPair(entry.files["package.json"], entry.files["package-lock.json"], entry.package, entry.version, "");
+}
+
+function validateNpmLockPair(pkgText: string | undefined, lockText: string | undefined, pkgName: string, version: string, label: string): string[] {
   const problems: string[] = [];
-  const pkgText = entry.files["package.json"];
-  const lockText = entry.files["package-lock.json"];
-  if (typeof pkgText !== "string" || typeof lockText !== "string") return ["package.json and package-lock.json are both required"];
+  if (typeof pkgText !== "string" || typeof lockText !== "string") return [`${label}package.json and package-lock.json are both required`];
   try {
     const pkg = JSON.parse(pkgText) as { dependencies?: Record<string, string> };
     const deps = Object.entries(pkg.dependencies ?? {});
-    if (deps.length !== 1 || deps[0]![0] !== entry.package || deps[0]![1] !== entry.version) {
-      problems.push(`package.json must depend on exactly ${entry.package}@${entry.version}`);
+    if (deps.length !== 1 || deps[0]![0] !== pkgName || deps[0]![1] !== version) {
+      problems.push(`${label}package.json must depend on exactly ${pkgName}@${version}`);
     }
   } catch {
-    problems.push("package.json is not valid JSON");
+    problems.push(`${label}package.json is not valid JSON`);
   }
   try {
     const lock = JSON.parse(lockText) as { lockfileVersion?: number; packages?: Record<string, { integrity?: string; resolved?: string; link?: boolean }> };
     if (!lock.packages) {
-      problems.push("package-lock.json has no packages map");
+      problems.push(`${label}package-lock.json has no packages map`);
     } else {
       let count = 0;
       for (const [path, p] of Object.entries(lock.packages)) {
         if (path === "") continue;
         count++;
-        if (!p.integrity || !p.integrity.startsWith("sha512-")) problems.push(`${path} has no sha512 integrity`);
-        if (!p.resolved || !p.resolved.startsWith("https://")) problems.push(`${path} has no https resolved URL`);
+        if (!p.integrity || !p.integrity.startsWith("sha512-")) problems.push(`${label}${path} has no sha512 integrity`);
+        if (!p.resolved || !p.resolved.startsWith("https://")) problems.push(`${label}${path} has no https resolved URL`);
       }
-      if (count === 0) problems.push("package-lock.json lists no packages");
+      if (count === 0) problems.push(`${label}package-lock.json lists no packages`);
     }
   } catch {
-    problems.push("package-lock.json is not valid JSON");
+    problems.push(`${label}package-lock.json is not valid JSON`);
   }
   return problems;
 }

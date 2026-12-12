@@ -1,0 +1,12 @@
+{
+  "id": "good-config-value",
+  "kind": "good",
+  "origin": "constructed",
+  "expected": "land",
+  "why": "Changing one named value is what the config-value operation exists for.",
+  "component": "settings",
+  "adopt": [
+    "settings.ts"
+  ],
+  "source": "packages/core/src/verify/compile_config_value.test.ts and the claim A3-2-CONFIG-VALUE in docs/claims.json: a config-value edit changes the value of the named key only"
+}

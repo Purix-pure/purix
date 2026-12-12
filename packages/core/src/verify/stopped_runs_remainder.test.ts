@@ -81,7 +81,7 @@ describe("how a signal stop is worded and labelled", () => {
     expect(isUnlabelledTimeout({ status: "fail", reason: f.reason })).toBe(false);
     expect(infrastructureStopOf({ status: "fail", reason: f.reason })).toBeUndefined();
   });
-  it("runToolIsolated gives a stopped result with those words, not a run with exit code null", () => {
+  it("runToolIsolated gives a stopped result with those words, not a run with exit code null", unix, () => {
     const r = runToolIsolated(SELF_KILL, dir, { what: "The TypeScript check" });
     expect(r.kind).not.toBe("ran");
     if (r.kind !== "ran" && r.kind !== "infrastructure") expect(r.reason).toMatch(/ended by a signal/);

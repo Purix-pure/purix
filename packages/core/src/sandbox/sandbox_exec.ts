@@ -1,7 +1,9 @@
 // src/sandbox/sandbox_exec.ts
 import { ambientEnv } from "../platform/env.js";
 import { spawnSync, type SpawnStop, type SpawnSyncOptions } from "../platform/spawn_sync.js";
-import { existsSync, mkdirSync } from "node:fs";
+import { existsSync, mkdirSync, realpathSync } from "node:fs";
+import { homedir } from "node:os";
+import { basename, delimiter, dirname } from "node:path";
 import { sandboxEnv, strictIsolation } from "./sandbox_env.js";
 
 export type IsolationLevel = "network-namespace" | "os-sandbox" | "none";
@@ -27,8 +29,55 @@ export interface IsolatedRunResult {
   signal?: string;
 }
 
-function budgetOf(opts: IsolatedRunOptions): Pick<SpawnSyncOptions, "deadlineMs" | "maxOutputBytes"> {
-  return { ...(opts.deadlineMs !== undefined ? { deadlineMs: opts.deadlineMs } : {}), ...(opts.maxOutputBytes !== undefined ? { maxOutputBytes: opts.maxOutputBytes } : {}) };
+/** The budget of one run, plus the tree kill (S3.4): a stopped run takes down everything it started, not only its first process. */
+function budgetOf(opts: IsolatedRunOptions): Pick<SpawnSyncOptions, "deadlineMs" | "maxOutputBytes" | "treeKill"> {
+  return { treeKill: true, ...(opts.deadlineMs !== undefined ? { deadlineMs: opts.deadlineMs } : {}), ...(opts.maxOutputBytes !== undefined ? { maxOutputBytes: opts.maxOutputBytes } : {}) };
+}
+
+/**
+ * The folder to mount read-only so a program that lives outside what bubblewrap mounts is found inside the sandbox, or null when none
+ * is needed. bubblewrap mounts /usr, /bin and /lib only. A Node installed anywhere else (nvm, volta, fnm, asdf, /opt, a tarball in
+ * the home folder) was missing inside every sandboxed run: JavaScript test runs failed with "/usr/bin/env: 'node': No such file or
+ * directory", and pyright-python, which looks for a global node on PATH, fell back to downloading its own (round 7, session S).
+ * The same holds for the interpreter a tool venv was made from (pyenv, conda, uv).
+ * The folder is the install prefix (the folder above `bin`), which holds the program and the libraries it needs, and nothing wider:
+ * never the root, a top-level folder, or the home folder, so the person's other files stay out of reach.
+ */
+export function prefixBindFor(programPath: string, opts: { realpath?: (p: string) => string; home?: string } = {}): string | null {
+  let real: string;
+  try {
+    real = (opts.realpath ?? realpathSync)(programPath);
+  } catch {
+    return null;
+  }
+  if (["/usr/", "/bin/", "/lib/", "/lib64/"].some((p) => real.startsWith(p))) return null; // already mounted
+  const bin = dirname(real);
+  const prefix = basename(bin) === "bin" ? dirname(bin) : bin;
+  const home = opts.home ?? homedir();
+  const depth = prefix.split("/").filter((x) => x !== "").length;
+  if (!prefix.startsWith("/") || depth < 2 || prefix === home) return null;
+  return prefix;
+}
+
+/** `prefixBindFor` for the node that runs Purix. */
+export function nodePrefixBind(execPath: string = process.execPath, opts: { realpath?: (p: string) => string; home?: string } = {}): string | null {
+  return prefixBindFor(execPath, opts);
+}
+
+/**
+ * `pathValue` with the folder of the node that runs Purix added at the END when it is not already named. At the end, so a node that
+ * PATH already finds still wins. A client that starts Purix by absolute path (some MCP clients do) leaves PATH without node's folder,
+ * and pyright-python then looks for a global node, finds none, and tries to download one.
+ */
+export function pathWithNode(pathValue: string | undefined, execPath: string = process.execPath, realpath: (p: string) => string = realpathSync, sep: string = delimiter): string {
+  let dir: string;
+  try {
+    dir = dirname(realpath(execPath));
+  } catch {
+    return pathValue ?? "";
+  }
+  const parts = (pathValue ?? "").split(sep).filter((x) => x !== "");
+  return parts.includes(dir) ? parts.join(sep) : [...parts, dir].join(sep);
 }
 
 function hasBinary(bin: string): boolean {
@@ -148,7 +197,8 @@ export function runIsolated(command: string[], opts: IsolatedRunOptions): Isolat
   }
 
   if (process.platform === "linux" && hasBinary("bwrap")) {
-    const extraBinds = (opts.extraReadOnlyBinds ?? []).flatMap((p) => ["--ro-bind", p, p]);
+    const nodeBind = nodePrefixBind();
+    const extraBinds = [...(opts.extraReadOnlyBinds ?? []), ...(nodeBind !== null && existsSync(nodeBind) ? [nodeBind] : [])].flatMap((p) => ["--ro-bind", p, p]);
     const bwrapArgs = [
       "bwrap",
       "--ro-bind", "/usr", "/usr",
@@ -178,7 +228,9 @@ export function runIsolated(command: string[], opts: IsolatedRunOptions): Isolat
       "--chdir", opts.cwd,
       ...command,
     ];
-    const result = spawnSync(bwrapArgs, { stdout: "pipe", stderr: "pipe", env: { ...sandboxEnv({ home: opts.writableDir }), ...(opts.env ?? {}) }, ...budgetOf(opts) });
+    const childEnv = { ...sandboxEnv({ home: opts.writableDir }), ...(opts.env ?? {}) };
+    if (nodeBind !== null) childEnv.PATH = pathWithNode(childEnv.PATH); // node's own folder is mounted above; make sure PATH can name it
+    const result = spawnSync(bwrapArgs, { stdout: "pipe", stderr: "pipe", env: childEnv, ...budgetOf(opts) });
     const resultStdout = result.stdout.toString();
     const resultStderr = result.stderr.toString();
     // A run that was stopped (deadline, output cap) has no exit code and no words of its own, so it must not be mistaken for a setup failure.

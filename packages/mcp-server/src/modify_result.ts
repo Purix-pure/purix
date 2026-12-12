@@ -49,6 +49,8 @@ export interface ModifyResultPayload {
   securityNotes?: { advisories?: { path: string; line: number; category: string }[]; notRead?: { path: string; reason: string }[] };
   /** F04-04: files where an edit's anchor started or ended inside a line, so the rest of that line was kept. Absent when none, and in results stored before this field existed. */
   partialLinePaths?: string[];
+  /** S2.2 gap (round 3): the protection summary lines, kept so the message after a separate `purix approve` carries them too. Absent in results stored before this field existed. */
+  protectionLines?: string[];
   decision: { action: "human_confirm" | "auto_commit"; reason: string };
   originals: StoredOriginal[];
   /** Files the result writes. A path not in `originals` is a new file. */
@@ -100,6 +102,14 @@ export interface BuildInput {
   securityNotes?: { advisories?: { path: string; line: number; category: string }[] | undefined; notRead?: { path: string; reason: string }[] | undefined } | undefined;
   /** F04-04: see ModifyResultPayload.partialLinePaths. */
   partialLinePaths?: string[] | undefined;
+  /** Report-only review notes (core/verify/change_review): shown to the approver in the summary, not stored in the payload. */
+  reviewLines?: string[] | undefined;
+  /** S4.9 (round 3): the review brief, shown just above the diff. Not stored in the payload. */
+  briefLines?: string[] | undefined;
+  /** Parity gap 1 (round 3): soft idiom findings, one line each, as the CLI prints them. Shown to the approver, not stored in the payload. */
+  idiomLines?: string[] | undefined;
+  /** S2.2: the shared protection summary lines (core/entrypoints/protection_summary). Shown to the approver, not stored in the payload. */
+  protectionLines?: string[] | undefined;
   hasCoverage: boolean;
   /** What the model restated the instruction as (modify_intent.ts), and what it assumed. Shown to the approver; not stored in the payload. */
   interpretedAs?: string | undefined;
@@ -179,7 +189,10 @@ export function buildModifyResult(input: BuildInput): BuiltResult {
     ...(partial === undefined ? [] : [partial]),
     ...(excluded === undefined ? [] : [excluded]),
     ...securityLines,
+    ...(input.idiomLines && input.idiomLines.length > 0 ? ["Idiom findings (soft, non-blocking):", ...input.idiomLines] : []),
+    ...(input.reviewLines && input.reviewLines.length > 0 ? ["Review notes (report-only, they do not block):", ...input.reviewLines] : []),
     coverage,
+    ...(input.protectionLines ?? []),
     `Diff hash: ${diffHash.slice(0, 12)}`,
   ];
   const summary = summaryLines.join("\n");
@@ -189,6 +202,7 @@ export function buildModifyResult(input: BuildInput): BuiltResult {
   const more = diffLines.length - shown.length;
   const message =
     `MCP Agent "${input.agentId}" asked: "${input.instruction}"\n${summary}\n\n` +
+    (input.briefLines && input.briefLines.length > 0 ? `${input.briefLines.join("\n")}\n\n` : "") +
     `Diff${more > 0 ? ` (first ${APPROVAL_DIFF_LINES} of ${diffLines.length} lines; "purix approve --show <id>" prints all of it)` : ""}:\n${shown.join("\n")}\n\n` +
     `Apply exactly this change to "${input.componentId}"?`;
 
@@ -208,6 +222,7 @@ export function buildModifyResult(input: BuildInput): BuiltResult {
     ...(input.excludedForSafety && input.excludedForSafety.length > 0 ? { excludedForSafety: input.excludedForSafety } : {}),
     ...(securityLines.length > 0 ? { securityNotes: { ...(input.securityNotes?.advisories?.length ? { advisories: input.securityNotes.advisories } : {}), ...(input.securityNotes?.notRead?.length ? { notRead: input.securityNotes.notRead } : {}) } } : {}),
     ...(input.partialLinePaths && input.partialLinePaths.length > 0 ? { partialLinePaths: input.partialLinePaths } : {}),
+    ...(input.protectionLines && input.protectionLines.length > 0 ? { protectionLines: input.protectionLines } : {}),
     decision: input.decision,
     originals: input.originalFiles.map((f) => ({ path: f.path, sha256: sha256Hex(f.content) })),
     finalFiles: input.finalFiles.map((f) => ({ path: f.path, new_content: f.new_content })),
@@ -242,6 +257,7 @@ export function parseModifyResultPayload(value: unknown): ModifyResultPayload | 
   if (p.notChecked !== undefined && (!Array.isArray(p.notChecked) || !p.notChecked.every(isStr))) return null;
   if (p.excludedForSafety !== undefined && (!Array.isArray(p.excludedForSafety) || !p.excludedForSafety.every(isStr))) return null;
   if (p.partialLinePaths !== undefined && (!Array.isArray(p.partialLinePaths) || !p.partialLinePaths.every(isStr))) return null;
+  if (p.protectionLines !== undefined && (!Array.isArray(p.protectionLines) || !p.protectionLines.every(isStr))) return null;
   if (!p.decision || (p.decision.action !== "human_confirm" && p.decision.action !== "auto_commit") || !isStr(p.decision.reason)) return null;
   if (!Array.isArray(p.originals) || !p.originals.every((o) => o && isStr(o.path) && isStr(o.sha256))) return null;
   if (!Array.isArray(p.finalFiles) || p.finalFiles.length === 0 || !p.finalFiles.every((f) => f && isStr(f.path) && isStr(f.new_content))) return null;

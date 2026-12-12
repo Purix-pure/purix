@@ -15,6 +15,11 @@ export function registerBudgetCommands(program: Command) {
     const s = getBudgetSnapshot();
     if (!s) { console.log("No spend has been recorded for this repository yet."); return; }
     console.log(`Estimated spend: $${s.totalSpentUsd.toFixed(4)} of a $${s.ceiling.toFixed(2)} ceiling, for this repository (${`$${Math.max(0, s.ceiling - s.totalSpentUsd).toFixed(2)}`} left).`);
+    const { getPriceUnknownProviders } = await import("@purix/core/llm/budget");
+    const unknown = getPriceUnknownProviders();
+    if (unknown.length > 0) {
+      console.log(`Price unknown for ${unknown.join(", ")}: Purix has no vendor price for ${unknown.length === 1 ? "it" : "them"}, so ${unknown.length === 1 ? "its" : "their"} part of this spend is an estimate.`);
+    }
     if (s.totalSpentUsd >= s.ceiling) {
       console.log('The ceiling is reached, so model calls are refused. Start a new budget with: purix budget reset --reason "<why>"');
     }

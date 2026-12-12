@@ -18,9 +18,9 @@ export const INSTRUCTION_BODY = [
   "",
   "Purix checks and records changes to tracked code. Use it instead of editing tracked files directly.",
   "",
-  "- To change tracked code, call `purix_change` (plain-language intent) or `purix_modify` (known component id). Keep each call small and about one thing: a change too large for a few small edits is refused, so split it. Add `dryRun: true` to see the diff first. If several components match, nothing runs: call again with `componentId`.",
+  "- To change tracked code, call `purix_change` with a plain-language intent: it finds the component, or proposes a new one when nothing matches. `purix_modify` does the same when you already know the component id. Keep each call small and about one thing: a change too large for a few small edits is refused, so split it. Add `dryRun: true` to see the diff first. If several components match, nothing runs: call again with `componentId`.",
   "- `purix_status` lists tracked components; `purix_find` locates one.",
-  "- A new component: `purix_create`. A file Purix indexed but does not track can be edited directly, and the edit is listed by `purix check`; to bring it under Purix, call `purix_index`, then `purix_adopt` (a person approves).",
+  "- A new component: `purix_change` proposes one when nothing matches; `purix_create` makes one from an exact name. A file Purix indexed but does not track can be edited directly, and the edit is listed by `purix check`; to bring it under Purix, call `purix_index`, then `purix_adopt` (a person approves).",
   "- `purix_remember` saves one convention a later change must follow (one plain statement); Purix shows it to later creates and modifies.",
   "- `purix_ingest` verifies a diff file another tool produced against a tracked component and commits it if it passes. `purix_tools_plan` shows which checkers the project needs; `purix_tools_request_install` asks for one (a person approves).",
   "- If a call returns a request id, a person must approve it: tell them to run `purix approve <id>` in their own terminal, then check `purix_approval_status`. You cannot approve it yourself, so do not retry in a loop.",
@@ -104,8 +104,9 @@ export function commandOnPath(name: string, env: NodeJS.ProcessEnv = process.env
  * True only when a person can answer a question: both ends are terminals and this is not CI. `CI` is checked because some CI
  * systems allocate a pseudo-terminal; a prompt there would hang the job until it times out.
  */
-export function canPrompt(env: NodeJS.ProcessEnv = process.env, stdinIsTTY: boolean | undefined = process.stdin.isTTY, stdoutIsTTY: boolean | undefined = process.stdout.isTTY): boolean {
-  return Boolean(stdinIsTTY && stdoutIsTTY) && !env.CI;
+export function canPrompt(env: NodeJS.ProcessEnv = process.env, stdinIsTTY: boolean | undefined = process.stdin.isTTY, stdoutIsTTY: boolean | undefined = process.stdout.isTTY, noInput = false): boolean {
+  // noInput: --no-input / PURIX_NO_INPUT=1 (the caller passes core's noInputRequested()). A question is never put in that mode.
+  return Boolean(stdinIsTTY && stdoutIsTTY) && !env.CI && !noInput;
 }
 
 export interface HookOfferDeps {
@@ -166,7 +167,7 @@ export type ServerCheck ={ ok: true; tools: number } | { ok: false; reason: stri
 export async function checkServerStarts(opts: { timeoutMs?: number; execPath?: string; entry?: string; execArgv?: string[] } = {}): Promise<ServerCheck> {
   const timeoutMs = opts.timeoutMs ?? 30_000;
   const entry = opts.entry ?? process.argv[1];
-  if (!entry) return { ok: false, reason: "could not tell which file is running this command" };
+  if (!entry) return { ok: false, reason: "could not tell which file is running this command. Run it as the `purix` command from a terminal" };
   const scratch = mkdtempSync(join(tmpdir(), "purix-connect-check-"));
   const [{ Client }, { StdioClientTransport }] = await Promise.all([
     import("@modelcontextprotocol/sdk/client/index.js"),
@@ -189,11 +190,11 @@ export async function checkServerStarts(opts: { timeoutMs?: number; execPath?: s
       await client.connect(transport);
       const { tools } = await client.listTools();
       const res = (await client.callTool({ name: "purix_status", arguments: {} })) as { isError?: boolean };
-      if (res.isError) return { ok: false, reason: "purix_status returned an error" };
+      if (res.isError) return { ok: false, reason: "purix_status returned an error. Run `purix doctor` to see what is wrong, then connect again" };
       return { ok: true, tools: tools.length };
     })();
     const timeout = new Promise<ServerCheck>((resolve) => {
-      timer = setTimeout(() => resolve({ ok: false, reason: `no answer within ${Math.round(timeoutMs / 1000)} seconds` }), timeoutMs);
+      timer = setTimeout(() => resolve({ ok: false, reason: `no answer within ${Math.round(timeoutMs / 1000)} seconds. Check that your agent can start \`purix mcp-serve\`, then run the check again` }), timeoutMs);
     });
     return await Promise.race([run, timeout]);
   } catch (err) {

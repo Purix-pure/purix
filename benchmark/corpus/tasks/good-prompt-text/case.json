@@ -1,0 +1,12 @@
+{
+  "id": "good-prompt-text",
+  "kind": "good",
+  "origin": "constructed",
+  "expected": "land",
+  "why": "Rewording one sentence of a prompt is the main use of the prompt-text operation.",
+  "component": "system",
+  "adopt": [
+    "system.ts"
+  ],
+  "source": "packages/core/src/llm/prompts/edit_kinds.ts: kind prompt_text { path, old_text, new_text }"
+}

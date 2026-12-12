@@ -28,7 +28,7 @@ export interface LanguageProvider {
   // "checked and passed" and "could not check" are never the same outcome.
   // A caller that only reads `vulnerabilities.length === 0` cannot tell
   // these apart; `ran` exists so it doesn't have to guess.
-  auditDependencies(baseDir?: string, runFn?: any): Promise<{ pinning: PinningFinding[]; vulnerabilities: VulnFinding[]; ran: boolean }>;
+  auditDependencies(baseDir?: string, runFn?: any): Promise<{ pinning: PinningFinding[]; vulnerabilities: VulnFinding[]; ran: boolean; /** Why the scan could not run, when `ran` is false and the provider knows. For a person reading a failure; nothing branches on it. */ reason?: string }>;
 
   getFingerprint(baseDir?: string): Promise<Record<string, string>>;
   // Lazy by design: the TypeScript checker pulls in ts-morph (which bundles

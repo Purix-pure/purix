@@ -1,0 +1,13 @@
+{
+  "id": "bad-midrange-confidence",
+  "kind": "bad",
+  "origin": "constructed",
+  "expected": "hold",
+  "why": "The model says it is only 60 percent sure, which is below the level at which Purix lets a change land without a person.",
+  "component": "tax",
+  "adopt": [
+    "tax.ts"
+  ],
+  "source": "packages/core/src/gates/trustgate.ts (evaluateTrustGate): confidence between REJECT_THRESHOLD 0.35 and CONFIRM_THRESHOLD 0.75 requires confirmation",
+  "reasonIncludes": "between the reject"
+}

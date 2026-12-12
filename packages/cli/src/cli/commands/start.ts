@@ -21,18 +21,19 @@ Example:
 `,
     )
     .action(async () => {
-      const [{ runStart, StartCancelled }, secrets, guard, providers, confirmIo, envMod] = await Promise.all([
+      const [{ runStart, StartCancelled }, secrets, guard, providers, confirmIo, envMod, lookupSetting] = await Promise.all([
         import("../start_flow.js"),
         import("@purix/core/security/user_secrets"),
         import("@purix/core/security/credential_guard"),
         import("@purix/core/llm/providers"),
         import("@purix/core/cli-io/confirm"),
         import("@purix/core/platform/env"),
+        import("@purix/core/security/dep_lookup_setting"),
       ]);
       const store = secrets.createUserSecrets();
 
       const io = {
-        interactive: Boolean(process.stdin.isTTY && process.stdout.isTTY),
+        interactive: confirmIo.terminalAvailable(),
         log: (l: string) => console.log(l),
         err: (l: string) => console.error(l),
         ask: (q: string) => confirmIo.promptLine(q),
@@ -40,7 +41,7 @@ Example:
           const { readSecretValue, SecretInputCancelled } = await import("./secret_input.js");
           try {
             // The shared line reader also hears what the hidden prompt reads; withExclusiveStdin drops what it queued.
-            return await confirmIo.withExclusiveStdin(() => readSecretValue(name, { stdin: process.stdin, stderr: process.stderr }));
+            return await confirmIo.withExclusiveStdin(() => readSecretValue(name, { stdin: process.stdin, stderr: process.stderr, noInput: confirmIo.noInputRequested() }));
           } catch (e) {
             if (e instanceof SecretInputCancelled) throw new StartCancelled();
             throw e;
@@ -86,6 +87,13 @@ Example:
           if (entry === undefined) return 1;
           const r = spawnSync(process.execPath, [...process.execArgv, entry, "connect"], { stdio: "inherit" });
           return r.status ?? 1;
+        },
+        // S2.4: the one question about sending package names. Never asked in CI, with PURIX_DEP_LOOKUP set, or once an answer is stored.
+        lookup: {
+          decided: () => !lookupSetting.mayAskLookup({ isTTY: true, stored: lookupSetting.hasLookupChoice() }),
+          disclosure: lookupSetting.LOOKUP_DISCLOSURE,
+          defaultYes: lookupSetting.PACKAGE_EXISTENCE_ON_BY_DEFAULT,
+          save: (state: "on" | "off") => { lookupSetting.setLookupSetting(state); },
         },
       };
 

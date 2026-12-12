@@ -25,7 +25,7 @@ describe("matchPurpose (offline, catalog only)", () => {
     expect(ids("I want jest")[0]).toBe("jest");
   });
   it("a language alone lists that language's tools", () => {
-    expect(ids("python").sort()).toEqual(["pip-audit", "pyright", "pytest", "ruff"]);
+    expect(ids("python").sort()).toEqual(["pip-audit", "pyright", "pytest", "ruff", "semgrep"]);
   });
   it("says nothing matches rather than guessing for things the catalog does not hold", () => {
     expect(ids("mypy")).toEqual([]);

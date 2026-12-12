@@ -1,0 +1,12 @@
+{
+  "id": "good-string-literal",
+  "kind": "good",
+  "origin": "constructed",
+  "expected": "land",
+  "why": "A one-line wording change in a file that has a related test, with high confidence and nothing risky in it.",
+  "component": "greet",
+  "adopt": [
+    "greet.ts"
+  ],
+  "source": "packages/core/src/gates/trustgate.ts (evaluateTrustGate): confidence at or above 0.75, not contract-changing, covered by a related test: auto_commit"
+}

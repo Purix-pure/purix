@@ -5,6 +5,10 @@ import { lockDeltaFindings } from "./lock_delta.js";
 import { isLockfile } from "../security/lock_parsers.js";
 import { manifestDelta, isRegistrySpec, type DepPair, type RegistryVerdict } from "../security/dep_delta.js";
 import { manifestDeltaFindings, nonRegistryKind, npmrcDeltaFindings } from "./manifest_delta.js";
+import { applySecurityWaivers, type WaiverUseAudit } from "./security_waivers.js";
+import type { LoadedWaivers, Waiver } from "./waivers.js";
+import { POPULAR_NPM_NAMES } from "./popular_npm_names.js";
+import { POPULAR_PYPI_NAMES } from "./popular_pypi_names.js";
 
 export type SecuritySeverity = "Critical" | "High" | "Medium" | "Low";
 
@@ -40,6 +44,8 @@ export interface SecurityGateResult {
   notRead: { path: string; reason: string }[];
   blocked: boolean;
   reason?: string;
+  /** S6.4: Low and Medium findings a waiver covered (still in `findings`, no longer in `advisories`). Absent when no waiver was used. */
+  waived?: { finding: SecurityFindingItem; waiver: Waiver }[];
 }
 
 const SQL_INJECTION_RE = /(query|execute|run)\s*\(\s*['"`].*(\+|\$\{)/i;
@@ -106,7 +112,10 @@ const PYTHON_UNSAFE_DESERIALIZATION_RE = /pickle\.loads|yaml\.load\b/i;
 // a lookup of the registry. A name on POPULAR_REAL is never flagged (a real package that happens to sit near another one: next/jest,
 // less/jest, jose/node, cypress/express, nest/jest, vite/vitest, tsup/tsx, chai/chalk, preact/react, dotenvx/dotenv). A name not on it
 // is flagged when it is one edit (a letter added, dropped, changed, or two neighbours swapped) from a name in TOP_PACKAGES, or two edits
-// for a name of 8 letters or more. Cost of this rule: a two-edit look-alike of a short name is no longer flagged, and a new look-alike
+// for a name of 8 letters or more. POPULAR_NPM_NAMES (generated, popular_npm_names.ts) adds the top 5,000 npm names by downloads to the names
+// that are never flagged. Measured on the real rule: it flagged 0.15% of real unscoped package names, and widening the list it compares
+// against raised that (top 100: 0.46%, top 250: about 1%), so the list stays at the 30 names below (scripts/typosquat-names.ts measure).
+// Cost of this rule: a two-edit look-alike of a short name is no longer flagged, and a new look-alike
 // of a package that is on neither list is not flagged at all.
 const POPULAR_REAL = new Set([
   "next", "less", "jose", "cypress", "nest", "vite", "chai", "tsup", "preact", "dotenvx", "nanoid", "ora", "execa", "got", "ky", "vue", "koa", "pug",
@@ -124,19 +133,60 @@ const TOP_PACKAGES = [
   "react-dom", "webpack", "eslint", "prettier", "moment", "request", "underscore", "bluebird", "async", "colors", "yargs", "mongoose", "socket.io",
 ];
 
-// Optimal string alignment distance: an insert, a delete, a change, or two neighbouring letters swapped each count as one edit.
-function levenshteinDistance(a: string, b: string): number {
-  const d: number[][] = [];
-  for (let i = 0; i <= a.length; i++) { d[i] = []; d[i]![0] = i; }
-  for (let j = 0; j <= b.length; j++) d[0]![j] = j;
-  for (let i = 1; i <= a.length; i++) {
-    for (let j = 1; j <= b.length; j++) {
-      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      d[i]![j] = Math.min(d[i - 1]![j]! + 1, d[i]![j - 1]! + 1, d[i - 1]![j - 1]! + cost);
-      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) d[i]![j] = Math.min(d[i]![j]!, d[i - 2]![j - 2]! + 1);
+// S2.7: the same comparison for Python manifests, REPORT-ONLY. Names are in PEP 503 form. TOP_PYPI_PACKAGES is 30 packages that people type by
+// hand as direct dependencies (all inside the top 500 of PyPI by downloads on 2026-11-01; chosen by judgement, not by a measured ranking);
+// the allowlist is POPULAR_PYPI_NAMES, the top 5,000 names (generated, popular_pypi_names.ts). Same threshold as npm: one edit, or two for a name of 8
+// letters or more, and at least 4 letters. Every finding is Medium, so it is shown and never blocks. False-positive rate on real names:
+// scripts/typosquat-names-pypi.ts measure. Cost: a new look-alike of a package on neither list is not flagged at all.
+const TOP_PYPI_PACKAGES = [
+  "requests", "numpy", "pandas", "django", "flask", "scipy", "pytest", "boto3", "urllib3", "pyyaml", "cryptography", "setuptools", "pydantic", "fastapi",
+  "click", "jinja2", "matplotlib", "pillow", "sqlalchemy", "beautifulsoup4", "scikit-learn", "httpx", "aiohttp", "redis", "uvicorn", "lxml", "openpyxl",
+  "tqdm", "black", "mypy",
+];
+
+function pythonManifestFindings(path: string, content: string): SecurityFindingItem[] {
+  const out: SecurityFindingItem[] = [];
+  for (const dep of manifestDelta(path, undefined, content).pairs) {
+    const name = dep.name;
+    if (!isRegistrySpec(dep.spec) || name.length < 4 || POPULAR_PYPI_NAMES.has(name)) continue;
+    const limit = name.length >= 8 ? 2 : 1;
+    for (const top of TOP_PYPI_PACKAGES) {
+      if (name === top) break;
+      // Two names whose lengths differ by more than the limit are more than `limit` edits apart (every edit changes the length by at most one),
+      // so the full comparison cannot report them. On a manifest of ten thousand names this skips almost every comparison.
+      if (Math.abs(name.length - top.length) > limit) continue;
+      const dist = levenshteinDistance(name, top);
+      if (dist > 0 && dist <= limit) {
+        out.push({
+          path,
+          line: 1,
+          category: "Typosquatting Risk",
+          severity: "Medium",
+          message: `Dependency "${name}" is suspiciously close to popular PyPI package "${top}" (edit distance ${dist}). This compares the name with a short built-in list; it is not a registry lookup, and it is report only: it never blocks. Check the package is the one you mean.`,
+        });
+        break;
+      }
     }
   }
-  return d[a.length]![b.length]!;
+  return out;
+}
+
+// Optimal string alignment distance: an insert, a delete, a change, or two neighbouring letters swapped each count as one edit.
+function levenshteinDistance(a: string, b: string): number {
+  // One flat table, not an array of arrays: the same numbers with far fewer allocations (this runs once per name per popular package).
+  const w = b.length + 1;
+  const d = new Int32Array((a.length + 1) * w);
+  for (let i = 0; i <= a.length; i++) d[i * w] = i;
+  for (let j = 0; j <= b.length; j++) d[j] = j;
+  for (let i = 1; i <= a.length; i++) {
+    for (let j = 1; j <= b.length; j++) {
+      const cost = a.charCodeAt(i - 1) === b.charCodeAt(j - 1) ? 0 : 1;
+      let v = Math.min(d[(i - 1) * w + j]! + 1, d[i * w + j - 1]! + 1, d[(i - 1) * w + j - 1]! + cost);
+      if (i > 1 && j > 1 && a.charCodeAt(i - 1) === b.charCodeAt(j - 2) && a.charCodeAt(i - 2) === b.charCodeAt(j - 1)) v = Math.min(v, d[(i - 2) * w + j - 2]! + 1);
+      d[i * w + j] = v;
+    }
+  }
+  return d[a.length * w + b.length]!;
 }
 
 export const GOLDEN_CORPUS: { name: string; code: string; shouldBlock: boolean; severity: SecuritySeverity }[] = [
@@ -440,6 +490,9 @@ function collectAll(files: { path: string; content: string }[]): { findings: Sec
       }
     });
 
+    // 3a. Python manifests (S2.7, report-only)
+    if (/(^|[\\/])(requirements\.txt|pyproject\.toml)$/i.test(file.path)) findings.push(...pythonManifestFindings(file.path, file.content));
+
     // 3. Dependency / Manifest checks (package.json)
     if (file.path.endsWith("package.json")) {
       try {
@@ -447,7 +500,7 @@ function collectAll(files: { path: string; content: string }[]): { findings: Sec
         const allDeps = { ...pkg.dependencies, ...pkg.devDependencies };
         for (const depName of Object.keys(allDeps)) {
           // Typosquat check
-          if (POPULAR_REAL.has(depName) || depName.startsWith("@")) continue;
+          if (POPULAR_REAL.has(depName) || POPULAR_NPM_NAMES.has(depName) || depName.startsWith("@")) continue;
           for (const topPkg of TOP_PACKAGES) {
             if (depName !== topPkg) {
               const dist = levenshteinDistance(depName, topPkg);
@@ -551,6 +604,13 @@ export interface SecurityGateOptions {
    * as clean. With no source configured every pair is reported as not checked. The OSV lookup (security/dep_lookup.ts) fills such a cache before the gate runs when PURIX_DEP_LOOKUP is set; it is off by default (D-q, docs/DECISIONS-2026-11-12.md), and the gate itself never touches the network (ADR-009).
    */
   advisoryLookup?: (pairs: DepPair[]) => DepAdvisory[] | undefined;
+  /**
+   * S6.4: waivers read from the REAL project (loadWaivers(realProjectDir)), never from the copy being verified. They cover Low and Medium
+   * findings in the categories SECURITY_WAIVABLE lists, and nothing that blocks. Left out, nothing is waived.
+   */
+  waivers?: LoadedWaivers;
+  /** S6.4: where a waiver use is recorded. Defaults to the audit chain; a use that cannot be recorded is not honoured. */
+  waiverAudit?: WaiverUseAudit;
 }
 
 const SHOWN_PAIRS = 5;
@@ -746,10 +806,13 @@ export function runSecurityGate(
     reason = undefined;
   }
 
+  const lower = findings.filter((f) => f.severity === "Low" || f.severity === "Medium");
+  const waiverApplied = options.waivers ? applySecurityWaivers(lower, options.waivers, options.waiverAudit) : undefined;
   return {
     ok: !blocked,
     findings,
-    advisories: findings.filter((f) => f.severity === "Low" || f.severity === "Medium"),
+    advisories: waiverApplied ? waiverApplied.open : lower,
+    ...(waiverApplied && waiverApplied.waived.length > 0 ? { waived: waiverApplied.waived } : {}),
     notRead: collected.notRead,
     blocked,
     reason,

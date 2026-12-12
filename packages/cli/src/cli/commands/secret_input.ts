@@ -25,6 +25,8 @@ export interface SecretInputIO {
   stdin: SecretInputStream;
   /** Prompts go to stderr so a piped stdout stays clean. */
   stderr: { write(s: string): unknown };
+  /** True under --no-input / PURIX_NO_INPUT=1: a terminal is not asked, even if stdin is one. Only a piped value is accepted. */
+  noInput?: boolean;
 }
 
 /** Thrown when the person cancels (Ctrl-C) at the prompt. */
@@ -101,6 +103,8 @@ function readHiddenFromTerminal(stdin: SecretInputStream, stderr: SecretInputIO[
  */
 export async function readSecretValue(name: string, io: SecretInputIO): Promise<string> {
   const { stdin, stderr } = io;
+  // No-input mode: a terminal is never asked, and never waited on for end-of-file either. A piped value is the only route.
+  if (io.noInput && stdin.isTTY) throw new Error(`No value on stdin, and --no-input / PURIX_NO_INPUT=1 is set, so a terminal is not asked. Pipe it in, e.g.: printf %s "$KEY" | purix secret set ${name}`);
   const raw = stdin.isTTY
     ? await readHiddenFromTerminal(stdin, stderr, `Value for ${name} (input is hidden): `)
     : stripTrailingNewline(await readAllPiped(stdin));
@@ -109,7 +113,7 @@ export async function readSecretValue(name: string, io: SecretInputIO): Promise<
   if (raw.length === 0) {
     throw new Error(
       stdin.isTTY
-        ? "No value entered; nothing was stored."
+        ? "No value entered; nothing was stored. Run the command again and type the value, or pipe it in."
         : `No value on stdin. Pipe it in, e.g.: printf %s "$KEY" | purix secret set ${name}`,
     );
   }

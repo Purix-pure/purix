@@ -7,6 +7,7 @@ import { languageForFile, getLanguageProvider } from "../language/registry.js";
 import { matchAnyPath } from "./path_match.js";
 import { POLICY_PATH } from "../config/policy.js";
 import { recordGovernanceEvent } from "../security/audit_events.js";
+import { BUILTIN_TEST_FILE_RULES } from "../language/provider-kit.js";
 
 export type TrustGateAction = "auto_commit" | "human_confirm" | "abort";
 
@@ -18,8 +19,8 @@ export interface TrustGateDecision {
 // §6.2's own two named thresholds. Earlier code had one confidence floor
 // conflating "don't auto-commit" with "stop and ask a clarifying
 // question" — those are two different outcomes in v1.0, so two numbers.
-const REJECT_THRESHOLD = 0.35;
-const CONFIRM_THRESHOLD = 0.75;
+export const REJECT_THRESHOLD = 0.35;
+export const CONFIRM_THRESHOLD = 0.75;
 
 export interface TrustGateInput {
   confidence: number;
@@ -156,6 +157,18 @@ export function hasTestCoverage(files: { path: string }[], baseDir: string = pro
 
 const DOF_CONFIG_FILENAME = "dof-patterns.json";
 
+/**
+ * The test-runner config and snapshot paths the languages already refuse to let a repair edit, written as floor patterns. The language
+ * lists say "vitest.config.*" and mean "in any folder", while the floor's matcher needs the "**\/" spelled out, so it is added here.
+ */
+function testConfigFloorPatterns(): string[] {
+  const out = new Set<string>();
+  for (const rules of Object.values(BUILTIN_TEST_FILE_RULES)) {
+    for (const p of rules.testConfigPaths) out.add(p.includes("/") ? p : `**/${p}`);
+  }
+  return [...out];
+}
+
 // The floor: paths a person must always look at, whatever the classifier says. Matching is the shared matcher's
 // (gates/path_match.ts): separators and case are normalised first, so a backslash path and a differently cased folder name
 // are the same path as the plain one (research 08 missed both).
@@ -212,11 +225,82 @@ const DEFAULT_DOF_PATTERNS: string[] = [
   ".opencode/**",
   ".windsurf/**",
   "opencode.json",
+  // S2.8. The test for each group is the one SafeDep's write-up on config files that run code uses: what triggers the file, with whose
+  // authority it runs, and whether its format can carry a command (SafeDep names package.json scripts, Makefile and Taskfile targets,
+  // conftest.py, pyproject build backends, committed git hooks, devcontainer commands and .vscode/tasks.json). A hit only turns an
+  // auto-commit into a human confirmation. Which names to include is a judgement about what is unambiguous, not a measurement of
+  // how often each one is abused.
+  // more CI and release automation (workflows, .gitlab-ci.yml, .circleci and Jenkinsfile are held above). A composite action under
+  // .github/actions runs inside a workflow, and GitHub's own guide asks for review of workflow files (judgement for the actions folder).
+  ".github/actions/**",
+  ".github/dependabot.yml",
+  ".github/dependabot.yaml",
+  "bitbucket-pipelines.yml",
+  ".travis.yml",
+  "appveyor.yml",
+  "cloudbuild.yaml",
+  "cloudbuild.yml",
+  "buildspec.yml",
+  "buildspec.yaml",
+  ".drone.yml",
+  ".buildkite/**",
+  ".gitlab/**",
+  // build and task runners: a target is a shell command run by `make test` or `task build`
+  "**/Makefile",
+  "**/GNUmakefile",
+  "**/Taskfile.yml",
+  "**/Taskfile.yaml",
+  "**/justfile",
+  // git hooks and the managers that install them
+  ".husky/**",
+  ".githooks/**",
+  ".pre-commit-config.yaml",
+  "**/lefthook.yml",
+  "**/lefthook.yaml",
+  // install-time behaviour: registry and credentials settings, install hooks, build backends and project scripts
+  "**/.npmrc",
+  "**/.yarnrc",
+  "**/.yarnrc.yml",
+  "**/.pnpmfile.cjs",
+  "**/setup.py",
+  "**/setup.cfg",
+  "**/composer.json",
+  "**/composer.lock",
+  // editor and container settings that run a command when a folder is opened
+  ".vscode/**",
+  ".devcontainer/**",
+  // deploy and infrastructure
+  "**/compose.yml",
+  "**/compose.yaml",
+  "**/compose.*.yml",
+  "**/compose.*.yaml",
+  "**/*.Dockerfile",
+  "**/Containerfile*",
+  "**/*.tf",
+  "**/*.tfvars",
+  "**/k8s/**",
+  "**/kubernetes/**",
+  "**/helm/**",
+  "**/charts/**",
+  "**/Chart.yaml",
+  "**/Procfile",
+  "**/vercel.json",
+  "**/netlify.toml",
+  "**/fly.toml",
+  "**/serverless.yml",
+  "**/serverless.yaml",
+  "**/wrangler.toml",
+  // what decides whether tests run or what they are compared with. Repair loops already refuse to edit these (language/provider-kit.ts);
+  // the same lists are used here so the two cannot drift, and conftest.py (named by SafeDep as code that runs on every pytest start) is added.
+  ...testConfigFloorPatterns(),
+  "**/conftest.py",
 ];
 
 // Always held, even when a project's own dof-patterns.json replaces the list above: the files that define the floor and the
 // policy. Otherwise one edit to dof-patterns.json (an empty list) would switch the floor off without anyone being asked.
-const PROTECTED_CONFIG_PATTERNS: string[] = ["dof-patterns.json", "purix.config.json", POLICY_PATH];
+// Round 3 merge: the team policy file (S6.3) and the waivers file (S6.4) are committed and can loosen what is reported, so a change that
+// touches either one is always shown to a person.
+const PROTECTED_CONFIG_PATTERNS: string[] = ["dof-patterns.json", "purix.config.json", POLICY_PATH, "purix.policy.json", "purix.waivers.json"];
 
 /** The one place loading the protected-paths file writes to the terminal. */
 function warnDof(message: string): void {

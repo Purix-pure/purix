@@ -26,3 +26,8 @@ if (!process.env.PURIX_TEST_HOME_SET) {
   process.env.PURIX_TEST_HOME_SET = "1";
   process.on("exit", () => { try { rmSync(home, { recursive: true, force: true }); } catch { /* best effort */ } });
 }
+
+// Colour: many tests start the CLI as a child process with NO_COLOR=1 and compare its output word for word. A runner that sets
+// FORCE_COLOR (it was set in the Windows run that showed this) makes Node print "The 'NO_COLOR' env is ignored due to the
+// 'FORCE_COLOR' env being set." at the start of every such child, and every comparison then fails. Tests never need forced colour.
+delete process.env.FORCE_COLOR;

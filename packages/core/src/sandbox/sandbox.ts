@@ -1,6 +1,9 @@
 // src/sandbox/sandbox.ts
 import { duplicationEnabled, measureChangeDuplication } from "../verify/duplication.js";
 import { changedLineNumbers, summarizeCoverage, type ChangedLineCoverage } from "../verify/changed_line_coverage.js";
+import { coverageSettings } from "../verify/coverage_policy.js"; // R3-E (S4.1)
+import { loadProjectPolicy } from "../config/project_policy.js"; // R4-E2: the profile holds the coverage and mutation settings
+import { runPostTestChecks } from "../verify/post_test_checks.js"; // R3-E (S4.1, S4.2): the one call for the checks that run after a passing test run
 import { isJsTsFile, isTestPath } from "../verify/test_discovery.js";
 import { isPythonFile, isPythonTestPath } from "../verify/python_test_discovery.js";
 import { precheckEdits } from "../verify/precheck.js";
@@ -228,6 +231,10 @@ export function verifyInSandbox(
   // F03-05: the gate also gets what each file held before, so an old finding does not block an unrelated edit.
   // F03-03 / F03-02 (D-q): when PURIX_DEP_LOOKUP is set, the caller has already filled the lookup cache (prefetchDependencyLookup, awaited in
   // resolveVerification); `dependencyGateOptions()` is empty when the lookup is off, so nothing changes by default.
+  // S6.10 (merger, 2026-12-02): no `waivers` option is passed here on purpose. A security waiver covers only Low and Medium advisories (gates/waivers.ts,
+  // SECURITY_WAIVABLE), and the gate never blocks on those, so a waiver cannot change this gate's outcome. The doors (modify_pipeline, change_set_decision,
+  // both ingest doors) apply the waivers to `securityAdvisories` when they show them (gates/waiver_wiring.ts, waiveSecurityAdvisories) and record a use only
+  // there. Passing waivers here as well would record a use on every verification run, including runs whose change never lands.
   const securityGateResult = runSecurityGate(changes.map((c) => ({ path: c.path, content: c.new_content, base: readBaseContent(targetDir, c.path) })), undefined, dependencyGateOptions());
 
   if (!securityGateResult.ok) {
@@ -331,6 +338,13 @@ export function verifyInSandbox(
     const testSearchCutFiles: string[] = [];
     // F06-04: one coverage part per language group; summarised into the result. Information only.
     const coverageParts: { coverage?: ChangedLineCoverage; notMeasured?: string; files: string[] }[] = [];
+    // R3-E: what the post-test checks need. Coverage is asked for unless PURIX_COVERAGE_POLICY=off; pre-existing failures and the selected tests are kept.
+    const projectPolicy = loadProjectPolicy(targetDir);
+    const coverageOn = coverageSettings(undefined, projectPolicy).policy !== "off";
+    const changedForChecks: Record<string, number[]> = {};
+    const selectedTests: string[] = [];
+    const preExistingFailures: string[] = [];
+    let testRunMs = 0;
     // BUG FIX (GAPS-REPORT §2.3): verify() and runTests() each compute a
     // real isolation level (sandbox_exec.ts's runIsolated()) and it was
     // discarded at every one of these call sites — a "pass" reported
@@ -383,12 +397,20 @@ export function verifyInSandbox(
       // Not offered when the candidate is already what is on disk: that copy would hold the same failure (see `options`).
       // F06-04: ask for line coverage of the changed source lines (not test files). A runner with no producer says so in the result.
       const coverageAsk = coverageRequest(changes, relPaths, targetDir);
+      const testRunStarted = Date.now();
       const testRes = provider.runTests(componentId, relPaths, tmpRoot, {
         ...(options.candidateOnDisk ? {} : { baseline: () => makeVerificationCopy(targetDir) }),
-        ...(coverageAsk ? { coverage: coverageAsk } : {}),
+        ...(coverageAsk && coverageOn ? { coverage: coverageAsk } : {}),
       });
-      if (coverageAsk && testRes.status === "pass") {
+      if (coverageAsk && coverageOn && testRes.status === "pass") {
         coverageParts.push({ coverage: testRes.changedLineCoverage, notMeasured: testRes.coverageNotMeasured, files: Object.keys(coverageAsk.changed) });
+      }
+      if (testRes.status === "pass") {
+        // R3-E: kept for the post-test checks, and for the result (S4.3: a failure that also fails on the unmodified code is named, not hidden).
+        testRunMs += Date.now() - testRunStarted;
+        if (coverageAsk) Object.assign(changedForChecks, coverageAsk.changed);
+        if (testRes.discovery) selectedTests.push(...testRes.discovery.tests);
+        if (testRes.preExistingFailures) preExistingFailures.push(...testRes.preExistingFailures);
       }
       if (testRes.status === "not_installed") {
         return {
@@ -445,6 +467,10 @@ export function verifyInSandbox(
     }
     const notChecked = [...new Set(unchecked.map((u) => u.path))];
     const coverageSummary = summarizeCoverage(coverageParts);
+    // R3-E: the coverage policy (a block only when PURIX_COVERAGE_POLICY=block was set) and the optional mutation check (PURIX_MUTATION_CHECK=report).
+    // R4-E2: projectDir is the REAL project (policy file and waivers are read there, never from the copy the change was written into).
+    const post = runPostTestChecks({ root: tmpRoot, coverage: coverageSummary, changedLines: changedForChecks, testFiles: [...new Set(selectedTests)], testRunMs, projectDir: targetDir, policy: projectPolicy });
+    if (post.block) return { status: "fail", reason: post.block, policyBlock: true, idiomFindings: [] };
     const duplication = duplicationEnabled() ? measureChangeDuplication(changes, targetDir) : null;
     return {
       status: "pass",
@@ -458,6 +484,10 @@ export function verifyInSandbox(
       ...(securityGateResult.advisories.length > 0 ? { securityAdvisories: securityGateResult.advisories.map((f) => ({ path: f.path, line: f.line, category: f.category, message: f.message })) } : {}),
       ...(securityGateResult.notRead.length > 0 ? { securityNotRead: securityGateResult.notRead } : {}),
       ...(coverageSummary ? { changedCoverage: coverageSummary } : {}),
+      ...(preExistingFailures.length > 0 ? { preExistingFailures: [...new Set(preExistingFailures)] } : {}),
+      ...(post.mutation ? { mutation: post.mutation } : {}),
+      // R4-E2: only a block that a waiver or a recorded override lifted. Never a pass: the decision says the policy would have stopped it, and who accepted that.
+      ...(post.coverageDecision?.wouldHaveBlocked ? { coverageDecision: post.coverageDecision } : {}),
       ...(duplication ? { duplication } : {}),
       ...(testCounts ? { testCounts } : {}),
       verifyMs: Date.now() - verifyStartedAt,

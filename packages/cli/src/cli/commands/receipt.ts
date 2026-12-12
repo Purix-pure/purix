@@ -80,7 +80,7 @@ export function registerReceiptCommand(program: Command) {
           const latest = ledger.changes().find((c) => c.landedKind !== null) ?? ledger.changes({ limit: 1 })[0];
           picked = latest ? [latest] : [];
         }
-        if (picked.length === 0) { console.error("No change with an id is recorded yet, so there is no receipt. Changes made before ids existed have none."); process.exitCode = EXIT.USAGE; return; }
+        if (picked.length === 0) { console.error("No change with an id is recorded yet, so there is no receipt. Make a change with `purix change`, then run `purix receipt`. Changes made before ids existed have none."); process.exitCode = EXIT.USAGE; return; }
         const red = new Redactor(opts.redact === true);
         const rows = ledger.auditChainRows();
         const headHash = rows.rows.length > 0 ? rows.rows[rows.rows.length - 1]!.hash : null;

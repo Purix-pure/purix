@@ -18,7 +18,7 @@ export function registerLookupCommands(program: Command) {
       const mode = depLookupMode();
       const variable = (process.env["PURIX_DEP_LOOKUP"] ?? "").trim();
       const now = mode.osv || mode.registry;
-      const why = variable !== "" ? `PURIX_DEP_LOOKUP=${variable} decides it` : process.env["CI"] && stored.state === "on" ? "your setting is on, but it is ignored in CI (name PURIX_DEP_LOOKUP there on purpose)" : stored.state === "unset" ? "you have not been asked or decided yet" : `your setting (${stored.state}${stored.decidedAt ? `, ${stored.decidedAt.slice(0, 10)}` : ""})`;
+      const why = variable !== "" ? `PURIX_DEP_LOOKUP=${variable} decides it` : process.env["CI"] && stored.state === "on" ? "your setting is on, but it is ignored in CI (name PURIX_DEP_LOOKUP there on purpose)" : stored.state === "unset" ? (now ? "you have not decided yet, and the shipped default turns the existence check on until you do" : "you have not been asked or decided yet") : `your setting (${stored.state}${stored.decidedAt ? `, ${stored.decidedAt.slice(0, 10)}` : ""})`;
       console.log(`Package lookup:   ${now ? `on (${[mode.registry ? "registry" : "", mode.osv ? "OSV" : ""].filter(Boolean).join(" and ")})` : "off"}`);
       console.log(`Because:          ${why}`);
       console.log(`\n${LOOKUP_DISCLOSURE}`);

@@ -26,6 +26,7 @@ import { computeSyncHash } from "../state/hash.js";
 import { toolStatus } from "../tools/broker.js";
 import { CODEBASE_INDEX_COMPONENT_ID } from "../manifest/adopt.js";
 import { verifyLibraryRows } from "../manifest/library_chain.js";
+import { inspectChangeSetJournals } from "../state/change_set_recovery.js";
 import { LOCK_FILENAME, readLock, verifyFilesAgainstLock, verifyLockAgainstStore, hashGovernedContent, type GovernedLock } from "../state/governed_lock.js";
 
 export type CheckSectionId = "store" | "lock" | "audit-chain" | "pending-operations" | "drift" | "verification" | "tools";
@@ -304,7 +305,16 @@ export function runCheck(opts: CheckOptions = {}): CheckReport {
       section(
         "pending-operations",
         "Interrupted operations",
-        snap.pending.map((p) => ({ outcome: "fail" as const, subject: p.component_id, message: `${p.operation} (${p.id}) started ${p.created_at} and never finished` }))
+        [
+          ...snap.pending.map((p) => ({ outcome: "fail" as const, subject: p.component_id, message: `${p.operation} (${p.id}) started ${p.created_at} and never finished` })),
+          // S5.4: a change set whose landing was interrupted. The journal says which way recovery goes; this only reads it.
+          ...inspectChangeSetJournals(baseDir).map((j) => ({
+            outcome: "fail" as const,
+            subject: `change set ${j.changeSetId}`,
+            message: `landing started${j.createdAt ? ` ${j.createdAt}` : ""} and never finished: ${j.message}`,
+            ...(j.decision === "needs_person" ? {} : { next: "run `purix reconcile` (any purix command also does it first)" }),
+          })),
+        ]
       )
     );
 

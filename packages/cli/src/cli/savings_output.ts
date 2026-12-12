@@ -46,10 +46,10 @@ export function printRunSummary(before: ReturnType<typeof snapshotSavings>, veri
   // touched them without a genuine downgrade, has nothing to report.
   const lines: string[] = [];
   if (thisRunCalls > 0) {
-    lines.push(`Savings This Run: $${thisRunDelta.toFixed(2)}`);
+    lines.push(`Savings This Run: $${thisRunDelta.toFixed(2)}${(after.estimateCount ?? 0) > (before.estimateCount ?? 0) ? " (estimate)" : ""}`);
   }
   if (weekly.callCount > 0) {
-    lines.push(`Total Savings This Week: $${weekly.totalSavingsUsd.toFixed(2)}`);
+    lines.push(`Total Savings This Week: $${weekly.totalSavingsUsd.toFixed(2)}${(weekly.estimateCount ?? 0) > 0 ? " (estimate)" : ""}`);
   }
   if (lines.length === 0) return; // nothing genuine to show at all
 

@@ -189,7 +189,7 @@ function pyLock(text: string, isUv: boolean): Map<string, LockEntry> | undefined
     const name = /^name\s*=\s*"([^"]+)"/m.exec(block)?.[1];
     const version = /^version\s*=\s*"([^"]+)"/m.exec(block)?.[1];
     if (!name || !version) continue;
-    const norm = name.toLowerCase().replace(/_/g, "-");
+    const norm = normalizePypiName(name);
     // Anything with a source table is not a plain PyPI download (git, URL, directory, a private index): never looked up by name.
     const source = isUv ? /^source\s*=\s*\{([^}]*)\}/m.exec(block)?.[1] : /^\[package\.source\]/m.test(block) ? "poetry source" : undefined;
     const registryUv = isUv && source !== undefined && /\bregistry\s*=\s*"https:\/\/pypi\.org\/simple\/?"/.test(source);
@@ -233,11 +233,16 @@ export function lockPairs(path: string, text: string): Map<string, DepPair> | un
 
 const PEP508 = /^([A-Za-z0-9][A-Za-z0-9._-]*)(?:\[[^\]]*\])?\s*(.*)$/;
 
+/** PEP 503 normal form of a PyPI project name: lower case, every run of "-", "_" and "." becomes one "-". PyPI answers any spelling (checked 2026-11-27). */
+export function normalizePypiName(name: string): string {
+  return name.toLowerCase().replace(/[-_.]+/g, "-");
+}
+
 function pep508Pair(raw: string): DepPair | undefined {
   const body = raw.split(";")[0]!.trim();
   const m = PEP508.exec(body);
   if (!m) return undefined;
-  const name = m[1]!.toLowerCase().replace(/_/g, "-");
+  const name = normalizePypiName(m[1]!);
   const rest = (m[2] ?? "").trim();
   const pin = /^===?\s*([0-9][0-9A-Za-z.+!_-]*)$/.exec(rest);
   return { ecosystem: "PyPI", name, spec: rest || "(unpinned)", ...(pin ? { version: pin[1]! } : {}) };
@@ -281,7 +286,7 @@ export function pyprojectPairs(text: string): Map<string, DepPair> | undefined {
       for (const m of body.matchAll(/^\s*[A-Za-z0-9_.-]+\s*=\s*\[([\s\S]*?)\]\s*(?:\n|$)/gm)) for (const s of stringsIn(m[1]!)) take(pep508Pair(s));
     } else if (/^tool\.poetry(?:\.group\.[^.]+)?\.dependencies$/.test(header) || header === "tool.poetry.dev-dependencies") {
       for (const m of body.matchAll(/^\s*([A-Za-z0-9][A-Za-z0-9._-]*)\s*=\s*(.+)$/gm)) {
-        const name = m[1]!.toLowerCase().replace(/_/g, "-");
+        const name = normalizePypiName(m[1]!);
         if (name === "python") continue;
         const value = m[2]!.trim();
         if (value.startsWith("{")) {

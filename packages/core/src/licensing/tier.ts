@@ -304,7 +304,7 @@ export function checkComponentLimit(currentCount: number): void {
   if (ent.componentLimit !== null && currentCount >= ent.componentLimit) {
     throw new Error(
       `This account tracks up to ${ent.componentLimit} components (currently ${currentCount}). ` +
-        `Run "purix tier" to see the plan this limit comes from.`
+        `Run "purix tier-status" to see the plan this limit comes from.`
     );
   }
 }

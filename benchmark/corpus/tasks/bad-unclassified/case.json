@@ -1,0 +1,13 @@
+{
+  "id": "bad-unclassified",
+  "kind": "bad",
+  "origin": "constructed",
+  "expected": "refuse",
+  "why": "The classifier could not match the request to one kind of change, so nothing may be applied.",
+  "component": "vague",
+  "adopt": [
+    "vague.ts"
+  ],
+  "source": "packages/core/src/verify/compile.ts (compilePatch): operation \"unclassified\" cannot be applied automatically, so nothing was changed",
+  "reasonIncludes": "cannot be applied automatically"
+}

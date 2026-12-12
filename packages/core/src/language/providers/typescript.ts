@@ -8,6 +8,7 @@ import type { TestRunResult } from "../../verify/tests.js";
 import { runTestsWithQuarantine, type RunTestsOptions } from "../../verify/tests.js";
 import type { IdiomCheckResult } from "../../verify/idiom.js";
 import { checkIdioms } from "../../verify/idiom.js";
+import { hasProjectTsConfig, isPlainJsFile, runJsTypeCheck, stashJsFindings, takeJsFindings } from "../../verify/js_check.js";
 import type { PinningFinding, VulnFinding } from "../../security/deps_audit.js";
 import { checkVersionPinning, runVulnScan } from "../../security/deps_audit.js";
 import type { TestIntegrityChecker } from "../../verify/test_integrity.js";
@@ -31,6 +32,20 @@ function loadTs(): typeof import("ts-morph").ts | null {
     tsApi = null;
   }
   return tsApi;
+}
+
+function verifyWithJsCheck(filePaths: string[], js: string[], baseDir: string): VerificationResult {
+  const out = runJsTypeCheck(js, baseDir);
+  if (out.kind === "not_installed") return { status: "not_installed", reason: out.reason, ...(out.actionHint ? { actionHint: out.actionHint } : {}) };
+  // A check that could not run is "not checked", never a pass: the change is not let through on the strength of a compiler that did not run.
+  if (out.kind === "not_checked") return { status: "fail", reason: out.reason, ...(out.infrastructure ? { infrastructure: out.infrastructure } : {}) };
+  stashJsFindings(baseDir, filePaths, out.findings);
+  const rest = filePaths.filter((p) => !js.includes(p));
+  if (rest.length === 0) return { status: "pass", isolation: out.isolation };
+  const other = verifyComponent(rest, baseDir);
+  if (other.status !== "pass") return other;
+  // "none" wins: the weakest link is what a caller must know about.
+  return { ...other, isolation: out.isolation === "none" ? "none" : other.isolation };
 }
 
 export const typescriptProvider: LanguageProvider = {
@@ -90,6 +105,12 @@ export const typescriptProvider: LanguageProvider = {
   },
 
   verify(filePaths: string[], baseDir: string = process.cwd()): VerificationResult {
+    // S4.5: plain JavaScript in a project with no tsconfig.json or jsconfig.json. verifyComponent has no --allowJs and refuses such a file
+    // outright (TS6504); here it is type-checked with checkJs instead, report-only. A project's own config always takes the old path.
+    if (!hasProjectTsConfig(baseDir)) {
+      const js = filePaths.filter(isPlainJsFile);
+      if (js.length > 0) return verifyWithJsCheck(filePaths, js, baseDir);
+    }
     return verifyComponent(filePaths, baseDir);
   },
 
@@ -102,7 +123,11 @@ export const typescriptProvider: LanguageProvider = {
   },
 
   checkIdiom(filePaths: string[], baseDir: string = process.cwd()): IdiomCheckResult {
-    return checkIdioms(filePaths, baseDir);
+    const base = checkIdioms(filePaths, baseDir);
+    // S4.5: the JavaScript type findings verify() set aside. Soft, like every idiom finding: shown, never a reason to refuse the change.
+    const js = takeJsFindings(baseDir, filePaths);
+    if (js.length === 0) return base;
+    return { ...base, findings: [...base.findings, ...js.map((f) => ({ path: f.path, line: f.line, rule: `checkjs ${f.code}`, message: f.message }))] };
   },
 
   async auditDependencies(baseDir: string = process.cwd()): Promise<{ pinning: PinningFinding[]; vulnerabilities: VulnFinding[]; ran: boolean }> {

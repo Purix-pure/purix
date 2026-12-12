@@ -1,0 +1,13 @@
+{
+  "id": "bad-below-reject-confidence",
+  "kind": "bad",
+  "origin": "constructed",
+  "expected": "refuse",
+  "why": "The model says it is only 20 percent sure, which is below the level at which Purix will even ask a person.",
+  "component": "rate",
+  "adopt": [
+    "rate.ts"
+  ],
+  "source": "packages/core/src/gates/trustgate.ts (evaluateTrustGate): confidence below REJECT_THRESHOLD 0.35 is abort",
+  "reasonIncludes": "below the reject threshold"
+}

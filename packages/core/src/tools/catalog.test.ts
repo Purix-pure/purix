@@ -9,7 +9,7 @@ describe("shipped catalog", () => {
     expect(validateCatalog(shippedCatalog())).toEqual([]);
   });
   it("contains exactly the tools Purix already uses (v1)", () => {
-    expect(shippedCatalog().map((e) => e.id).sort()).toEqual(["eslint", "jest", "mocha", "pip-audit", "pyright", "pytest", "ruff", "tsx", "typescript", "vitest"]);
+    expect(shippedCatalog().map((e) => e.id).sort()).toEqual(["eslint", "jest", "mocha", "pip-audit", "pyright", "pytest", "ruff", "semgrep", "tsx", "typescript", "vitest"]);
   });
   it("every entry was released at least 7 days ago (the release-age gate would pass today)", () => {
     for (const e of shippedCatalog()) expect(Date.now() - Date.parse(e.releasedAt)).toBeGreaterThan(7 * 86_400_000);

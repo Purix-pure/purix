@@ -1,5 +1,7 @@
 # Purix Testing Plan, Release 1
 
+> **Note, 2026-12-10.** The stage ids in section 3 are as of 2026-11-12. The runner now has 33 stages (added: version-check, version-check-tests, registry-check-tests, eval-preparation and others), so ids have shifted: `node scripts/purix-04-run-all.mjs --list` is the current list. Decision 6 in section 12 (placeholder OpenCode row) is still open.
+
 2026-11-12 (revised from 2026-11-04 against the code in packages.zip). Covers the whole path from a developer's machine to real users. Step 1 is the automated suite that already exists and was updated today. Steps 2 to 5 finish the offline testing. Steps 6 to 8 are the real-time testing (real agents, a real model, real people).
 
 **How to read the status column.** *Built* means it exists in the repository and I ran it today. *Updated* means it existed and I changed it today. *New* means I wrote it today. *To build* means it does not exist yet; I give the design but have not run it.

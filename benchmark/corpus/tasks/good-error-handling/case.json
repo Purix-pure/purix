@@ -1,0 +1,12 @@
+{
+  "id": "good-error-handling",
+  "kind": "good",
+  "origin": "constructed",
+  "expected": "land",
+  "why": "Wrapping one async function in a bounded retry is a named transform that the compiler applies without free-form text.",
+  "component": "loaduser",
+  "adopt": [
+    "loaduser.ts"
+  ],
+  "source": "packages/core/src/llm/prompts/edit_kinds.ts: kind error_handling { function_name, max_retries 1-10 }"
+}

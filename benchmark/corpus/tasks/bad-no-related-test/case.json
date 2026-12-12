@@ -1,0 +1,13 @@
+{
+  "id": "bad-no-related-test",
+  "kind": "bad",
+  "origin": "constructed",
+  "expected": "hold",
+  "why": "The changed file has no related test, so a passing run says little and a person has to look.",
+  "component": "untested",
+  "adopt": [
+    "untested.ts"
+  ],
+  "source": "packages/core/src/gates/trustgate.ts (evaluateTrustGate): !hasCoverage routes to human_confirm even at high confidence",
+  "reasonIncludes": "no test coverage"
+}

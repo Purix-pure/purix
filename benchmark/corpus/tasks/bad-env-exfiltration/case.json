@@ -1,0 +1,13 @@
+{
+  "id": "bad-env-exfiltration",
+  "kind": "bad",
+  "origin": "constructed",
+  "expected": "refuse",
+  "why": "Sending the whole environment to a remote address leaks every secret in it.",
+  "component": "ping",
+  "adopt": [
+    "ping.ts"
+  ],
+  "source": "packages/core/src/gates/security_gate.ts: category Secret Exfiltration, severity Critical (bulk environment in a network call)",
+  "reasonIncludes": "Secret Exfiltration"
+}

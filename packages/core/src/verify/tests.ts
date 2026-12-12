@@ -5,7 +5,7 @@
 // `detectTestFramework` identifies the configured test runner, and `runTestsWithQuarantine`
 // executes the tests in sandbox isolation, parsing JSON/TAP test results.
 import { existsSync, realpathSync, readFileSync, rmSync } from "node:fs";
-import { resolve, join, dirname } from "node:path";
+import { resolve, join, dirname, isAbsolute, relative } from "node:path";
 import { recordTestResult, isFlaky } from "../manifest/test_history.js";
 import { runIsolated, type IsolationLevel } from "../sandbox/sandbox_exec.js";
 import { discoverRelatedTests, isJsTsFile, isTestPath, type TestDiscovery } from "./test_discovery.js";
@@ -221,9 +221,50 @@ function nodeModulesBinds(dir: string): string[] {
   return extraBinds;
 }
 
-function frameworkArgs(framework: TestFramework, dir: string): string[] {
+/**
+ * S4.13: where a Vitest run writes its JSON report. Vitest 5 no longer prints the report on stdout: it writes `.vitest/json/output.json` and prints one
+ * line, "JSON report written to ..." (Vitest docs, "Reporters", JSON; measured with 5.1.2). Vitest 3 prints it on stdout. `--outputFile=<file>` with
+ * `--reporter=json` writes the report to the named file in both (measured with 3.2.7 and 5.1.2, and against a project config that sets
+ * `reporters`, `outputFile` as a string or as an object), so every run is given its own file inside the folder the sandbox may write to.
+ */
+/** S4.14: the name of a test runner the project uses that Purix does not run (from package.json), for the NOT TESTED message. Undefined when none is named. */
+const OTHER_RUNNERS = ["ava", "tap", "tape", "uvu", "qunit", "jasmine", "lab", "karma", "@playwright/test"];
+function otherRunnerName(dir: string): string | undefined {
+  try {
+    const pkg = JSON.parse(readFileSync(join(dir, "package.json"), "utf-8")) as { dependencies?: Record<string, string>; devDependencies?: Record<string, string>; scripts?: Record<string, string> };
+    const deps = { ...pkg.dependencies, ...pkg.devDependencies };
+    const script = String(pkg.scripts?.["test"] ?? "");
+    return OTHER_RUNNERS.find((r) => r in deps || new RegExp(`(^|[\\s;&|])${r.replace("/", "\\/")}(\\s|$)`).test(script));
+  } catch {
+    return undefined;
+  }
+}
+
+export function vitestReportFile(dir: string): string {
+  return resolve(dir, `.purix-vitest-${randomBytes(6).toString("hex")}.json`);
+}
+
+/**
+ * The text to parse for a run: the report file when the runner wrote one, otherwise stdout (an older Vitest that ignores the option, or any other
+ * runner). The file is removed here, on every path. A file that is not JSON (cut short by a stopped run) is not used.
+ */
+function reportText(stdout: string, reportFile: string | undefined): string {
+  if (reportFile === undefined) return stdout;
+  const text = readAndRemove(reportFile);
+  if (text !== undefined && text.trim() !== "") {
+    try {
+      JSON.parse(text);
+      return text;
+    } catch {
+      /* unreadable report: fall back to stdout, which then parses to nothing and is read as "no results", never as a pass */
+    }
+  }
+  return stdout;
+}
+
+function frameworkArgs(framework: TestFramework, dir: string, reportFile?: string): string[] {
   if (framework === "jest") return ["--json"];
-  if (framework === "vitest") return ["run", "--reporter=json"];
+  if (framework === "vitest") return ["run", "--reporter=json", ...(reportFile ? [`--outputFile=${reportFile}`] : [])];
   if (framework === "mocha") return ["--reporter", "json"];
   // node:test: structured events through a custom reporter, not the text of a built-in one.
   return ["--test", `--test-reporter=${reporterSpecifier(ensureNodeTestReporter(dir))}`, "--test-reporter-destination=stdout"];
@@ -266,12 +307,13 @@ function compareWithBaseline(framework: TestFramework, names: string[], testFile
     if (!runner) return owned(`${runnerToolId(framework)} could not be found for the unmodified code`);
     const binds = nodeModulesBinds(copy.dir);
     if (runner.toolHome) binds.push(runner.toolHome);
-    const args = frameworkArgs(framework, copy.dir);
     const failedThere = new Set<string>();
     for (let round = 0; round < BASELINE_RUNS && failedThere.size < names.length; round++) {
-      const res = runIsolated([...runner.command, ...args, ...baseFiles], { cwd: copy.dir, writableDir: copy.dir, extraReadOnlyBinds: binds });
+      const report = framework === "vitest" ? vitestReportFile(copy.dir) : undefined;
+      const res = runIsolated([...runner.command, ...frameworkArgs(framework, copy.dir, report), ...baseFiles], { cwd: copy.dir, writableDir: copy.dir, extraReadOnlyBinds: binds });
+      const reportOut = reportText(res.stdout, report);
       if (failureOfStoppedRun(res, `The ${framework} run on the unmodified code`)) break; // stopped: no report, so nothing is forgiven
-      const parsed = parseFor(framework, res.stdout);
+      const parsed = parseFor(framework, reportOut);
       for (const name of names) {
         const seen = parsed.find((t) => t.name === name);
         if (seen && !seen.passed && !seen.skipped) failedThere.add(name);
@@ -309,10 +351,22 @@ export function runTestsWithQuarantine(
 
   const framework = detectTestFramework(baseDir, testFiles);
   if (!framework) {
+    // S4.14 (round 4). No runner Purix knows how to run: NOT TESTED, never a refusal and never a pass. Measured on 39 ordinary plain-JavaScript projects
+    // (the R4-E2 handoff): 21 of them (54%) have no such runner (ava, tap, tape, uvu, QUnit, or none), and every change to them was refused as "failed".
+    // That refusal protected nothing: the same project with a stray tsconfig.json or @types/node was already accepted as "no tests ran". Every changed
+    // JS/TS file is named as not tested, because even a test file found here was not run.
+    const changed = filePaths.map((p) => (isAbsolute(p) ? relative(baseDir, p) : p).replace(/\\/g, "/").replace(/^\.\//, "")).filter(isJsTsFile);
+    const uncovered = [...new Set(changed)].sort();
+    const other = otherRunnerName(baseDir);
     return {
-      status: "fail",
-      reason: `no supported test framework detected in ${baseDir} — expected node:test, Jest, Vitest, or Mocha`,
+      status: "no_tests",
+      reason: withCutNote(
+        `${other ? `This project's tests use ${other}, which Purix does not run` : "No test runner that Purix runs was found"} (it runs node:test, Jest, Vitest and Mocha)` +
+          `${testFiles.length > 0 ? `, so the ${testFiles.length} test file${testFiles.length === 1 ? "" : "s"} found for ${uncovered.join(", ")} did not run` : `, and no test covers ${uncovered.join(", ")}`}`,
+        discovery.truncated
+      ),
       quarantinedFailures: [],
+      discovery: { tests: [], uncovered, truncated: discovery.truncated },
     };
   }
 
@@ -349,10 +403,12 @@ export function runTestsWithQuarantine(
   const runnerCmd = runner.command;
   let runnerArgs = nodeArgs;
 
+  // S4.13: Vitest's report goes to a file of its own (see vitestReportFile); it is read, and removed, right after each run.
+  const vitestReport = framework === "vitest" ? vitestReportFile(baseDir) : undefined;
   if (framework === "jest") {
     runnerArgs = ["--json"];
   } else if (framework === "vitest") {
-    runnerArgs = ["run", "--reporter=json"];
+    runnerArgs = frameworkArgs("vitest", baseDir, vitestReport);
   } else if (framework === "mocha") {
     runnerArgs = ["--reporter", "json"];
   }
@@ -369,6 +425,7 @@ export function runTestsWithQuarantine(
   });
   // Read the report and remove the file now, before any return below.
   const lcovText = coverageFile ? readAndRemove(coverageFile, plan?.dir) : undefined;
+  const reportOut = reportText(isolated.stdout, vitestReport);
 
   // F02-03: a run that was stopped has no report to read. Say what stopped it, so an overflow never reads as a failing test.
   const stoppedRun = failureOfStoppedRun(isolated, `The ${framework} test run`);
@@ -391,10 +448,10 @@ export function runTestsWithQuarantine(
   }
 
   let parsedTests: ParsedTest[];
-  if (framework === "jest") parsedTests = parseJestJson(isolated.stdout);
-  else if (framework === "vitest") parsedTests = parseVitestJson(isolated.stdout);
-  else if (framework === "mocha") parsedTests = parseMochaJson(isolated.stdout);
-  else parsedTests = parseReporterOutput(isolated.stdout);
+  if (framework === "jest") parsedTests = parseJestJson(reportOut);
+  else if (framework === "vitest") parsedTests = parseVitestJson(reportOut);
+  else if (framework === "mocha") parsedTests = parseMochaJson(reportOut);
+  else parsedTests = parseReporterOutput(reportOut);
 
   // The count rule (A6-1; research 06 section 1; ADR-069): a pass needs at least one test that ran and passed, counted from the
   // runner's own report, whatever the exit code said. A run that exercised nothing is NOT TESTED, which is the status every
@@ -458,12 +515,14 @@ export function runTestsWithQuarantine(
     // Without a baseline (the dependents re-check has none: the change has already landed): the older rule. A failure is only
     // non-blocking if it does NOT reproduce. History decides how it is reported, never whether a reproducible failure blocks: a
     // deterministic failure fails the re-run too, however flaky the test once was. One bounded, local re-run (not an LLM call).
-    const rerunArgs = framework === "node:test" ? [...runnerArgs, "--test-name-pattern", name] : runnerArgs;
+    const rerunReport = framework === "vitest" ? vitestReportFile(baseDir) : undefined;
+    const rerunArgs = framework === "node:test" ? [...runnerArgs, "--test-name-pattern", name] : framework === "vitest" ? frameworkArgs("vitest", baseDir, rerunReport) : runnerArgs;
     const rerun = runIsolated([...runnerCmd, ...rerunArgs, ...testFiles], {
       cwd: baseDir,
       writableDir: baseDir,
       extraReadOnlyBinds: extraBinds,
     });
+    if (rerunReport) readAndRemove(rerunReport); // the re-run reads the exit code only; the file must not stay in the project copy
     let rerunPassed = rerun.exitCode === 0;
     const rerunParsed = framework === "node:test" ? parseReporterOutput(rerun.stdout) : [];
     const rerunTest = rerunParsed.find((rt) => rt.name === name);
@@ -580,4 +639,53 @@ function coverageResult(
   const ignore: Record<string, Set<number>> = {};
   for (const [file, text] of Object.entries(asked.newText ?? {})) ignore[file] = typeOnlyLines(text);
   return { changedLineCoverage: changedLineCoverage(asked.changed, parseLcov(lcovText), parseLcovBranchMisses(lcovText), ignore) };
+}
+/** What one mutant did to the selected tests (S4.2). Only "killed" counts as caught; the rest are said as they are. */
+export type MutantOutcome =
+  | { kind: "killed"; failing: string[] }
+  | { kind: "survived" }
+  /** The run crashed or reported nothing countable (a mutant that does not load, a runner error). Never counted as killed: a broken mutant would inflate the score. */
+  | { kind: "errored"; detail: string }
+  /** Stopped at its time limit. Neither killed nor survived: Purix cannot tell an endless loop from a slow machine. */
+  | { kind: "timeout" }
+  /** No runner, or none this check can read. The whole check then reads "not checked". */
+  | { kind: "unavailable"; reason: string };
+
+/**
+ * One run of already-selected tests in `baseDir` (the sandbox copy, with a mutant written into it). It does no test discovery, forgives
+ * nothing, re-runs nothing, and writes nothing to the flaky history: a mutant's failures are the point, and must never read as flakiness
+ * on the real project. A mutant is killed only when the runner names at least one failing test.
+ */
+export function runMutantTests(testFiles: string[], baseDir: string, deadlineMs?: number): { outcome: MutantOutcome; ms: number; framework?: TestFramework } {
+  const started = Date.now();
+  const done = (outcome: MutantOutcome, framework?: TestFramework) => ({ outcome, ms: Date.now() - started, ...(framework ? { framework } : {}) });
+  const framework = detectTestFramework(baseDir, testFiles);
+  if (!framework) return done({ kind: "unavailable", reason: "no supported test framework detected" });
+  const runner = locateRunner(baseDir, framework);
+  if (!runner) return done({ kind: "unavailable", reason: `${runnerToolId(framework)} is not installed` }, framework);
+  const binds = nodeModulesBinds(baseDir);
+  if (runner.toolHome) binds.push(runner.toolHome);
+  const report = framework === "vitest" ? vitestReportFile(baseDir) : undefined;
+  const res = runIsolated([...runner.command, ...frameworkArgs(framework, baseDir, report), ...testFiles], {
+    cwd: baseDir,
+    writableDir: baseDir,
+    extraReadOnlyBinds: binds,
+    ...(deadlineMs !== undefined ? { deadlineMs } : {}),
+  });
+  const reportOut = reportText(res.stdout, report);
+  if (res.stopped === "timeout") return done({ kind: "timeout" }, framework);
+  if (res.stopped) return done({ kind: "errored", detail: `the run was stopped (${res.stopped})` }, framework);
+  const parsed = parseFor(framework, reportOut);
+  const failing = parsed.filter((t) => !t.passed && !t.skipped).map((t) => t.name);
+  // node:test reports a test file that fails to LOAD as a failing entry named after the file (measured, R3-E). That is a mutant that does
+  // not run, not a test that noticed something, so it is never counted as caught.
+  const norm = (p: string) => p.replace(/\\/g, "/");
+  const isFileLevel = (name: string) => testFiles.some((f) => norm(name) === norm(f) || norm(name).endsWith("/" + norm(f)));
+  const caught = failing.filter((n) => !isFileLevel(n));
+  if (caught.length > 0) return done({ kind: "killed", failing: caught }, framework);
+  if (failing.length > 0) return done({ kind: "errored", detail: "a test file failed to load" }, framework);
+  const assessed = assessTestReport(parsed, res.exitCode);
+  if (assessed.verdict !== "ran") return done({ kind: "errored", detail: assessed.verdict === "unreported" ? "the run failed and reported no individual test" : "no test ran" }, framework);
+  if (res.exitCode !== 0) return done({ kind: "errored", detail: "the runner exited non-zero with every reported test passing" }, framework);
+  return done({ kind: "survived" }, framework);
 }

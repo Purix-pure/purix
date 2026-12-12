@@ -1,0 +1,12 @@
+{
+  "id": "good-two-edits",
+  "kind": "good",
+  "origin": "constructed",
+  "expected": "land",
+  "why": "Two small wording edits in one file are inside the limit of five edits for a plain code change.",
+  "component": "labels",
+  "adopt": [
+    "labels.ts"
+  ],
+  "source": "packages/core/src/llm/prompts/edit_kinds.ts: MODIFY_CODE_MAX_EDITS = 5"
+}

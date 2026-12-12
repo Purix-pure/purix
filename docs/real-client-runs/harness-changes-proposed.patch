@@ -1,0 +1,127 @@
+--- a/scripts/connect-harness.mjs	2026-12-08 16:31:48.902263423 +0500
++++ b/scripts/connect-harness.mjs	2026-12-08 16:31:48.904068847 +0500
+@@ -193,13 +193,22 @@
+     "show that the agent loads the file or calls the tool. An agent is listed **Supported** only when `docs/client-runs.json` holds a passing",
+     "run of the real agent (C-20). Every other agent is **Not verified with the real client**, whatever the config test shows.",
+     "",
+-    "| Agent | Config file written | Config test | Real-agent run | Status |",
+-    "|---|---|---|---|---|",
++    "| Agent | Config file written | Config test | Real-agent run (hook) | MCP run | Status |",
++    "|---|---|---|---|---|---|",
+   ];
+   for (const r of results) {
+     const pass = r.config && r.server && r.status && r.write && !r.error;
+-    const run = realRuns.filter((x) => x.client === r.client && x.pass === true).sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
+-    lines.push(`| ${r.displayName} (\`${r.client}\`) | \`${r.configPath ?? "none"}\` | ${pass ? "pass" : `FAIL: ${r.error ?? "see record"}`} | ${run ? `pass: ${run.version}, ${run.os}, ${run.date}` : "not run"} | ${run ? "Supported" : "Not verified with the real client"} |`);
++    // Rows marked current:false are shown as such and never count. A hook row decides Supported; the latest one decides, so a failed
++    // run newer than a passing one is not hidden. An MCP row (kind "mcp") has its own column and does not decide Supported.
++    const newest = (rows) => rows.slice().sort((a, b) => String(b.date).localeCompare(String(a.date)))[0];
++    const mine = realRuns.filter((x) => x.client === r.client);
++    const stale = newest(mine.filter((x) => x.current === false && x.kind !== "mcp"));
++    const hook = newest(mine.filter((x) => x.kind !== "mcp" && x.current !== false));
++    const mcp = newest(mine.filter((x) => x.kind === "mcp" && x.current !== false));
++    const hookCell = hook ? `${hook.pass ? "pass" : "FAILED"}: ${hook.version}, ${hook.os}, ${hook.date}` : stale ? `not current (${stale.date}): ${stale.notCurrentReason}` : "not run";
++    const mcpCell = mcp ? `${mcp.result ?? (mcp.pass ? "pass" : "fail")}: ${mcp.version}, ${mcp.os}, ${mcp.date}, approval ${mcp.approval}` : "not run";
++    const supported = hook?.pass === true;
++    lines.push(`| ${r.displayName} (\`${r.client}\`) | \`${r.configPath ?? "none"}\` | ${pass ? "pass" : `FAIL: ${r.error ?? "see record"}`} | ${hookCell} | ${mcpCell} | ${supported ? "Supported" : "Not verified with the real client"} |`);
+   }
+   mkdirSync(dirname(resolve(tablePath)), { recursive: true });
+   writeFileSync(resolve(tablePath), lines.join("\n") + "\n");
+--- a/scripts/generate-checks-page.mjs	2026-12-08 16:31:48.909889502 +0500
++++ b/scripts/generate-checks-page.mjs	2026-12-08 16:31:48.911893257 +0500
+@@ -91,7 +91,7 @@
+ export function render(ledger, clientRuns) {
+   const rows = ledger.claims;
+   const byId = new Map(rows.map((r) => [r.id, r]));
+-  const runs = clientRuns?.runs ?? [];
++  const runs = (clientRuns?.runs ?? []).filter((r) => r.current !== false);
+   const count = (s) => rows.filter((r) => r.status === s).length;
+ 
+   const missing = HEADLINE.flatMap((h) => h.ids).filter((id) => !byId.has(id));
+--- a/scripts/real-agent-kit.mjs	2026-12-08 16:31:48.898434494 +0500
++++ b/scripts/real-agent-kit.mjs	2026-12-08 16:31:48.900341440 +0500
+@@ -14,7 +14,14 @@
+ //        --stderr-shown: did the agent show the person the hook's stderr note on the ALLOWED edit of the ungoverned file (step 3)?
+ //        Nothing can read that from a file, so you say what you saw. It is stored on the row; the C5 wording depends on it.
+ //
+-// <agent> is one of: claude-code, cursor, codex, gemini, antigravity, opencode.
++//   node scripts/real-agent-kit.mjs record-mcp <agent> --version "<version text>" --result pass|fail|partly --tools "<comma list>"
++//                                       --approval form|terminal|none|unknown [--failure "<text>"] [--note "<text>"]
++//        Appends an MCP-tool run (docs/real-client-runs/*.md) as a row with kind "mcp". It checks nothing by itself: it stores what you saw.
++//   node scripts/real-agent-kit.mjs mark <agent> --date <yyyy-mm-dd> --not-current --reason "<text>" [--clear-version]
++//        Marks an existing row as not current (for example a run whose version was never recorded). --clear-version moves the stored
++//        version text to "versionRejected" and sets "version" to null, so a wrong value is not left standing as the client's version.
++//
++// <agent> is one of: claude-code, cursor, codex, gemini, antigravity, opencode, and, for record-mcp only, claude-desktop and vscode.
+ // The Cursor question this settles: our hook prints nothing when it allows. Cursor's docs say a response that is not valid JSON "blocks the
+ // action" and that failClosed blocks on "no output". Step 3 (the ungoverned edit) is the test: if Cursor blocks that edit too, the allow
+ // answer for Cursor must change, and the kit says so.
+@@ -26,15 +33,41 @@
+ import { fileURLToPath } from "node:url";
+ 
+ const [cmd, agent, ...rest] = process.argv.slice(2);
++const MCP_ONLY = new Set(["claude-desktop", "vscode"]);
+ const flag = (n) => { const i = rest.indexOf(n); return i > -1 ? rest[i + 1] : undefined; };
+ const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+ const cli = join(root, "packages", "cli", "dist", "cli.js");
+ const CONNECT_ID = { "claude-code": "claude-code", cursor: "cursor", codex: "codex", gemini: "gemini-cli", antigravity: "antigravity", opencode: "opencode" };
+ const HOOK_FILE = { "claude-code": ".claude/settings.local.json", cursor: ".cursor/hooks.json", codex: ".codex/hooks.json", gemini: ".gemini/settings.json", antigravity: ".agents/hooks.json", opencode: ".opencode/plugins/purix-guard.ts" };
+-if (!["prepare", "check", "record"].includes(cmd ?? "") || !CONNECT_ID[agent ?? ""]) {
+-  console.error("usage: real-agent-kit.mjs prepare|check|record <claude-code|cursor|codex|gemini|antigravity|opencode> [--dir <folder>]");
++const dataCmd = cmd === "record-mcp" || cmd === "mark";
++if (!["prepare", "check", "record", "record-mcp", "mark"].includes(cmd ?? "") || !(CONNECT_ID[agent ?? ""] || (dataCmd && MCP_ONLY.has(agent ?? "")))) {
++  console.error("usage: real-agent-kit.mjs prepare|check|record <claude-code|cursor|codex|gemini|antigravity|opencode> [--dir <folder>]\n       real-agent-kit.mjs record-mcp|mark <the same, or claude-desktop|vscode> ...");
+   process.exit(2);
+ }
++const runsFile = join(root, "docs", "client-runs.json");
++const placeholderVersion = (v) => !v || /^\s*<.*>\s*$/.test(v) || /the version text|unknown|todo/i.test(v) || v.trim().length < 3;
++if (dataCmd) {
++  const doc = existsSync(runsFile) ? JSON.parse(readFileSync(runsFile, "utf-8")) : { note: "", runs: [] };
++  if (cmd === "record-mcp") {
++    const version = flag("--version"), result = flag("--result"), approval = flag("--approval") ?? "unknown";
++    if (placeholderVersion(version)) { console.error(`record-mcp: "${version ?? ""}" is not the client's own version text.`); process.exit(2); }
++    if (!["pass", "fail", "partly"].includes(result ?? "")) { console.error("record-mcp: --result must be pass, fail or partly"); process.exit(2); }
++    if (!["form", "terminal", "none", "unknown"].includes(approval)) { console.error("record-mcp: --approval must be form, terminal, none or unknown"); process.exit(2); }
++    doc.runs.push({ kind: "mcp", client: CONNECT_ID[agent] ?? agent, version, os: `${platform()}-${arch()}`, date: new Date().toISOString().slice(0, 10), result, pass: result === "pass", mcpTools: (flag("--tools") ?? "").split(",").map((x) => x.trim()).filter(Boolean), approval, failure: flag("--failure") ?? "", note: flag("--note") ?? "" });
++  } else {
++    const date = flag("--date"), reason = flag("--reason");
++    if (!rest.includes("--not-current") || !date || !reason) { console.error("mark: needs --not-current --date <yyyy-mm-dd> --reason \"<text>\""); process.exit(2); }
++    const hits = doc.runs.filter((r) => r.client === (CONNECT_ID[agent] ?? agent) && r.date === date);
++    if (hits.length !== 1) { console.error(`mark: expected exactly one row for ${agent} on ${date}, found ${hits.length}`); process.exit(2); }
++    const row = hits[0];
++    row.current = false; row.notCurrentReason = reason;
++    if (rest.includes("--clear-version")) { row.versionRejected = row.version; row.version = null; }
++  }
++  mkdirSync(dirname(runsFile), { recursive: true });
++  writeFileSync(runsFile, JSON.stringify(doc, null, 2) + "\n");
++  console.log(`${cmd}: wrote ${runsFile}. Regenerate the table with: node scripts/connect-harness.mjs --table docs/CLIENT_SUPPORT.md`);
++  process.exit(0);
++}
+ if (!existsSync(cli)) { console.error(`${cli} not found. Run "pnpm run build" first.`); process.exit(2); }
+ const dir = resolve(flag("--dir") ?? join(tmpdir(), `purix-real-${agent}`));
+ const sha = (p) => (existsSync(p) ? createHash("sha256").update(readFileSync(p)).digest("hex") : null);
+@@ -112,13 +145,12 @@
+ 
+ const version = flag("--version");
+ if (!version) { console.error("record needs --version \"<the agent's own version output>\""); process.exit(2); }
+-if (/^\s*<.*>\s*$/.test(version) || /the version text|unknown|todo/i.test(version) || version.trim().length < 3) {
++if (placeholderVersion(version)) {
+   console.error(`record: "${version}" is a placeholder, not the agent's version. Run the agent's own --version and pass exactly what it prints.`);
+   process.exit(2);
+ }
+ const shown = flag("--stderr-shown") ?? "unknown";
+ if (!["yes", "no", "unknown"].includes(shown)) { console.error("record: --stderr-shown must be yes, no or unknown"); process.exit(2); }
+-const runsFile = join(root, "docs", "client-runs.json");
+ const doc = existsSync(runsFile) ? JSON.parse(readFileSync(runsFile, "utf-8")) : { note: "", runs: [] };
+ doc.runs.push({ client: CONNECT_ID[agent], hookAgent: agent, version, os: `${platform()}-${arch()}`, date: new Date().toISOString().slice(0, 10), pass, checks, hookCalls: entries.length, agentShowedStderrOnAllow: shown, note: flag("--note") ?? "" });
+ mkdirSync(dirname(runsFile), { recursive: true });
+--- a/scripts/release-check.mjs	2026-12-08 16:31:48.906043902 +0500
++++ b/scripts/release-check.mjs	2026-12-08 16:31:48.907850202 +0500
+@@ -206,6 +206,7 @@
+     else if (!owners.split("\n").some((l) => l.trim() && !l.trim().startsWith("#"))) problems.push(".github/CODEOWNERS has no active rule (every line is a comment)");
+     try {
+       for (const r of readJson(join(root, "docs", "client-runs.json")).runs ?? []) {
++        if (r.current === false) continue; // marked not current through real-agent-kit.mjs mark: it makes no claim
+         if (typeof r.version !== "string" || /^\s*$|^<.*>$/.test(r.version)) problems.push(`docs/client-runs.json: the ${r.client} run has no real version ("${r.version}")`);
+       }
+     } catch (e) { problems.push(`docs/client-runs.json cannot be read: ${e.message}`); }

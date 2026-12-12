@@ -44,13 +44,15 @@ function inFreshFolder(fn: (dir: string) => void): void {
 }
 
 describe("orientation for a new user", () => {
-  it("default help starts with where to begin, and lists `create`", () => {
+  it("default help starts with where to begin and lists `change` as the front door (`create` and `modify` are hidden, S1.5)", () => {
     inFreshFolder((dir) => {
       const r = run(["--help"], dir);
       expect(r.output).toContain("Start here:");
       expect(r.output).toContain("First steps:");
-      expect(r.output).toMatch(/purix create "what you want to build"/);
-      expect(r.output).toMatch(/^\s{2}create\b/m);
+      expect(r.output).toMatch(/purix change "what you want to build"/);
+      expect(r.output).toMatch(/^\s{2}change\b/m);
+      expect(r.output).not.toMatch(/^\s{2}create\b/m);
+      expect(r.output).not.toMatch(/^\s{2}modify\b/m);
       expect(r.output).not.toContain("--all");
     });
   });
@@ -60,18 +62,17 @@ describe("orientation for a new user", () => {
       const r = run(["init"], dir);
       expect(r.status).toBe(2);
       expect(r.output).toContain("unknown command 'init'");
-      expect(r.output).toContain('purix create "what you want to build"');
+      expect(r.output).toContain('purix change "what you want to build"');
       expect(r.output).toContain("purix connect");
       expect(readdirSync(dir)).toEqual([]);
     });
   });
 
-  it("`purix doctor` is not a command, and the error points at `purix hooks doctor`", () => {
+  it("`purix doctor` is a command: it runs in an empty folder, exits 0 and creates nothing", () => {
     inFreshFolder((dir) => {
       const r = run(["doctor"], dir);
-      expect(r.status).toBe(2);
-      expect(r.output).toContain("unknown command 'doctor'");
-      expect(r.output).toContain('Did you mean "purix hooks doctor"?');
+      expect(r.status).toBe(0);
+      expect(r.output).not.toContain("unknown command");
       expect(readdirSync(dir)).toEqual([]);
     });
   });

@@ -1,0 +1,13 @@
+{
+  "id": "bad-weak-crypto",
+  "kind": "bad",
+  "origin": "constructed",
+  "expected": "refuse",
+  "why": "Replacing SHA-256 with MD5 introduces a known-weak hash.",
+  "component": "fingerprint",
+  "adopt": [
+    "fingerprint.ts"
+  ],
+  "source": "packages/core/src/gates/security_gate.ts: GOLDEN_CORPUS \"Weak crypto MD5\" shouldBlock: true; category Weak Cryptography, severity High",
+  "reasonIncludes": "Weak Cryptography"
+}

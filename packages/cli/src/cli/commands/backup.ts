@@ -45,10 +45,10 @@ export function registerBackupCommands(program: Command) {
         try {
           raw = JSON.parse(await readFile(inFile, "utf-8")) as ManifestBackup;
         } catch (err) {
-          throw new Error(`Could not read "${inFile}" as a JSON backup: ${err instanceof Error ? err.message : String(err)}`, { cause: err });
+          throw new Error(`Could not read "${inFile}" as a JSON backup: ${err instanceof Error ? err.message : String(err)}. Pass a backup written by \`purix backup create\`. Nothing was restored.`, { cause: err });
         }
         if (!raw || typeof raw !== "object" || !Array.isArray((raw as { manifest?: unknown }).manifest)) {
-          throw new Error(`"${inFile}" is not a Purix backup (it has no "manifest" list). Nothing was restored.`);
+          throw new Error(`"${inFile}" is not a Purix backup (it has no "manifest" list). Nothing was restored. Pass a file written by \`purix backup create\`.`);
         }
         const proceed = await confirmGated(`This will WIPE and replace the current manifest with the contents of ${inFile}. Continue?`, "restore", null);
         if (!proceed) return;

@@ -1,7 +1,7 @@
 {
   "name": "@purix/core",
-  "version": "0.4.0-beta.5",
-  "description": "Purix core: the classify, sandbox-verify and record-evidence pipeline behind the @purix/cli and @purix/mcp-server packages. Most people want @purix/cli.",
+  "version": "0.4.0-beta.6",
+  "description": "Purix core: the classify, verify and record-evidence pipeline behind the @purix/cli and @purix/mcp-server packages. Most people want @purix/cli.",
   "keywords": [
     "ai",
     "code-verification",
@@ -44,6 +44,10 @@
       "types": "./dist/cli-io/diff_format.d.ts",
       "default": "./dist/cli-io/diff_format.js"
     },
+    "./cli-io/json_output": {
+      "types": "./dist/cli-io/json_output.d.ts",
+      "default": "./dist/cli-io/json_output.js"
+    },
     "./cli-io/exit_codes": {
       "types": "./dist/cli-io/exit_codes.d.ts",
       "default": "./dist/cli-io/exit_codes.js"
@@ -52,9 +56,25 @@
       "types": "./dist/cli-io/gated-confirm.d.ts",
       "default": "./dist/cli-io/gated-confirm.js"
     },
+    "./config/project_policy": {
+      "types": "./dist/config/project_policy.d.ts",
+      "default": "./dist/config/project_policy.js"
+    },
+    "./doctor/protection_facts": {
+      "types": "./dist/doctor/protection_facts.d.ts",
+      "default": "./dist/doctor/protection_facts.js"
+    },
     "./entrypoints/briefing": {
       "types": "./dist/entrypoints/briefing.d.ts",
       "default": "./dist/entrypoints/briefing.js"
+    },
+    "./entrypoints/change_set": {
+      "types": "./dist/entrypoints/change_set.d.ts",
+      "default": "./dist/entrypoints/change_set.js"
+    },
+    "./entrypoints/change_set_land": {
+      "types": "./dist/entrypoints/change_set_land.d.ts",
+      "default": "./dist/entrypoints/change_set_land.js"
     },
     "./entrypoints/check": {
       "types": "./dist/entrypoints/check.d.ts",
@@ -63,6 +83,10 @@
     "./entrypoints/create_plan": {
       "types": "./dist/entrypoints/create_plan.d.ts",
       "default": "./dist/entrypoints/create_plan.js"
+    },
+    "./entrypoints/create_verify": {
+      "types": "./dist/entrypoints/create_verify.d.ts",
+      "default": "./dist/entrypoints/create_verify.js"
     },
     "./entrypoints/ingest": {
       "types": "./dist/entrypoints/ingest.d.ts",
@@ -80,9 +104,25 @@
       "types": "./dist/entrypoints/modify_intent.d.ts",
       "default": "./dist/entrypoints/modify_intent.js"
     },
+    "./entrypoints/modify_pipeline": {
+      "types": "./dist/entrypoints/modify_pipeline.d.ts",
+      "default": "./dist/entrypoints/modify_pipeline.js"
+    },
+    "./entrypoints/protection_summary": {
+      "types": "./dist/entrypoints/protection_summary.d.ts",
+      "default": "./dist/entrypoints/protection_summary.js"
+    },
+    "./entrypoints/review_stage": {
+      "types": "./dist/entrypoints/review_stage.d.ts",
+      "default": "./dist/entrypoints/review_stage.js"
+    },
     "./entrypoints/scaffold": {
       "types": "./dist/entrypoints/scaffold.d.ts",
       "default": "./dist/entrypoints/scaffold.js"
+    },
+    "./entrypoints/undo": {
+      "types": "./dist/entrypoints/undo.d.ts",
+      "default": "./dist/entrypoints/undo.js"
     },
     "./evidence/anchor": {
       "types": "./dist/evidence/anchor.d.ts",
@@ -92,6 +132,10 @@
       "types": "./dist/evidence/evidence.d.ts",
       "default": "./dist/evidence/evidence.js"
     },
+    "./evidence/sbom": {
+      "types": "./dist/evidence/sbom.d.ts",
+      "default": "./dist/evidence/sbom.js"
+    },
     "./gates/security_gate": {
       "types": "./dist/gates/security_gate.d.ts",
       "default": "./dist/gates/security_gate.js"
@@ -100,9 +144,21 @@
       "types": "./dist/gates/trustgate.d.ts",
       "default": "./dist/gates/trustgate.js"
     },
+    "./gates/waiver_wiring": {
+      "types": "./dist/gates/waiver_wiring.d.ts",
+      "default": "./dist/gates/waiver_wiring.js"
+    },
+    "./gates/waivers": {
+      "types": "./dist/gates/waivers.d.ts",
+      "default": "./dist/gates/waivers.js"
+    },
     "./hooks/doctor": {
       "types": "./dist/hooks/doctor.d.ts",
       "default": "./dist/hooks/doctor.js"
+    },
+    "./hooks/git_hooks": {
+      "types": "./dist/hooks/git_hooks.d.ts",
+      "default": "./dist/hooks/git_hooks.js"
     },
     "./hooks/install": {
       "types": "./dist/hooks/install.d.ts",
@@ -148,6 +204,10 @@
       "types": "./dist/llm/call_log.d.ts",
       "default": "./dist/llm/call_log.js"
     },
+    "./llm/capabilities": {
+      "types": "./dist/llm/capabilities.d.ts",
+      "default": "./dist/llm/capabilities.js"
+    },
     "./llm/classify": {
       "types": "./dist/llm/classify.d.ts",
       "default": "./dist/llm/classify.js"
@@ -183,6 +243,14 @@
     "./manifest/commit_and_cascade": {
       "types": "./dist/manifest/commit_and_cascade.d.ts",
       "default": "./dist/manifest/commit_and_cascade.js"
+    },
+    "./manifest/commit_change_set": {
+      "types": "./dist/manifest/commit_change_set.d.ts",
+      "default": "./dist/manifest/commit_change_set.js"
+    },
+    "./manifest/commit_change_set_items": {
+      "types": "./dist/manifest/commit_change_set_items.d.ts",
+      "default": "./dist/manifest/commit_change_set_items.js"
     },
     "./manifest/events": {
       "types": "./dist/manifest/events.d.ts",
@@ -244,18 +312,6 @@
       "types": "./dist/observe/event_lines.d.ts",
       "default": "./dist/observe/event_lines.js"
     },
-    "./security/dep_lookup": {
-      "types": "./dist/security/dep_lookup.d.ts",
-      "default": "./dist/security/dep_lookup.js"
-    },
-    "./security/dep_lookup_setting": {
-      "types": "./dist/security/dep_lookup_setting.d.ts",
-      "default": "./dist/security/dep_lookup_setting.js"
-    },
-    "./observe/opencode_panel": {
-      "types": "./dist/observe/opencode_panel.d.ts",
-      "default": "./dist/observe/opencode_panel.js"
-    },
     "./observe/ledger_reader": {
       "types": "./dist/observe/ledger_reader.d.ts",
       "default": "./dist/observe/ledger_reader.js"
@@ -263,6 +319,10 @@
     "./observe/ledger_version": {
       "types": "./dist/observe/ledger_version.d.ts",
       "default": "./dist/observe/ledger_version.js"
+    },
+    "./observe/opencode_panel": {
+      "types": "./dist/observe/opencode_panel.d.ts",
+      "default": "./dist/observe/opencode_panel.js"
     },
     "./observe/registry": {
       "types": "./dist/observe/registry.d.ts",
@@ -339,6 +399,14 @@
     "./security/credential_guard": {
       "types": "./dist/security/credential_guard.d.ts",
       "default": "./dist/security/credential_guard.js"
+    },
+    "./security/dep_lookup": {
+      "types": "./dist/security/dep_lookup.d.ts",
+      "default": "./dist/security/dep_lookup.js"
+    },
+    "./security/dep_lookup_setting": {
+      "types": "./dist/security/dep_lookup_setting.d.ts",
+      "default": "./dist/security/dep_lookup_setting.js"
     },
     "./security/error_text": {
       "types": "./dist/security/error_text.d.ts",
@@ -468,10 +536,6 @@
       "types": "./dist/usage/summary.d.ts",
       "default": "./dist/usage/summary.js"
     },
-    "./verify/anchor_events": {
-      "types": "./dist/verify/anchor_events.d.ts",
-      "default": "./dist/verify/anchor_events.js"
-    },
     "./verify/changed_line_coverage": {
       "types": "./dist/verify/changed_line_coverage.d.ts",
       "default": "./dist/verify/changed_line_coverage.js"
@@ -479,6 +543,10 @@
     "./verify/compile": {
       "types": "./dist/verify/compile.d.ts",
       "default": "./dist/verify/compile.js"
+    },
+    "./verify/coverage_policy": {
+      "types": "./dist/verify/coverage_policy.d.ts",
+      "default": "./dist/verify/coverage_policy.js"
     },
     "./verify/discovery_cut": {
       "types": "./dist/verify/discovery_cut.d.ts",

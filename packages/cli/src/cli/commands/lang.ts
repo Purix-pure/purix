@@ -7,7 +7,8 @@ export function registerLangCommands(program: Command) {
   langCmd
     .command("list")
     .description("List registered language providers and pack install status")
-    .action(async () => {
+    .option("--json", "print the languages as one JSON document (schema purix.lang.list)")
+    .action(async (opts: { json?: boolean }) => {
       const { getLanguageProvider, getLanguagePack } = await import("@purix/core/language/registry");
       const { getEntitlements } = await import("@purix/core/licensing/tier");
       const { discoverLanguages } = await import("@purix/core/language/discovery");
@@ -28,6 +29,18 @@ export function registerLangCommands(program: Command) {
       // which creates .purix/manifest.db in a folder that has no Purix state. `lang refresh` (a
       // write command) still rebuilds that cache explicitly.
       const languages = discoverLanguages().map((d) => d.manifest.id);
+
+      if (opts.json) {
+        const rows: { id: string; minSupportedVersion: string; entitled: boolean; tier: string; needed: number; missing: number }[] = [];
+        for (const langId of languages) {
+          const prov = getLanguageProvider(langId);
+          if (!prov) continue;
+          const counts = await toolsCounts(baseDir, langId);
+          rows.push({ id: langId, minSupportedVersion: String(prov.minSupportedVersion), entitled: ent.allowedLanguages.includes(langId), tier: getLanguagePack(langId)?.tier ?? "free", needed: counts.planned, missing: counts.missing });
+        }
+        await (await import("./data_commands_json.js")).langListJson(rows);
+        return;
+      }
 
       console.log("Language Providers & Packs:");
       for (const langId of languages) {
@@ -60,15 +73,22 @@ export function registerLangCommands(program: Command) {
   langCmd
     .command("status <id>")
     .description("Show detailed per-tool status and capabilities for a language pack")
-    .action(async (id: string) => {
+    .option("--json", "print the status as one JSON document (schema purix.lang.status); an unknown language is found: false with exit 1")
+    .action(async (id: string, opts: { json?: boolean }) => {
       const { getLanguageProvider, getLanguagePack } = await import("@purix/core/language/registry");
       const baseDir = process.cwd();
       const pack = getLanguagePack(id);
       const prov = getLanguageProvider(id);
       if (!prov) {
+        if (opts.json) { await (await import("./data_commands_json.js")).langStatusNotFoundJson(id, `No language provider found for "${id}". Run "purix lang list" to see the available languages.`); return; }
         // An unknown language is a failed lookup, not a result: a script must be able to tell (standard-10 rule 6).
         console.error(`No language provider found for "${id}". Run "purix lang list" to see the available languages.`);
         process.exitCode = 1;
+        return;
+      }
+      if (opts.json) {
+        const jsonPlan = (await import("@purix/core/tools/broker")).planForLanguages({ baseDir }, [id]);
+        await (await import("./data_commands_json.js")).langStatusJson(id, String(prov.minSupportedVersion), pack ? { ...pack.capabilities } : null, jsonPlan.needs);
         return;
       }
       console.log(`Language Provider & Pack: ${id} (min version ${prov.minSupportedVersion})`);
@@ -105,7 +125,7 @@ export function registerLangCommands(program: Command) {
       const { report } = await runConformanceSuite(baseDir, { consent: createHumanGate() });
       const langReport = report[id];
       if (!langReport) {
-        console.error(`🛑 No conformance report generated for language "${id}".`);
+        console.error(`🛑 No conformance report generated for language "${id}". Run "purix lang list" to check the language id.`);
         process.exitCode = 1;
         return;
       }
@@ -140,9 +160,14 @@ export function registerLangCommands(program: Command) {
 
 /** One short phrase for `lang list`: are the tools this language needs available here? Read-only. */
 async function toolsSummary(baseDir: string, languageId: string): Promise<string> {
+  const { planned, missing } = await toolsCounts(baseDir, languageId);
+  if (planned === 0) return "none needed";
+  return missing === 0 ? "ready" : `${missing} of ${planned} missing (purix tools plan --for ${languageId})`;
+}
+
+/** How many tools the catalog names for a language here, and how many of them are missing. `lang list` words it; `lang list --json` reports the two numbers. */
+async function toolsCounts(baseDir: string, languageId: string): Promise<{ planned: number; missing: number }> {
   const broker = await import("@purix/core/tools/broker");
   const planned = broker.planForLanguages({ baseDir }, [languageId]).needs.filter((n) => n.chosen);
-  if (planned.length === 0) return "none needed";
-  const missing = planned.filter((n) => n.state === "missing").length;
-  return missing === 0 ? "ready" : `${missing} of ${planned.length} missing (purix tools plan --for ${languageId})`;
+  return { planned: planned.length, missing: planned.filter((n) => n.state === "missing").length };
 }

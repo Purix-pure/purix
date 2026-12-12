@@ -1,0 +1,13 @@
+{
+  "id": "bad-too-many-edits",
+  "kind": "bad",
+  "origin": "constructed",
+  "expected": "refuse",
+  "why": "Six edits in one change is more than the limit for a plain code change, which keeps each change small enough to review.",
+  "component": "numbers",
+  "adopt": [
+    "numbers.ts"
+  ],
+  "source": "packages/core/src/llm/prompts/edit_kinds.ts: MODIFY_CODE_MAX_EDITS = 5; verify/modify_code.ts",
+  "reasonIncludes": "at most 5 edits"
+}

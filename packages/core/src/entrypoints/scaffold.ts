@@ -12,9 +12,19 @@ import { discoverLanguages } from "../language/discovery.js";
 import { buildExtensionTable, languageForExtensionTable, type ExtensionTable } from "../language/extension_table.js";
 import { computeSyncHash } from "../state/hash.js";
 
+export interface WriteScaffoldOptions {
+  /**
+   * The plan already passed `verifyNewComponent` (create_verify.ts): secrets, security gate, compile and tests ran on these exact files
+   * in a copy of the project. The after-write compile below would repeat that compile in the real project, so it is skipped. Default
+   * false: a caller that did not verify first still gets the compile-and-roll-back it always had.
+   */
+  alreadyVerified?: boolean;
+}
+
 export async function writeScaffold(
   plan: TopologyPlan,
-  targetDir: string = process.cwd()
+  targetDir: string = process.cwd(),
+  options: WriteScaffoldOptions = {}
 ): Promise<string[]> {
   // Path-traversal guard. plan.files[].path comes from an LLM's
   // TopologyPlan (Greenfield classification) — treat it the same as any
@@ -34,7 +44,7 @@ export async function writeScaffold(
 
   const collisions = targetPaths.filter((p) => existsSync(p));
   if (collisions.length > 0) {
-    throw new Error(`Refusing to scaffold — file(s) already exist: ${collisions.join(", ")}`);
+    throw new Error(`Refusing to scaffold — file(s) already exist: ${collisions.join(", ")}. Nothing was written. Pick a different name, or remove or adopt the existing files first.`);
   }
 
   // writeScaffold used to have zero verification beyond the
@@ -66,6 +76,8 @@ export async function writeScaffold(
     }
     throw err;
   }
+
+  if (options.alreadyVerified) return writtenPaths;
 
   // This won't be a full sandbox pass — there's no prior committed
   // state to compare against and no existing tests to run yet for a

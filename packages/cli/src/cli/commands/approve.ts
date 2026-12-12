@@ -8,6 +8,7 @@
 // terminal therefore cannot approve its own request. (An agent with a real terminal session can still type
 // here; hooks that deny `purix approve` and writes to `.purix/` are what close that, see docs/HOOKS.md.)
 import type { Command } from "commander";
+import { NO_ANSWER_EXIT_CODE } from "@purix/core/cli-io/confirm";
 
 export interface DecisionDeps {
   baseDir: string;
@@ -16,24 +17,27 @@ export interface DecisionDeps {
   /** Asks the person the final yes/no. Injected so tests never touch a real terminal. */
   ask: (question: string) => Promise<boolean>;
   print: (line: string) => void;
+  /** Where a refusal or a failure goes (stderr in the real command). Falls back to `print` so a caller that sets only `print` still sees every line. */
+  printErr?: (line: string) => void;
 }
 
-export type DecisionResult = { code: 0 | 1; outcome: "approved" | "denied" | "refused" | "cancelled" | "error" };
+export type DecisionResult = { code: number; outcome: "approved" | "denied" | "refused" | "cancelled" | "error" };
 
 export async function runDecision(id: string, decision: "approved" | "denied", deps: DecisionDeps): Promise<DecisionResult> {
   const { loadApprovalForReview, decideApproval, approvalStatus } = await import("@purix/core/approvals/pending");
   const verb = decision === "approved" ? "Approve" : "Deny";
+  const fail = deps.printErr ?? deps.print;
 
   if (!deps.interactive) {
-    deps.print(`${verb} needs a person at a terminal. Nothing was changed.`);
-    deps.print("Run this yourself in a terminal window; it cannot be done from a script, a pipe or an agent's tool call.");
-    return { code: 1, outcome: "refused" };
+    fail(`${verb} needs a person at a terminal. Nothing was changed.`);
+    fail("Run this yourself in a terminal window; it cannot be done from a script, a pipe or an agent's tool call. No flag or environment variable answers it.");
+    return { code: NO_ANSWER_EXIT_CODE, outcome: "refused" };
   }
 
   const record = loadApprovalForReview(deps.baseDir, id);
   if (!record) {
     const view = approvalStatus(deps.baseDir, id);
-    deps.print(view?.state === "invalid" ? `Request ${id} failed its integrity check and was not used.` : `No request "${id}" in this folder.`);
+    fail(view?.state === "invalid" ? `Request ${id} failed its integrity check and was not used.` : `No request "${id}" in this folder.`);
     return { code: 1, outcome: "error" };
   }
 
@@ -54,7 +58,7 @@ export async function runDecision(id: string, decision: "approved" | "denied", d
 
   const result = decideApproval(deps.baseDir, id, decision);
   if (!result.ok) {
-    deps.print(`Not recorded: ${result.reason}.`);
+    fail(`Not recorded: ${result.reason}. See the requests with: purix approve --list --all`);
     return { code: 1, outcome: "error" };
   }
 
@@ -83,13 +87,13 @@ export async function runDecision(id: string, decision: "approved" | "denied", d
  * so unlike approve and deny it does not need a terminal. AI-09: the approval prompt shows the first 120 diff lines;
  * this is how a person reads the rest before answering.
  */
-export async function runShow(id: string, deps: Pick<DecisionDeps, "baseDir" | "print">): Promise<DecisionResult> {
+export async function runShow(id: string, deps: Pick<DecisionDeps, "baseDir" | "print" | "printErr">): Promise<DecisionResult> {
   const { loadApprovalForReview, approvalStatus } = await import("@purix/core/approvals/pending");
   const { createHash } = await import("node:crypto");
   const record = loadApprovalForReview(deps.baseDir, id);
   if (!record) {
     const view = approvalStatus(deps.baseDir, id);
-    deps.print(view?.state === "invalid" ? `Request ${id} failed its integrity check and was not used.` : `No request "${id}" in this folder.`);
+    (deps.printErr ?? deps.print)(view?.state === "invalid" ? `Request ${id} failed its integrity check and was not used.` : `No request "${id}" in this folder.`);
     return { code: 1, outcome: "error" };
   }
   deps.print(`Request ${record.id}  (${record.status}, expires ${record.expiresAt})`);
@@ -117,27 +121,41 @@ export async function runShow(id: string, deps: Pick<DecisionDeps, "baseDir" | "
  * no way to put a question to a person. Same rule as approve and deny: it needs a person at a terminal, no flag skips the
  * question, and nothing is written unless they answer yes.
  */
-export async function runRegister(deps: Pick<DecisionDeps, "interactive" | "print">, assertApprover: () => Promise<void>): Promise<DecisionResult> {
+export async function runRegister(deps: Pick<DecisionDeps, "interactive" | "print" | "printErr">, assertApprover: () => Promise<void>): Promise<DecisionResult> {
+  const fail = deps.printErr ?? deps.print;
   if (!deps.interactive) {
-    deps.print("Registering an approver needs a person at a terminal. Nothing was changed.");
-    deps.print("Run this yourself in a terminal window; it cannot be done from a script, a pipe or an agent's tool call.");
-    return { code: 1, outcome: "refused" };
+    fail("Registering an approver needs a person at a terminal. Nothing was changed.");
+    fail("Run this yourself in a terminal window; it cannot be done from a script, a pipe or an agent's tool call. No flag or environment variable answers it.");
+    return { code: NO_ANSWER_EXIT_CODE, outcome: "refused" };
   }
   try {
     await assertApprover();
   } catch (err) {
-    deps.print(err instanceof Error ? err.message : String(err));
+    fail(err instanceof Error ? err.message : String(err));
     return { code: 1, outcome: "error" };
   }
   deps.print("You are an authorized approver for this project. Agents can now call tools that need approval.");
   return { code: 0, outcome: "approved" };
 }
 
-export async function runList(baseDir: string, print: (line: string) => void, all: boolean): Promise<void> {
+export async function runList(baseDir: string, print: (line: string) => void, all: boolean, json = false): Promise<void> {
   const { listApprovals } = await import("@purix/core/approvals/pending");
   const rows = listApprovals(baseDir).filter((r) => all || r.state === "pending");
+  const empty = all ? "No approval requests in this folder." : "No requests are waiting. (--all shows finished ones.)";
+  if (json) {
+    // One document on stdout; the sentence a person reads when the list is empty goes to stderr, as the other --json commands do.
+    if (rows.length === 0) process.stderr.write(`${empty}\n`);
+    const { emitJson } = await import("../json_emit.js");
+    const { ApproveListDoc } = await import("../json_schemas.js");
+    await emitJson(ApproveListDoc, "purix.approve.list", 0, {
+      scope: all ? "all" : "pending",
+      message: rows.length === 0 ? empty : null,
+      requests: rows.map((r) => ({ id: r.id, state: r.state, tool: r.tool, componentId: r.componentId, expiresAt: r.expiresAt, summary: r.summary })),
+    });
+    return;
+  }
   if (rows.length === 0) {
-    print(all ? "No approval requests in this folder." : "No requests are waiting. (--all shows finished ones.)");
+    print(empty);
     return;
   }
   for (const r of rows) {
@@ -147,33 +165,40 @@ export async function runList(baseDir: string, print: (line: string) => void, al
 }
 
 export function registerApproveCommands(program: Command) {
-  const interactive = () => Boolean(process.stdin.isTTY && process.stdout.isTTY);
+  // terminalAvailable() is false under --no-input / PURIX_NO_INPUT=1 even at a terminal, so approve and deny refuse there too (WP-3.3).
+  const interactive = async () => (await import("@purix/core/cli-io/confirm")).terminalAvailable();
   const deps = async (): Promise<DecisionDeps> => {
     const { confirm } = await import("@purix/core/cli-io/confirm");
-    return { baseDir: process.cwd(), interactive: interactive(), ask: confirm, print: (l) => console.log(l) };
+    return { baseDir: process.cwd(), interactive: await interactive(), ask: confirm, print: (l) => console.log(l), printErr: (l) => console.error(l) };
   };
 
   program
     .command("approve [id]")
     .description("Approve a request an agent made through MCP (needs a terminal; list waiting requests with --list)")
     .option("--list", "List requests waiting for an answer")
+    .option("--json", "With --list (or no id): print the list as one JSON document (schema purix.approve.list)")
     .option("--all", "With --list: include answered and expired requests")
     .option("--show", "Print the request and its complete diff without answering it")
     .option("--register", "One-time: record yourself as an authorized approver for this project (needs a terminal)")
-    .action(async (id: string | undefined, opts: { list?: boolean; all?: boolean; show?: boolean; register?: boolean }) => {
+    .action(async (id: string | undefined, opts: { list?: boolean; all?: boolean; show?: boolean; register?: boolean; json?: boolean }) => {
+      if (opts.json && (opts.register || opts.show || (id && !opts.list))) {
+        const { jsonUsageError } = await import("../json_emit.js");
+        jsonUsageError("--json works with the list only: use `purix approve --json` or `purix approve --list --json [--all]`, without an id, --show or --register.", 2);
+        return;
+      }
       if (opts.register) {
         const { assertAuthorizedToApprove } = await import("@purix/core/security/auth");
-        const res = await runRegister({ interactive: interactive(), print: (l) => console.log(l) }, assertAuthorizedToApprove);
+        const res = await runRegister({ interactive: await interactive(), print: (l) => console.log(l), printErr: (l) => console.error(l) }, assertAuthorizedToApprove);
         process.exitCode = res.code;
         return;
       }
       if (opts.show && id) {
-        const res = await runShow(id, { baseDir: process.cwd(), print: (l) => console.log(l) });
+        const res = await runShow(id, { baseDir: process.cwd(), print: (l) => console.log(l), printErr: (l) => console.error(l) });
         process.exitCode = res.code;
         return;
       }
       if (opts.list || !id) {
-        await runList(process.cwd(), (l) => console.log(l), Boolean(opts.all));
+        await runList(process.cwd(), (l) => console.log(l), Boolean(opts.all), Boolean(opts.json));
         return;
       }
       const res = await runDecision(id, "approved", await deps());

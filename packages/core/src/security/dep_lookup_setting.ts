@@ -25,11 +25,25 @@ export interface LookupSettingFile {
   decidedAt?: string;
 }
 
+/**
+ * S2.4: the ONE line that decides whether the package-EXISTENCE check (is this added package name real) is on for a person who has not answered.
+ * Shipped false because decision D7 of the master plan (on by default, with a question in `purix start`) is not ratified.
+ *
+ * Flip it by changing `false` to `true` on the next line, and nothing else. Then, and only then:
+ *   - a person who has not answered (no stored choice, no PURIX_DEP_LOOKUP) gets the existence check (registry only; advisories stay off
+ *     until they say yes), never in CI, and an explicit stored "off" is never overridden;
+ *   - the question in `purix start` offers "yes" as its Enter default, instead of "no".
+ * The test "is OFF until decision D7 is ratified" fails on purpose when it is flipped; update it in the same change.
+ */
+export const PACKAGE_EXISTENCE_ON_BY_DEFAULT = false;
+
 /** Said to the person when they are asked, and by `purix lookup status`. One text, so the question and the documentation cannot drift apart. */
 export const LOOKUP_DISCLOSURE =
   "Purix can check the packages a change adds. It sends package names (and exact versions, for the vulnerability check) to registry.npmjs.org or pypi.org and to api.osv.dev. " +
   "Your code, file paths and project name are not sent. Those services may log your IP address and the request. " +
-  "It is off until you turn it on, and you can change it any time with `purix lookup on` or `purix lookup off`.";
+  (PACKAGE_EXISTENCE_ON_BY_DEFAULT
+    ? "Until you decide, only the check that added package names exist is on (package names only). You can change it any time with `purix lookup on` or `purix lookup off`."
+    : "It is off until you turn it on, and you can change it any time with `purix lookup on` or `purix lookup off`.");
 
 function filePath(dir: string): string {
   return join(dir, "dep_lookup.json");
@@ -62,6 +76,11 @@ export function mayAskLookup(opts: { isTTY: boolean; stored: boolean; env?: Node
   const env = opts.env ?? envSnapshot();
   const variableSet = (purixEnv("PURIX_DEP_LOOKUP") ?? "").trim() !== "";
   return opts.isTTY && !opts.stored && !truthy(env["CI"]) && !variableSet;
+}
+
+/** True when the default above applies to this person right now: the constant is on, it is not CI, and no answer has been stored. */
+export function existenceOnByDefault(env: NodeJS.ProcessEnv = envSnapshot(), dir: string = userDir(), flag: boolean = PACKAGE_EXISTENCE_ON_BY_DEFAULT): boolean {
+  return flag && !truthy(env["CI"]) && readLookupSetting(dir).state === "unset";
 }
 
 export type LookupSource = "variable" | "setting" | "default";

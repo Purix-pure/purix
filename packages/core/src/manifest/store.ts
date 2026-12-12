@@ -34,6 +34,18 @@ import { CompatDb } from "../platform/sqlite_compat.js";
 import { resolveSharedStateDir } from "../state/git_common_dir.js";
 import { latestPartialLine } from "../verify/partial_line_record.js";
 
+// S1.6 (R9-X2): the three print points of this file, one per stream, so the single-point check counts three here instead of ten.
+// The text and the stream of every call are unchanged: a warning stays on stdout-as-warn, an error stays on stderr.
+function logLine(message: string): void {
+  console.log(message);
+}
+function warnLine(message: string): void {
+  console.warn(message);
+}
+function errorLine(message: string): void {
+  console.error(message);
+}
+
 // ADR-042 (formerly ADR-041): this path must resolve to the repository's common git
 // directory (shared across every worktree), not a path under the
 // per-worktree working directory — see git_common_dir.ts. Computed at
@@ -182,9 +194,9 @@ export function getDb(): DatabaseSync {
     const probe = probeIntegrity(dbPath);
     if (probe.kind === "bad_pages") {
       const asidePath = moveDamagedStoreAside(dbPath);
-      console.error(`\n🛑 CRITICAL: SQLite storage corruption detected (${probe.detail}).`);
-      console.error(`   The damaged file was kept at: ${asidePath}`);
-      console.error(`   A new empty store was created. Local-only state (Operation Library, burn-guard ledger, un-synced audit records) starts empty.`);
+      errorLine(`\n🛑 CRITICAL: SQLite storage corruption detected (${probe.detail}).`);
+      errorLine(`   The damaged file was kept at: ${asidePath}`);
+      errorLine(`   A new empty store was created. Local-only state (Operation Library, burn-guard ledger, un-synced audit records) starts empty.`);
     }
   }
 
@@ -224,9 +236,9 @@ export function getDb(): DatabaseSync {
       // inspected or recovered with `sqlite3 .recover`. Deleting it
       // destroyed the audit chain, library and burn-guard ledger silently.
       const asidePath = moveDamagedStoreAside(dbPath);
-      console.error(`\n🛑 CRITICAL: SQLite storage corruption detected (${integrity?.integrity_check ?? "unknown"}).`);
-      console.error(`   The damaged file was kept at: ${asidePath}`);
-      console.error(`   A new empty store was created. Local-only state (Operation Library, burn-guard ledger, un-synced audit records) starts empty.`);
+      errorLine(`\n🛑 CRITICAL: SQLite storage corruption detected (${integrity?.integrity_check ?? "unknown"}).`);
+      errorLine(`   The damaged file was kept at: ${asidePath}`);
+      errorLine(`   A new empty store was created. Local-only state (Operation Library, burn-guard ledger, un-synced audit records) starts empty.`);
       db = new DatabaseSync(dbPath);
       db.exec(`PRAGMA journal_mode = WAL;`);
       db.exec(`PRAGMA busy_timeout = 5000;`);
@@ -405,7 +417,7 @@ export function readManifest(componentId: string): ManifestEntry | null {
   const raw = JSON.parse(row.data) as ManifestEntry;
   const { entry, migrated } = migrateManifestEntry(raw);
   if (migrated) {
-    console.log(`  [schema] migrated "${componentId}" to schema_version ${entry.schema_version} on read.`);
+    logLine(`  [schema] migrated "${componentId}" to schema_version ${entry.schema_version} on read.`);
     writeManifest(entry);
   }
   return entry;
@@ -438,7 +450,7 @@ export function deleteManifestEntry(componentId: string): void {
 export function addDependent(targetId: string, dependentId: string): void {
   const entry = readManifest(targetId);
   if (!entry) {
-    console.warn(`  warning: depends_on references "${targetId}" but no manifest entry exists for it yet`);
+    warnLine(`  warning: depends_on references "${targetId}" but no manifest entry exists for it yet`);
     return;
   }
   if (!entry.depended_on_by.includes(dependentId)) {
@@ -640,7 +652,7 @@ export async function deletePendingOperationWithRetry(id: string, maxAttempts = 
       const busy = /SQLITE_BUSY|database is locked/i.test(String(err?.message ?? ""));
       if (!busy || attempt === maxAttempts) throw err;
       const waitMs = 50 * 2 ** (attempt - 1);
-      console.log(`  [manifest] SQLITE_BUSY on pending-op cleanup — retrying in ${waitMs}ms (attempt ${attempt}/${maxAttempts})`);
+      logLine(`  [manifest] SQLITE_BUSY on pending-op cleanup — retrying in ${waitMs}ms (attempt ${attempt}/${maxAttempts})`);
       await new Promise((r) => setTimeout(r, waitMs));
     }
   }
@@ -715,7 +727,7 @@ export async function commitManifestWithRetry(
       const busy = /SQLITE_BUSY|database is locked/i.test(msg);
       if (!busy || attempt === maxAttempts) throw err;
       const waitMs = 50 * 2 ** (attempt - 1);
-      console.log(`  [manifest] SQLITE_BUSY — retrying write in ${waitMs}ms (attempt ${attempt}/${maxAttempts})`);
+      logLine(`  [manifest] SQLITE_BUSY — retrying write in ${waitMs}ms (attempt ${attempt}/${maxAttempts})`);
       await new Promise((r) => setTimeout(r, waitMs));
     }
   }

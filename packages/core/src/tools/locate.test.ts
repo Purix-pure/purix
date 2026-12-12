@@ -1,4 +1,5 @@
 // src/tools/locate.test.ts: locateTool, missingToolHint, searchPurpose (ADR-060 consumer API)
+import "../test-support/isolated_home.js"; // S1.7: keep this first; it gives this file an empty home folder when run outside the repo runner
 import { describe, it } from "node:test";
 import { expect } from "expect";
 import { existsSync, mkdirSync, realpathSync, writeFileSync } from "node:fs";

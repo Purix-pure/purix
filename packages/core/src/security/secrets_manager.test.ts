@@ -26,6 +26,17 @@ describe("createSecretsStore", () => {
     expect(store.getSecret("OPENAI_API_KEY")).toBe("sk-test-123");
   });
 
+  test("a record whose auth tag was cut short is refused, not checked more weakly", () => {
+    const store = createSecretsStore(dirA);
+    store.setSecret("OPENAI_API_KEY", "sk-test-123");
+    const file = join(dirA, "secrets.enc.json");
+    const data = JSON.parse(readFileSync(file, "utf-8"));
+    const rec = data.secrets["OPENAI_API_KEY"];
+    rec.auth_tag = Buffer.from(rec.auth_tag, "base64").subarray(0, 8).toString("base64");
+    writeFileSync(file, JSON.stringify(data));
+    expect(() => store.getSecret("OPENAI_API_KEY")).toThrow();
+  });
+
   test("getSecret on an unset name returns null, not throw", () => {
     const store = createSecretsStore(dirA);
     expect(store.getSecret("NEVER_SET")).toBeNull();

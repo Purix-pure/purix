@@ -5,6 +5,9 @@ import { withSqliteRetry, SqliteRetryExhaustedError } from "./sqlite_retry.js";
 import { recordOverrideAudit } from "../security/override_audit.js";
 import { getProjectId } from "../state/project_id.js";
 import { createRequire } from "node:module";
+
+/** The one place this file talks to the person (single-point rule R1). Same stream as before: stdout. */
+const say = (line: string): void => console.log(line);
 const require = createRequire(import.meta.url);
 
 const PRICE_PER_1M_INPUT_USD = 0.10;
@@ -55,7 +58,7 @@ function ensureBudgetTable(): void {
             `INSERT INTO budget_state (repo_id, total_spent_usd, calls, updated_at) VALUES (?, ?, ?, ?)`,
             [repoId, legacy.total_spent_usd, legacy.calls, legacy.updated_at]
           );
-          console.log(`  [budget] Migrated legacy global budget state into repository ID ${repoId}`);
+          say(`  [budget] Migrated legacy global budget state into repository ID ${repoId}`);
         }
       } catch { /* one-time best-effort migration — safe to skip if it fails */ }
     }, "budget_ensure_migrate");
@@ -139,7 +142,7 @@ export function assertBudgetAvailable(estimatedCost = 0.05): number {
       invocationOverrideReason = undefined;
       const state = readBudgetRow();
       recordOverrideAudit("BudgetGate", reason, `Budget exceeded: $${state.total_spent_usd.toFixed(4)} / $${ceiling.toFixed(2)}`);
-      console.log(`  [override] BudgetGate overridden: ${reason.trim()} (covers this one model call only; later calls are checked again)`);
+      say(`  [override] BudgetGate overridden: ${reason.trim()} (covers this one model call only; later calls are checked again)`);
       return 0;
     }
     const state = readBudgetRow();
@@ -222,28 +225,41 @@ export function recordUsage(
   const newTotal = applyCostDelta(actualCost, reservedCost);
 
   const ceiling = getCeiling();
-  console.log(
+  say(
     `  [cost] +$${actualCost.toFixed(5)} — running total $${newTotal.toFixed(4)} / $${ceiling.toFixed(2)} ceiling`
   );
 }
 
 export function recordProviderUsage(
-  usage: { inputTokens: number; outputTokens: number },
+  usage: { inputTokens: number; outputTokens: number; cachedInputTokens?: number },
   provider: string,
   tier: "low" | "high" = "low",
   reservedCost = 0
 ): void {
   ensureBudgetTable();
-  const { priceFor } = require("./providers") as typeof import("./providers.js");
-  const price = priceFor(provider, tier);
-  const actualCost = (usage.inputTokens / 1_000_000) * price.input + (usage.outputTokens / 1_000_000) * price.output;
+  const { costOfUsage } = require("./providers") as typeof import("./providers.js");
+  const { costUsd: actualCost, known } = costOfUsage(provider, tier, usage);
 
   const newTotal = applyCostDelta(actualCost, reservedCost);
 
   const ceiling = getCeiling();
-  console.log(
-    `  [cost:${provider}] +$${actualCost.toFixed(5)} — running total $${newTotal.toFixed(4)} / $${ceiling.toFixed(2)} ceiling`
+  say(
+    `  [cost:${provider}] +$${actualCost.toFixed(5)}${known ? "" : " (estimate)"} — running total $${newTotal.toFixed(4)} / $${ceiling.toFixed(2)} ceiling`
   );
+}
+
+/**
+ * Providers that made recorded model calls in this repository but have no vendor price on file (WP-1.3), so their share of the
+ * spend is an estimate. Read from the call log, which names the provider of every call; empty when nothing was logged.
+ */
+export function getPriceUnknownProviders(): string[] {
+  try {
+    const { priceIsKnown } = require("./providers") as typeof import("./providers.js");
+    const rows = getDb().query(`SELECT DISTINCT provider FROM llm_call_log`).all() as Array<{ provider: string }>;
+    return rows.map((r) => r.provider).filter((id) => !priceIsKnown(id)).sort();
+  } catch {
+    return [];
+  }
 }
 
 export function getBudgetSnapshot(): { totalSpentUsd: number; ceiling: number } | null {
@@ -267,12 +283,16 @@ function ensureSavingsTable(): void {
       created_at TEXT NOT NULL
     )
   `);
+  // WP-1.3: whether the provider's price was a vendor figure (1) or the generic fallback (0). Rows from before this column stay
+  // NULL: their provider was not recorded, so they are not labelled either way.
+  const cols = db.query(`PRAGMA table_info(savings_ledger)`).all() as { name: string }[];
+  if (!cols.some((c) => c.name === "price_known")) db.run(`ALTER TABLE savings_ledger ADD COLUMN price_known INTEGER`);
 }
 
 export function recordSavings(
   call: import("./router.js").RoutingCall,
   decision: import("./router.js").RoutingDecision,
-  usage: { inputTokens: number; outputTokens: number },
+  usage: { inputTokens: number; outputTokens: number; cachedInputTokens?: number },
   provider: string
 ): void {
   const HIGH_ELIGIBLE: import("./router.js").RoutingCall[] = ["intent_refinement", "escalation"];
@@ -281,14 +301,9 @@ export function recordSavings(
   }
 
   ensureSavingsTable();
-  const { priceFor } = require("./providers") as typeof import("./providers.js");
-  const actualPrice = priceFor(provider, "low");
-  const counterfactualPrice = priceFor(provider, "high");
-
-  const actualCost =
-    (usage.inputTokens / 1_000_000) * actualPrice.input + (usage.outputTokens / 1_000_000) * actualPrice.output;
-  const counterfactualCost =
-    (usage.inputTokens / 1_000_000) * counterfactualPrice.input + (usage.outputTokens / 1_000_000) * counterfactualPrice.output;
+  const { costOfUsage } = require("./providers") as typeof import("./providers.js");
+  const { costUsd: actualCost, known } = costOfUsage(provider, "low", usage);
+  const counterfactualCost = costOfUsage(provider, "high", usage).costUsd;
   const delta = counterfactualCost - actualCost;
 
   if (delta <= 0) return;
@@ -296,9 +311,9 @@ export function recordSavings(
   withSqliteRetry(() => {
     const db = getDb();
     db.run(
-      `INSERT INTO savings_ledger (call_type, actual_cost_usd, counterfactual_cost_usd, delta_usd, created_at)
-       VALUES (?, ?, ?, ?, ?)`,
-      [call, actualCost, counterfactualCost, delta, new Date().toISOString()]
+      `INSERT INTO savings_ledger (call_type, actual_cost_usd, counterfactual_cost_usd, delta_usd, created_at, price_known)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [call, actualCost, counterfactualCost, delta, new Date().toISOString(), known ? 1 : 0]
     );
   }, "savings_ledger");
 }
@@ -306,6 +321,8 @@ export function recordSavings(
 export interface SavingsSummary {
   totalSavingsUsd: number;
   callCount: number;
+  /** Rows in the window computed from the generic fallback price (WP-1.3). When above 0 the total is partly an estimate. */
+  estimateCount?: number;
 }
 
 export function getSavingsSummary(windowDays: number): SavingsSummary {
@@ -315,11 +332,11 @@ export function getSavingsSummary(windowDays: number): SavingsSummary {
     const since = new Date(Date.now() - windowDays * 86_400_000).toISOString();
     const row = db
       .query(
-        `SELECT COALESCE(SUM(delta_usd), 0) as total, COUNT(*) as count
+        `SELECT COALESCE(SUM(delta_usd), 0) as total, COUNT(*) as count, COALESCE(SUM(CASE WHEN price_known = 0 THEN 1 ELSE 0 END), 0) as est
          FROM savings_ledger WHERE created_at >= ?`
       )
-      .get(since) as { total: number; count: number } | null;
-    return { totalSavingsUsd: row?.total ?? 0, callCount: row?.count ?? 0 };
+      .get(since) as { total: number; count: number; est: number } | null;
+    return { totalSavingsUsd: row?.total ?? 0, callCount: row?.count ?? 0, estimateCount: row?.est ?? 0 };
   } catch {
     return { totalSavingsUsd: 0, callCount: 0 };
   }

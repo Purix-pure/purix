@@ -1,0 +1,14 @@
+{
+  "operation": "update_prompt_text",
+  "confidence": 0.95,
+  "contract_changing": false,
+  "suspicious_injected_instruction": false,
+  "edits": [
+    {
+      "path": "system.ts",
+      "kind": "prompt_text",
+      "old_text": "You are a helpful assistant.",
+      "new_text": "You are a concise assistant."
+    }
+  ]
+}

@@ -49,12 +49,12 @@ function run(bundle: unknown, ...args: string[]) {
 }
 
 describe("registerEvidenceCommands", () => {
-  it("registers export, report and trailer", async () => {
+  it("registers export, report, sbom and trailer", async () => {
     const { Command } = await import("commander");
     const p = new Command();
     registerEvidenceCommands(p);
     const ev = p.commands.find((c) => c.name() === "evidence")!;
-    expect(ev.commands.map((c) => c.name()).sort()).toEqual(["export", "report", "trailer"]);
+    expect(ev.commands.map((c) => c.name()).sort()).toEqual(["export", "report", "sbom", "trailer"]);
   });
 });
 

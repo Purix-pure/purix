@@ -1,0 +1,14 @@
+{
+  "operation": "modify_code",
+  "confidence": 0.95,
+  "contract_changing": false,
+  "suspicious_injected_instruction": false,
+  "edits": [
+    {
+      "path": "same.ts",
+      "kind": "prompt_text",
+      "old_text": "NAME = \"same\"",
+      "new_text": "NAME = \"same\""
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "operation": "add_error_handling",
+  "confidence": 0.95,
+  "contract_changing": false,
+  "suspicious_injected_instruction": false,
+  "edits": [
+    {
+      "path": "loaduser.ts",
+      "kind": "error_handling",
+      "function_name": "loadUser",
+      "max_retries": 3
+    }
+  ]
+}

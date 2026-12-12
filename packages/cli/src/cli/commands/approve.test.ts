@@ -147,6 +147,28 @@ describe("purix approve --show (AI-09)", () => {
   });
 });
 
+describe("failure messages go to printErr when the caller gives one (WP-3.4)", () => {
+  test("refusal, unknown id and a declined registration use printErr; the request card and success lines stay on print", async () => {
+    const out: string[] = [];
+    const err: string[] = [];
+    const io = { print: (l: string) => out.push(l), printErr: (l: string) => err.push(l) };
+    const refused = await runDecision("apr-x", "approved", { baseDir: base, interactive: false, ask: () => Promise.resolve(true), ...io });
+    expect(refused.outcome).toBe("refused");
+    const unknown = await runDecision("apr-000000000000", "denied", { baseDir: base, interactive: true, ask: () => Promise.resolve(true), ...io });
+    expect(unknown.code).toBe(1);
+    const shown = await runShow("apr-000000000000", { baseDir: base, ...io });
+    expect(shown.code).toBe(1);
+    const reg = await runRegister({ interactive: true, ...io }, async () => { throw new Error("Bootstrap declined"); });
+    expect(reg.code).toBe(1);
+    const reg2 = await runRegister({ interactive: false, ...io }, async () => {});
+    expect(reg2.outcome).toBe("refused");
+    expect(out).toEqual([]);
+    expect(err.join("\n")).toContain("needs a person at a terminal");
+    expect(err.join("\n")).toContain("No request");
+    expect(err.join("\n")).toContain("Bootstrap declined");
+  });
+});
+
 describe("purix approve --register", () => {
   test("refuses without a terminal and never reaches the approver check", async () => {
     const lines: string[] = [];

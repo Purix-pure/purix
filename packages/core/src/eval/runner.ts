@@ -11,6 +11,7 @@
 //
 // What is recorded per call: ids, tokens, cost, latency and the outcome. Never the prompt or the reply text.
 import type { Arm, ArmId } from "./arms.js";
+import { CHARS_PER_TOKEN } from "../llm/context/tokens.js";
 import type { PromptPair } from "../llm/prompts/frames.js";
 import type { EvalCase } from "./mutations.js";
 import { scoreOutcome, type Tier, type TrialRecord } from "./scoring.js";
@@ -58,8 +59,6 @@ export interface RunResult {
   /** Calls that were not made because the budget would have been passed. */
   notRun: number;
 }
-
-const CHARS_PER_TOKEN = 3.5;
 
 export function estimateCostUsd(prompt: PromptPair, price: Price, outputTokens: number): number {
   const inputTokens = (prompt.system.length + prompt.user.length) / CHARS_PER_TOKEN;

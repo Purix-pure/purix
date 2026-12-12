@@ -12,7 +12,7 @@
 //
 // The provider comes from the usual setup (`purix provider set`, or PURIX_LLM_PROVIDER plus the key variable). Each
 // call goes straight to the provider; it does NOT go through callLlm, so a run does not write the project's budget
-// ledger. The AI-05 call log is not in this tree yet; when it lands, switch the real model hookup to record there.
+// ledger. The AI-05 call log is in this tree (`llm/call_log.ts`: estimated and actual input tokens, cached input tokens, latency, cost, status, stop reason, prompt version). This script does not write to it; it records its own results, so the call log is not changed by an eval run.
 import { appendFileSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";

@@ -19,6 +19,11 @@ import { findUnsafePaths } from "../gates/path_guard.js";
 import { PURIX_DIRNAME } from "../platform/layout.js";
 import { isRepoLockHeld } from "./repo_lock.js";
 import { atomicWriteFile } from "../platform/atomic_write.js";
+import { listChangeSetJournals } from "./change_set_journal.js";
+import { recoverChangeSets } from "./change_set_recovery.js";
+
+// One place this file talks to the person (research 05 / single-point rule R1): the lines of the change-set recovery use it too.
+const say = (line: string): void => console.error(line);
 
 async function matchesOnDisk(snapshot: FileSnapshot[], targetDir: string): Promise<boolean> {
   for (const f of snapshot) {
@@ -81,19 +86,28 @@ export async function reconcilePendingOperations(targetDir: string = process.cwd
   // `purix connect` in an empty folder used to leave a store behind.
   if (!storeExists()) return;
   const pending = listPendingOperations();
-  if (pending.length === 0) return;
+  // S5.4: change sets that were being landed when the process died. They are judged as one unit each, never row by row.
+  const setJournals = listChangeSetJournals(targetDir);
+  if (pending.length === 0 && setJournals.length === 0) return;
 
   // Only while holding the repository lock. A pending row belongs to a writer that took the lock before it wrote anything, so
   // with the lock held in this process every row here is one whose writer is gone. Without it, a row may belong to a live
   // operation in another process, and rolling it back or "completing" it corrupts that operation (research 11: 12 of 12
   // forced runs inconsistent). The command that calls this takes the lock first (cli.ts pre-action step).
   const holdsLock = isRepoLockHeld(targetDir);
-  console.error(
+  const unfinished = pending.length + setJournals.length;
+  say(
     holdsLock
-      ? `⚠ Found ${pending.length} unfinished operation(s) from a previous run — reconciling...`
-      : `⚠ Found ${pending.length} unfinished operation(s) but this process does not hold the repository lock, so it will not touch them. Another command may still be running; if none is, run \`purix reconcile\`.`,
+      ? `⚠ Found ${unfinished} unfinished operation(s) from a previous run — reconciling...`
+      : `⚠ Found ${unfinished} unfinished operation(s) but this process does not hold the repository lock, so it will not touch them. Another command may still be running; if none is, run \`purix reconcile\`.`,
   );
   if (!holdsLock) return;
+
+  for (const r of recoverChangeSets(targetDir)) {
+    const mark = r.done === "rolled_forward" ? "✅" : r.done === "left_for_person" ? "⚠" : "↩";
+    say(`   ${mark} ${r.message}${r.done === "left_for_person" ? "" : ` Done: ${r.done.replace("_", " ")}.`}`);
+    for (const p of r.problems) say(`     ${p}`);
+  }
 
   for (const op of pending) {
     const landedAfter = await matchesOnDisk(op.after_snapshot, targetDir);
@@ -169,17 +183,17 @@ export async function reconcilePendingOperations(targetDir: string = process.cwd
           }
           writeManifest(entry);
           deletePendingOperation(op.id);
-          console.error(`   ✅ ${op.component_id}: completed interrupted create commit`);
+          say(`   ✅ ${op.component_id}: completed interrupted create commit`);
         } else {
           rollbackFiles(paths);
           deletePendingOperation(op.id);
-          console.error(`   ↩ ${op.component_id}: interrupted create failed verification — rolled back files`);
+          say(`   ↩ ${op.component_id}: interrupted create failed verification — rolled back files`);
         }
         continue;
       }
 
       if (!entry) {
-        console.error(`   ⚠ ${op.component_id}: files landed but manifest entry is gone — leaving journal row ${op.id} for manual review`);
+        say(`   ⚠ ${op.component_id}: files landed but manifest entry is gone — leaving journal row ${op.id} for manual review`);
         continue;
       }
 
@@ -212,22 +226,22 @@ export async function reconcilePendingOperations(targetDir: string = process.cwd
         const wasCommitted = completeModification(entry, op.id, op.new_version - 1);
 
         if (!wasCommitted) {
-          console.error(
+          say(
             `   ⚠ ${op.component_id}: manifest already moved past v${op.new_version - 1} since this ` +
               `operation was queued — leaving journal row ${op.id} for manual review instead of guessing.`
           );
           continue;
         }
 
-        console.error(`   ✅ ${op.component_id}: completed an interrupted commit (v${op.new_version})`);
+        say(`   ✅ ${op.component_id}: completed an interrupted commit (v${op.new_version})`);
 
         if (op.contract_changed) {
           const dependents = getDependents(entry);
           if (dependents.length > 0) {
-            console.error(`   Re-verifying ${dependents.length} dependent(s) after reconciled contract-changing commit...`);
+            say(`   Re-verifying ${dependents.length} dependent(s) after reconciled contract-changing commit...`);
             const cascade = reVerifyDependents(dependents, targetDir);
             for (const c of cascade) {
-              console.error(
+              say(
                 c.status === "pass"
                   ? `      ✅ ${c.component_id} still verifies`
                   : c.infrastructure
@@ -240,7 +254,7 @@ export async function reconcilePendingOperations(targetDir: string = process.cwd
       } else {
         const unsafe = findUnsafePaths(targetDir, op.before_snapshot.map((f) => f.path));
         if (unsafe.length > 0) {
-          console.error(
+          say(
             `   ⚠ ${op.component_id}: journal row ${op.id} has path(s) outside the target directory ` +
               `(${unsafe.map((u: { path: string }) => `"${u.path}"`).join(", ")}) — refusing to write, leaving journal row for manual review`
           );
@@ -255,7 +269,7 @@ export async function reconcilePendingOperations(targetDir: string = process.cwd
           if (!hadBefore.has(f.path) && !f.deleted) await unlink(join(targetDir, f.path)).catch(() => undefined);
         }
         deletePendingOperation(op.id);
-        console.error(`   ↩ ${op.component_id}: interrupted write failed verification — rolled back to previous content`);
+        say(`   ↩ ${op.component_id}: interrupted write failed verification — rolled back to previous content`);
       }
     } else if (stillBefore || partial) {
       if (partial) {
@@ -267,14 +281,14 @@ export async function reconcilePendingOperations(targetDir: string = process.cwd
         }
       }
       deletePendingOperation(op.id);
-      console.error(
+      say(
         partial
           ? `   ↩ ${op.component_id}: an interrupted write had changed ${onDisk.torn.length} of ${op.after_snapshot.length} file(s) — rolled them back to their previous content`
           : `   • ${op.component_id}: no write had landed — journal entry cleared`,
       );
     } else {
-      console.error(`   ⚠ ${op.component_id}: on-disk state matches neither the before nor after snapshot (journal id: ${op.id}).`);
-      console.error(`     Something else touched these files during the crash window. Refusing to guess — resolve manually.`);
+      say(`   ⚠ ${op.component_id}: on-disk state matches neither the before nor after snapshot (journal id: ${op.id}).`);
+      say(`     Something else touched these files during the crash window. Refusing to guess — resolve manually.`);
     }
   }
 }

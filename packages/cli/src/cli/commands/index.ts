@@ -68,7 +68,7 @@ export function registerIndexCommands(program: Command) {
         // TEST-REPORT F12: a nonexistent path or an unknown language used to
         // "succeed" with "Successfully indexed 0 components".
         if (!existsSync(baseDir) || !statSync(baseDir).isDirectory()) {
-          console.error(`\n🛑 "${baseDir}" is not an existing directory — nothing was indexed.`);
+          console.error(`\n🛑 "${baseDir}" is not an existing directory — nothing was indexed. Pass a folder that exists, or run "purix index" inside the project.`);
           process.exitCode = 1;
           return;
         }

@@ -40,12 +40,16 @@ export interface EscalationResult {
   partialLinePaths?: string[];
   /** A8-1: set only on a failure where a verification could not run (tool missing, labelled timeout, output limit, resource limit). No further model call was made after it. Not a failure of the code. */
   infrastructure?: { kind: InfrastructureKind; actionHint?: string };
+  /** S1.6 (round 4): everything this run said, in order, one entry per line printed (an entry can hold several lines). Always set. */
+  output?: string[];
 }
 
 /** Seams for tests: the model call and the sandbox. Production callers pass nothing and get the real ones. */
 export interface EscalationDeps {
   escalate: typeof escalateJudgeAndRepair;
   verify: typeof verifyInSandbox;
+  /** Where each printed line goes. Absent: the lines are printed, exactly as before (the one place this module prints). */
+  emit: (line: string) => void;
 }
 
 export interface NeighborContext {
@@ -98,7 +102,8 @@ function omissionNotice(omitted: string[]): string {
  * case). Checks the §5.2 library first, at zero LLM cost, before ever
  * calling the high-tier model.
  */
-export async function runEscalation(
+async function runEscalationWith(
+  say: (line: string) => void,
   componentId: string,
   operation: string,
   instruction: string,
@@ -111,7 +116,7 @@ export async function runEscalation(
 ): Promise<EscalationResult> {
   const callEscalation = deps.escalate ?? escalateJudgeAndRepair;
   const verify = deps.verify ?? verifyInSandbox;
-  console.log(`\n⤴ Escalating "${componentId}" (§6.3) — high-tier model, real cost, should stay rare.`);
+  say(`\n⤴ Escalating "${componentId}" (§6.3) — high-tier model, real cost, should stay rare.`);
   recordEvent("escalation_start", { component_id: componentId, operation, detail: { instruction, failure_reason: failureReason } });
 
   const taskSignature = computeTaskSignature(componentId, operation, instruction);
@@ -135,7 +140,7 @@ export async function runEscalation(
 
   const cached = findLibraryMatch(taskSignature, libraryLanguage);
   if (cached) {
-    console.log(`  Match found in the local operation library — reapplying with no LLM call (§5.2).`);
+    say(`  Match found in the local operation library — reapplying with no LLM call (§5.2).`);
     const replay = applyEdits(cached.edits, originalFiles);
     if (replay.ok) {
       const merged = mergeFileChanges(originalFiles, replay.files);
@@ -151,9 +156,9 @@ export async function runEscalation(
         recordEvent("escalation_outcome", { component_id: componentId, operation, detail: { outcome: "infrastructure_stop", attempts: 0, infrastructure: replayStop.kind } });
         return { ok: false, fromLibrary: false, reason: stopMessage(replayStop), infrastructure: infrastructureOf(replayStop) };
       }
-      console.log(`  Cached fix no longer verifies against current file state — falling back to a fresh escalation.`);
+      say(`  Cached fix no longer verifies against current file state — falling back to a fresh escalation.`);
     } else {
-      console.log(`  Cached fix's anchor text no longer matches (${replay.reason}) — falling back to a fresh escalation.`);
+      say(`  Cached fix's anchor text no longer matches (${replay.reason}) — falling back to a fresh escalation.`);
     }
   }
 
@@ -173,7 +178,7 @@ export async function runEscalation(
     gathered.omitted.length > 0 ? omissionNotice(gathered.omitted) : "",
   ].filter(Boolean);
   if (contextNotes.length > 0) {
-    console.log(contextNotes.map((n) => `  ${n}`).join("\n"));
+    say(contextNotes.map((n) => `  ${n}`).join("\n"));
   }
   const neighborContext = neighborContextRaw.map((n, i) => ({ ...n, content: scrubbed[i]!.content }));
   if (gathered.omitted.length > 0) {
@@ -184,8 +189,8 @@ export async function runEscalation(
   for (const n of neighborContext) {
     const hits = scanForInjectionAttempts(n.content);
     if (hits.length > 0) {
-      console.log(`\n⚠ Instruction-like text found in dependency context from "${n.component_id}" (${n.path}):`);
-      for (const h of hits) console.log(`    "${h}"`);
+      say(`\n⚠ Instruction-like text found in dependency context from "${n.component_id}" (${n.path}):`);
+      for (const h of hits) say(`    "${h}"`);
       const proceed = await confirm(
         `This could be an attempt to redirect the model via untrusted repo content (§9.3). Send it to the escalation LLM anyway?`
       );
@@ -223,7 +228,7 @@ export async function runEscalation(
 
   const partialPaths = new Set<string>();
   for (let attempt = 1; attempt <= ESCALATION_MAX_ATTEMPTS; attempt++) {
-    console.log(`\n  Escalation attempt ${attempt}/${ESCALATION_MAX_ATTEMPTS}...`);
+    say(`\n  Escalation attempt ${attempt}/${ESCALATION_MAX_ATTEMPTS}...`);
     const snapshot = [...currentByPath.entries()].map(([path, content]) => ({ path, content }));
 
     const failureShape = shapeFailure(lastReason, { touchedPaths: snapshot.map((f) => f.path), files: snapshot });
@@ -249,7 +254,7 @@ export async function runEscalation(
       });
     } catch (err) {
       lastReason = `escalation call threw: ${err instanceof Error ? err.message : String(err)}`;
-      console.log(`   ❌ ${lastReason}`);
+      say(`   ❌ ${lastReason}`);
       finishRound("no usable reply", [], null);
       continue;
     }
@@ -257,9 +262,9 @@ export async function runEscalation(
     const target = verdict.edits[0]?.path ?? null;
 
     if (verdict.suspicious_injected_instruction) {
-      console.log(`   ⚠ Model self-reported suspicious instruction-like content in the dependency context.`);
+      say(`   ⚠ Model self-reported suspicious instruction-like content in the dependency context.`);
     }
-    console.log(`   Reasoning: ${verdict.reasoning}`);
+    say(`   Reasoning: ${verdict.reasoning}`);
 
     // AI-02: the model says this needs a capability Purix does not have and proposes nothing. A second call would repeat the
     // same answer, so stop here with a message the person can act on.
@@ -277,7 +282,7 @@ export async function runEscalation(
     if (applied.ok) for (const p of applied.partialLinePaths ?? []) partialPaths.add(p);
     if (!applied.ok) {
       lastReason = applied.reason;
-      console.log(`   ❌ edits didn't apply: ${applied.reason}`);
+      say(`   ❌ edits didn't apply: ${applied.reason}`);
       finishRound(verdict.edits.length === 0 ? "no edits proposed" : "edits did not apply", kinds, target);
       continue;
     }
@@ -286,7 +291,7 @@ export async function runEscalation(
     if (oscillation.hit) {
       lastReason = oscillation.reason!;
       finishRound("same state as before", kinds, target);
-      console.log(`   🔁 ${lastReason}`);
+      say(`   🔁 ${lastReason}`);
       recordEvent("escalation_outcome", { component_id: componentId, operation, detail: { outcome: "oscillation_aborted", attempts: attempt } });
       return { ok: false, fromLibrary: false, reason: lastReason };
     }
@@ -300,7 +305,7 @@ export async function runEscalation(
     // can reach a real write.
     const verification = verify(componentId, candidateFiles, targetDir);
     if (verification.status === "pass") {
-      console.log(`   ✅ escalation attempt ${attempt} passes verification.`);
+      say(`   ✅ escalation attempt ${attempt} passes verification.`);
       recordEvent("verification_pass", { component_id: componentId, operation, detail: { stage: "escalation", attempt, isolation: verification.isolation, ...(verification.notTested ? { not_tested: verification.notTested } : {}), ...searchCutDetail(verification), ...securityNotesDetail(verification), ...metricsDetail(verification) } });
 
       const lang = resolveLanguage(componentId, targetDir);
@@ -312,9 +317,9 @@ export async function runEscalation(
         ? testIntegrityChecker.check(testFilesBefore, testFilesAfter)
         : { flagged: true, findings: [{ path: "unknown", reason: `no test integrity checker registered for language ${lang} — failing closed` }] };
       if (testIntegrity.flagged) {
-        console.log(`   🛑 Refusing operation library promotion: test integrity check flagged test assertion weakening or skip additions.`);
+        say(`   🛑 Refusing operation library promotion: test integrity check flagged test assertion weakening or skip additions.`);
         for (const f of testIntegrity.findings) {
-          console.log(`       - ${f.path}: ${f.reason}`);
+          say(`       - ${f.path}: ${f.reason}`);
         }
         recordEvent("escalation_outcome", {
           component_id: componentId,
@@ -329,14 +334,29 @@ export async function runEscalation(
       // here would throw away a fix that already passed verification. It can be done later from a terminal.
       const nobodyToAsk = promptsLocked();
       let promote = false;
-      if (nobodyToAsk) {
+      // With no approver on record this throws. Promotion is optional, so that must not throw away a fix that already passed verification.
+      let notAuthorized: string | undefined;
+      if (!nobodyToAsk) {
+        try {
+          await assertAuthorizedToApprove();
+        } catch (err) {
+          notAuthorized = err instanceof Error ? err.message : String(err);
+        }
+      }
+      if (notAuthorized !== undefined) {
+        say(`  Not promoted: ${notAuthorized}`);
+        recordEvent("confirm_response", {
+          component_id: componentId,
+          operation,
+          detail: { checkpoint_kind: "library_promotion", approved: false, reason: "no_authorized_approver" },
+        });
+      } else if (nobodyToAsk) {
         recordEvent("confirm_response", {
           component_id: componentId,
           operation,
           detail: { checkpoint_kind: "library_promotion", approved: false, reason: "no_prompt_channel" },
         });
       } else {
-        await assertAuthorizedToApprove();
         promote = await confirm(
           `\nFix verified. Promote into the local operation library so this exact task type is handled locally at zero LLM cost next time (§5.2, §7.5 checkpoint)?`
         );
@@ -360,7 +380,7 @@ export async function runEscalation(
           summary: `Promoted a local operation for: "${instruction}"`,
           detail: verdict.reasoning,
         });
-        console.log(`  Promoted, and logged to Repository Memory (§11.1).`);
+        say(`  Promoted, and logged to Repository Memory (§11.1).`);
       } else {
         recordMemory({
           component_id: componentId,
@@ -388,7 +408,7 @@ export async function runEscalation(
     }
 
     lastReason = verification.reason;
-    console.log(`   ❌ still failing: ${verification.reason}`);
+    say(`   ❌ still failing: ${verification.reason}`);
     recordEvent("verification_failure", {
       component_id: componentId,
       operation,
@@ -405,7 +425,33 @@ export async function runEscalation(
     }
   }
 
-  console.log(`\n🛑 Escalation capped at ${ESCALATION_MAX_ATTEMPTS} attempts — handing back to you. No real files were touched.`);
+  say(`\n🛑 Escalation capped at ${ESCALATION_MAX_ATTEMPTS} attempts — handing back to you. No real files were touched.`);
   recordEvent("escalation_outcome", { component_id: componentId, operation, detail: { outcome: "exhausted", attempts: ESCALATION_MAX_ATTEMPTS } });
   return { ok: false, fromLibrary: false, reason: lastReason };
+}
+/**
+ * The escalation, as before. S1.6 (round 4): every line it says goes through one function that keeps it and hands it to `deps.emit`, and the
+ * result carries the same lines in `output`. With no `emit` the lines are printed as they always were, so nothing a person sees changes;
+ * a caller that wants to show them itself passes `emit` (or reads `output` afterwards) and this module prints nothing else.
+ */
+export async function runEscalation(
+  componentId: string,
+  operation: string,
+  instruction: string,
+  originalFiles: { path: string; content: string }[],
+  failureReason: string,
+  targetDir: string = process.cwd(),
+  deps: Partial<EscalationDeps> = {},
+  options: { alreadyTried?: { path: string; content: string }[][] } = {}
+): Promise<EscalationResult> {
+  const output: string[] = [];
+  const emit = deps.emit ?? printLine;
+  const say = (line: string): void => { output.push(line); emit(line); };
+  const result = await runEscalationWith(say, componentId, operation, instruction, originalFiles, failureReason, targetDir, deps, options);
+  return { ...result, output };
+}
+
+/** The only place this module prints. */
+function printLine(line: string): void {
+  console.log(line);
 }

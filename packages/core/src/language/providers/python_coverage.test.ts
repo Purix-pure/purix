@@ -2,6 +2,7 @@
 // added, that nothing is added when pytest-cov is missing (the run would fail on an unknown option), that coverage can never change
 // whether a run passes, and that a missing report reads "not measured", never "covered". The real tools are covered by
 // python_coverage.real.test.ts, which skips itself when pytest and pytest-cov are not installed.
+import "../../test-support/isolated_home.js"; // S1.7: keep this first; it gives this file an empty home folder when run outside the repo runner
 import { describe, it, beforeEach, afterEach } from "node:test";
 import { expect } from "expect";
 import { existsSync, mkdtempSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";

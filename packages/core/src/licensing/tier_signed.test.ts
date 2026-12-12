@@ -3,6 +3,7 @@
 // End-to-end through refreshEntitlements/getEntitlements with a trusted key
 // injected: verified documents set the tier, rollbacks and bad documents fall
 // back to Free and clear the cache, and an edited cache file is not trusted.
+import "../test-support/isolated_home.js"; // S1.7: keep this first; it gives this file an empty home folder when run outside the repo runner
 import { describe, it, beforeEach, afterEach } from "node:test";
 import { expect } from "expect";
 import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";

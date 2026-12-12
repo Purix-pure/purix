@@ -1,0 +1,14 @@
+{
+  "operation": "modify_code",
+  "confidence": 0.95,
+  "contract_changing": false,
+  "suspicious_injected_instruction": false,
+  "edits": [
+    {
+      "path": "limits.ts",
+      "kind": "prompt_text",
+      "old_text": "export const MAX_ITEMS = 10;",
+      "new_text": "export const MAX_ITEMS = 10;\nexport const MAX_NAME_LENGTH = 80;"
+    }
+  ]
+}

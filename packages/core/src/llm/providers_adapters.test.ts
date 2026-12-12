@@ -1,5 +1,6 @@
 // Coverage for the provider adapters, registry selection and persisted config. Every network call goes
 // through a mocked global fetch — nothing here touches the network.
+import "../test-support/isolated_home.js"; // S1.7: keep this first; it gives this file an empty home folder when run outside the repo runner
 import { describe, it, beforeEach, afterEach } from "node:test";
 import { expect } from "expect";
 import { mkdtempSync, rmSync, writeFileSync, mkdirSync, utimesSync, readFileSync } from "node:fs";
@@ -14,7 +15,7 @@ import {
   priceFor,
 } from "./providers";
 
-const ENV_KEYS = ["OPENAI_API_KEY", "ANTHROPIC_API_KEY", "MY_KEY", "PURIX_LLM_PROVIDER", "PURIX_OPENAI_MODEL_HIGH"];
+const ENV_KEYS = ["OPENAI_API_KEY", "ANTHROPIC_API_KEY", "GROQ_API_KEY", "MY_KEY", "PURIX_LLM_PROVIDER", "PURIX_OPENAI_MODEL_HIGH"];
 type Call = { url: string; init: any };
 
 let tmp: string;
@@ -61,7 +62,7 @@ describe("LLM provider adapters and selection", () => {
       expect(await provider.generate("hello", "low")).toEqual({ text: "hi", usage: { inputTokens: 3, outputTokens: 5 } });
       expect(calls[0]!.url).toBe("https://api.openai.com/v1/chat/completions");
       expect(calls[0]!.init.headers.Authorization).toBe("Bearer sk-test");
-      expect(JSON.parse(calls[0]!.init.body)).toEqual({ model: "gpt-4.1-mini", messages: [{ role: "user", content: "hello" }] });
+      expect(JSON.parse(calls[0]!.init.body)).toEqual({ model: "gpt-6-luna", messages: [{ role: "user", content: "hello" }] });
     });
     it("tolerates a bare response (no choices, no usage)", async () => {
       process.env.OPENAI_API_KEY = "sk-test";
@@ -81,7 +82,7 @@ describe("LLM provider adapters and selection", () => {
     it("honours a PURIX_<ID>_MODEL_<TIER> override", () => {
       process.env.PURIX_OPENAI_MODEL_HIGH = "gpt-custom";
       expect(getProvider("openai").modelFor("high")).toBe("gpt-custom");
-      expect(getProvider("openai").modelFor("low")).toBe("gpt-4.1-mini");
+      expect(getProvider("openai").modelFor("low")).toBe("gpt-6-luna");
     });
     it("classifies transient errors (429, 5xx, quota, network) but not client errors", () => {
       const provider = getProvider("openai");
@@ -115,6 +116,67 @@ describe("LLM provider adapters and selection", () => {
     });
     it("fails clearly without a key", async () => {
       await expect(getProvider("anthropic").generate("p", "low")).rejects.toThrow(/ANTHROPIC_API_KEY isn't available/);
+    });
+  });
+
+  describe("stop reason and output limit (WP-0.2)", () => {
+    const chat = (finish?: string) => json({ choices: [{ message: { content: "x" }, ...(finish ? { finish_reason: finish } : {}) }], usage: { prompt_tokens: 1, completion_tokens: 1 } });
+    const msg = (stop?: string) => json({ content: [{ type: "text", text: "x" }], ...(stop ? { stop_reason: stop } : {}), usage: { input_tokens: 1, output_tokens: 1 } });
+
+    it("OpenAI-compatible: stop is complete, length is truncated, content_filter is refused, the rest other", async () => {
+      process.env.OPENAI_API_KEY = "sk-test";
+      const p = getProvider("openai");
+      for (const [code, reason] of [["stop", "complete"], ["length", "truncated"], ["content_filter", "refused"], ["tool_calls", "other"]] as const) {
+        mockFetch(() => chat(code));
+        expect(await p.generate("x", "low")).toMatchObject({ stopReason: reason, stopCode: code });
+      }
+      mockFetch(() => chat());
+      expect((await p.generate("x", "low")).stopReason).toBeUndefined();
+    });
+    it("Anthropic: end_turn and stop_sequence are complete, max_tokens is truncated, refusal is refused, the rest other", async () => {
+      process.env.ANTHROPIC_API_KEY = "ak-test";
+      const p = getProvider("anthropic");
+      for (const [code, reason] of [["end_turn", "complete"], ["stop_sequence", "complete"], ["max_tokens", "truncated"], ["refusal", "refused"], ["pause_turn", "other"], ["model_context_window_exceeded", "other"]] as const) {
+        mockFetch(() => msg(code));
+        expect(await p.generate("x", "low")).toMatchObject({ stopReason: reason, stopCode: code });
+      }
+    });
+    it("a stop code that is not an enum word is never stored as text", async () => {
+      process.env.OPENAI_API_KEY = "sk-test";
+      mockFetch(() => chat("a long sentence that is clearly not an enum word, with spaces"));
+      const out = await getProvider("openai").generate("x", "low");
+      expect(out.stopReason).toBe("other");
+      expect(out.stopCode).toBeUndefined();
+    });
+    it("a plain call's request body has no limit field, except Anthropic's long-standing 4096", async () => {
+      process.env.OPENAI_API_KEY = "sk-test";
+      process.env.ANTHROPIC_API_KEY = "ak-test";
+      mockFetch(() => chat("stop"));
+      await getProvider("openai").generate("x", "low");
+      expect(JSON.parse(calls[0]!.init.body)).toEqual({ model: "gpt-6-luna", messages: [{ role: "user", content: "x" }] });
+      mockFetch(() => msg("end_turn"));
+      await getProvider("anthropic").generate("x", "low");
+      expect(JSON.parse(calls[1]!.init.body).max_tokens).toBe(4096);
+      expect(getProvider("anthropic").defaultMaxOutputTokens).toBe(4096);
+      expect(getProvider("openai").defaultMaxOutputTokens).toBeUndefined();
+    });
+    it("a requested limit goes in each provider's own field: max_completion_tokens for openai, xai, groq, moonshot and openrouter, max_tokens elsewhere", async () => {
+      process.env.OPENAI_API_KEY = "sk-test";
+      process.env.ANTHROPIC_API_KEY = "ak-test";
+      process.env.GROQ_API_KEY = "gq-test";
+      process.env.DEEPSEEK_API_KEY = "ds-test";
+      mockFetch(() => chat("stop"));
+      await getProvider("openai").generate("x", "low", undefined, { maxOutputTokens: 8192 });
+      expect(JSON.parse(calls[0]!.init.body)).toMatchObject({ max_completion_tokens: 8192 });
+      expect(JSON.parse(calls[0]!.init.body).max_tokens).toBeUndefined();
+      await getProvider("deepseek").generate("x", "low", undefined, { maxOutputTokens: 8192 });
+      expect(JSON.parse(calls[1]!.init.body)).toMatchObject({ max_tokens: 8192 });
+      await getProvider("groq").generate("x", "low", undefined, { maxOutputTokens: 8192 });
+      expect(JSON.parse(calls[2]!.init.body)).toMatchObject({ max_completion_tokens: 8192 });
+      expect(JSON.parse(calls[2]!.init.body).max_tokens).toBeUndefined();
+      mockFetch(() => msg("end_turn"));
+      await getProvider("anthropic").generate("x", "low", undefined, { maxOutputTokens: 8192 });
+      expect(JSON.parse(calls[3]!.init.body).max_tokens).toBe(8192);
     });
   });
 
@@ -189,7 +251,8 @@ describe("LLM provider adapters and selection", () => {
       expect(all[all.length - 1]!.id).toBe("custom");
     });
     it("priceFor uses the registry price, else the default", () => {
-      expect(priceFor("anthropic", "low")).toEqual({ input: 0.8, output: 4 });
+      // WP-1.3: Anthropic's pricing page (read 2026-12-05) lists Haiku 4.5 at $1 / $5 with a $0.10 cache hit, not $0.80 / $4.
+      expect(priceFor("anthropic", "low")).toEqual({ input: 1, output: 5, cachedInput: 0.1 });
       expect(priceFor("no-such-provider", "high")).toEqual(priceFor("qwen", "high"));
     });
   });

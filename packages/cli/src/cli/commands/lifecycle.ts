@@ -1,14 +1,14 @@
 // src/cli/commands/lifecycle.ts
-import { recordAnchorOutcome } from "@purix/core/verify/anchor_events";
-import { partialLinePathsFor } from "@purix/core/verify/partial_line_record";
+import { addJsonResult } from "../json_result.js";
 import { partialLineMessage } from "@purix/core/verify/surface_text";
 import { uncoveredLinesNote } from "@purix/core/verify/changed_line_coverage";
 import { noteLanded, warnRecordProblems } from "./landed.js";
 import type { Command } from "commander";
 import { snapshotSavings, printRunSummary, type RunVerification } from "../savings_output.js";
-import { addOverrideOptions, resolveGateOverrides, type GateOverrides, type OverrideFlagOptions } from "../override_flags.js";
+import { addCoverageOverrideOption, addOverrideOptions, resolveGateOverrides, type GateOverrides, type OverrideFlagOptions } from "../override_flags.js";
 import { formatChangeLines, formatCoverageLine, formatStopLines, runVerificationOf } from "../change_summary.js";
 import { type SecurityNotes, warnIfUnisolated, printRunPartialLine, printNotTested, printNotChecked, printExcludedForSafety, printSecurityNotes, loadLifecycleRuntime, loadCreateRuntime } from "./lifecycle_runtime.js";
+import { LEGACY_COMMANDS_HIDDEN, legacyNotice } from "../legacy_commands.js";
 import { runIngest } from "./lifecycle_ingest.js";
 import { runDelete } from "./lifecycle_delete.js";
 export { printRunPartialLine } from "./lifecycle_runtime.js";
@@ -25,12 +25,20 @@ export interface CreateOptions {
  * then discovered the compiler was missing and rolled everything back.
  */
 async function runCreatePreflight(): Promise<import("../greenfield_preflight.js").PreflightResult> {
-  const [{ runGreenfieldPreflight, defaultPreflightDeps }, { promptLine }] = await Promise.all([
+  const [{ runGreenfieldPreflight, defaultPreflightDeps }, { promptLine, terminalAvailable }] = await Promise.all([
     import("../greenfield_preflight.js"),
     import("@purix/core/cli-io/confirm"),
   ]);
-  const interactive = Boolean(process.stdin.isTTY && process.stdout.isTTY);
+  // terminalAvailable() is false under --no-input / PURIX_NO_INPUT=1 even at a terminal (WP-3.3).
+  const interactive = terminalAvailable();
   return runGreenfieldPreflight(process.cwd(), { interactive, ask: promptLine, log: (line) => console.log(line) }, await defaultPreflightDeps());
+}
+
+// Loaded only when a run prints its summary: the module pulls in the TypeScript compiler, which made
+// `--help` of change, create, modify, delete and ingest several times slower than other commands.
+async function printProtectionSummary(summary: Parameters<typeof import("@purix/core/entrypoints/protection_summary").formatProtectionSummary>[0]): Promise<void> {
+  const { formatProtectionSummary } = await import("@purix/core/entrypoints/protection_summary");
+  for (const l of formatProtectionSummary(summary)) console.log(l);
 }
 
 /** Shared by `create` and `change`'s no-match branch. */
@@ -49,6 +57,10 @@ export async function runCreate(name: string, opts: CreateOptions = {}): Promise
     formatChangeSetDiff,
     assertAuthorizedToApprove,
     computeSyncHash,
+    verifyNewComponent,
+    prefetchLookupForPlan,
+    creationStatus,
+    recordCreateVerification,
   } = await loadCreateRuntime();
   // Before anything that opens the project's store (snapshotSavings reads it): a preflight failure should leave a
   // folder with no project in it exactly as it was.
@@ -98,6 +110,53 @@ export async function runCreate(name: string, opts: CreateOptions = {}): Promise
     return;
   }
 
+  // S1.3 (master plan, P1): check the plan the way an edit is checked, in a copy of the project, BEFORE the diff and the approval
+  // prompt, and before anything is written. A plan the security gate blocks, that does not compile or whose tests fail stops here
+  // with the real reason. (Before this, create wrote the files first and compiled them after, with no gate and no tests.)
+  console.log(`\nChecking the plan in a copy of the project...`);
+  await prefetchLookupForPlan(plan, process.cwd());
+  const checked = verifyNewComponent(plan, process.cwd(), preflight.language);
+  // A dry run only previews: if the check could not RUN (a tool is missing, no sandbox), show the plan and say it was not checked.
+  // A real create never writes code that was not checked, so it stops. A real failure (security gate, compile, tests) stops either way.
+  const dryUnchecked = !checked.ok && opts.dryRun === true && checked.infrastructure !== undefined;
+  if (!checked.ok && !dryUnchecked) {
+    console.error(formatStopLines({ reason: checked.reason, infrastructure: checked.infrastructure }).join("\n").replace("Change not applied.", "Nothing was written.").replace("The change was not applied.", "Nothing was written."));
+    process.exitCode = 1;
+    return;
+  }
+  const verification = checked.ok ? checked.verification : undefined;
+  if (verification) {
+    warnIfUnisolated(verification.isolation);
+    await printNotChecked(verification.notChecked);
+    await printNotTested(verification.notTested, verification.testSearchCut, verification.testSearchCutFiles);
+    printExcludedForSafety(verification.excludedForSafety);
+    printSecurityNotes({ advisories: verification.securityAdvisories, notRead: verification.securityNotRead });
+  } else if (!checked.ok) {
+    console.log(`\n  ⚠ Not checked: ${checked.reason}`);
+  }
+  const storedStatus = verification ? creationStatus(verification) : "pending";
+
+  // S1.1 remainder (round 3): the same report-only review notes and protection summary modify shows, from the shared stage.
+  let createBrief: string[] = [];
+  {
+    const { reviewCreatedComponent, protectionForCreate, round3Facts, briefForCreate } = await import("@purix/core/entrypoints/review_stage");
+    const stage = reviewCreatedComponent({ componentId: plan.component_id, files: plan.files.map((f) => ({ path: f.path, content: f.starter_content })), baseDir: process.cwd(), source: "cli" });
+    if (stage.lines.length > 0) console.log(`\n  Review notes (report-only, they do not block):\n${stage.lines.join("\n")}`);
+    createBrief = briefForCreate({ files: plan.files.map((f) => ({ path: f.path, content: f.starter_content })), verification, review: stage.result });
+    const summary = protectionForCreate({
+      verificationPassed: verification !== undefined,
+      isolation: verification?.isolation,
+      paths: plan.files.map((f) => f.path),
+      notTested: verification?.notTested,
+      notChecked: verification?.notChecked,
+      excludedForSafety: verification?.excludedForSafety,
+      securityNotRead: verification?.securityNotRead,
+      coverage: verification?.changedCoverage?.ratio,
+      round3: round3Facts({ baseDir: process.cwd(), componentId: plan.component_id, verification, review: stage.result, files: plan.files.map((f) => ({ path: f.path, existed: false, before: null, after: f.starter_content })) }),
+    });
+    await printProtectionSummary(summary);
+  }
+
   // §11.1: Repository Memory. A brand new
   // component has no history of its own yet, so this checks the
   // repo-wide conventions log instead ("we decided against X" notes).
@@ -110,6 +169,8 @@ export async function runCreate(name: string, opts: CreateOptions = {}): Promise
   // Diff-before-approval for create (handoff #5, "not done" item): the
   // confirm below writes real files, so show exactly what will be
   // written. There is no "before" state, so every file renders as new.
+  // S4.9 (round 4, session K): the review brief goes above the diff, the way modify shows it.
+  if (createBrief.length > 0) console.log(`\n${createBrief.map((l) => `  ${l}`).join("\n")}`);
   console.log(`\n  Files to be written:`);
   console.log(
     formatChangeSetDiff(plan.files.map((f) => ({ path: f.path, before: null, after: f.starter_content })))
@@ -139,12 +200,17 @@ export async function runCreate(name: string, opts: CreateOptions = {}): Promise
     return;
   }
 
-  await writeScaffold(plan, process.cwd());
+  // Only a dry run can reach this point unchecked, and a dry run returned above.
+  if (!verification) throw new Error("internal: a plan reached the write step without a verification result");
+  // The plan was verified above, in a copy; the after-write compile would repeat it (see WriteScaffoldOptions).
+  await writeScaffold(plan, process.cwd(), { alreadyVerified: true });
   const entry = buildManifestEntry(plan);
+  entry.verification_status = storedStatus;
   entry.last_synced_hash = computeSyncHash(
     plan.files.map((f) => ({ path: f.path, content: f.starter_content }))
   );
   writeManifestWithLimitCheck(entry);
+  recordCreateVerification(entry.component_id, verification);
   await noteLanded({ kind: "create", component_id: entry.component_id, version: entry.current_version, sync_hash: entry.last_synced_hash, operation: "create", source: null });
 
   if (plan.depends_on.length > 0) {
@@ -159,11 +225,15 @@ export async function runCreate(name: string, opts: CreateOptions = {}): Promise
   recordCreateMemory(readManifest(entry.component_id) ?? entry, opts.intent);
 
   console.log(`\n✅ "${entry.component_id}" created (v${entry.current_version}).`);
-  // create compiles the starter files (and rolls back if that fails) but runs no tests; stored status is "pending".
-  const { pendingNotTestedMessage } = await import("@purix/core/verify/outcome");
-  console.log(`  ⚠ ${pendingNotTestedMessage()}`);
-  // create compiles the starter files but runs no tests, so the heading must not claim a pass.
-  printRunSummary(savingsBefore, "partial");
+  if (storedStatus === "pass") {
+    printRunSummary(savingsBefore, runVerificationOf({ notTested: verification.notTested, notChecked: verification.notChecked }));
+  } else {
+    // Some file was never exercised by a test (or is in a language Purix cannot check): the stored status stays "pending", and
+    // the heading must not claim a pass. The lines above name which files.
+    const { pendingNotTestedMessage } = await import("@purix/core/verify/outcome");
+    console.log(`  ⚠ ${pendingNotTestedMessage()}`);
+    printRunSummary(savingsBefore, "partial");
+  }
 }
 
 export interface ModifyOptions extends OverrideFlagOptions {
@@ -185,6 +255,7 @@ export async function runModify(componentId: string, instruction: string, option
     confirmGated,
     readManifest,
     prepareModifyIntent,
+    runModifyPipeline,
     classifyAndCompile,
     scanFilesForInjectionAttempts,
     scanForInjectionAttempts,
@@ -219,10 +290,12 @@ export async function runModify(componentId: string, instruction: string, option
   } = await loadLifecycleRuntime();
   // A dry run writes nothing and records no override (see the --dry-run note below), so it arms none: it shows the block a real run
   // would meet. Armed only for a real run, and only for the gate that was named.
+  const { setCoverageOverride } = await import("@purix/core/verify/coverage_policy");
   if (!options.dryRun) {
     if (overrides.budget !== undefined) setBudgetOverride(overrides.budget);
     if (overrides.security !== undefined) setSecurityOverride(overrides.security);
-  } else if (overrides.budget !== undefined || overrides.security !== undefined || overrides.trust !== undefined) {
+    if (overrides.coverage !== undefined) setCoverageOverride(overrides.coverage);
+  } else if (overrides.budget !== undefined || overrides.security !== undefined || overrides.trust !== undefined || overrides.coverage !== undefined) {
     console.log(`  --dry-run does not apply overrides: the run below shows what a real run would meet.`);
   }
   try {
@@ -263,7 +336,7 @@ export async function runModify(componentId: string, instruction: string, option
   }
   const originalFiles = drift.liveFiles;
   if (originalFiles.length === 0) {
-    console.error(`"${componentId}" has no readable files on disk — nothing to modify.`);
+    console.error(`"${componentId}" has no readable files on disk — nothing to modify. Restore the files, then run "purix check".`);
     process.exitCode = 1;
     return;
   }
@@ -317,6 +390,17 @@ export async function runModify(componentId: string, instruction: string, option
   // (refineIntent) or Node 3b (classifyModification), neither of
   // which previously had any local scan on this string at all.
   const instructionInjectionHits = scanForInjectionAttempts(instruction);
+  // Parity gaps 5 and 6 (round 3): what the scans saw is kept, recorded as an injection_flag event (as MCP does) and handed to the
+  // pipeline so the TrustGate decision is raised to "a person must approve" and names it (as MCP does).
+  const injectionSightings: { where: string; hits: string[] }[] = [];
+  if (instructionInjectionHits.length > 0) injectionSightings.push({ where: "the instruction", hits: instructionInjectionHits });
+  // Round 4, session K: one injection_flag event per run holding every sighting, the shape MCP records, with the door in `source`. Both scans
+  // run before the first question so a person who stops at it still leaves the event.
+  const fileInjectionFindings = scanFilesForInjectionAttempts(originalFiles);
+  for (const f of fileInjectionFindings) injectionSightings.push({ where: f.path, hits: f.hits });
+  if (injectionSightings.length > 0) {
+    recordEvent("injection_flag", { component_id: componentId, operation: "instruction", detail: { stage: "direct_patch", action: "person_asked", sightings: injectionSightings, source: "cli" } });
+  }
   if (instructionInjectionHits.length > 0) {
     console.log(`\n⚠ Instruction-like text found inside the developer instruction itself (§9.3):`);
     for (const h of instructionInjectionHits) console.log(`    "${h}"`);
@@ -326,7 +410,7 @@ export async function runModify(componentId: string, instruction: string, option
       componentId
     );
     if (!proceedWithInstruction) {
-      console.error(`\n🛑 Aborted after suspicious content was flagged in the instruction.`);
+      console.error(`\n🛑 Aborted after suspicious content was flagged in the instruction. Nothing was changed. Reword the instruction and run again.`);
       process.exitCode = 1;
       return;
     }
@@ -337,7 +421,6 @@ export async function runModify(componentId: string, instruction: string, option
   // originalFiles gets pasted into the refineIntent and
   // classifyModification prompts too (filesBlock), and until now
   // nothing scanned that content before it reached the model.
-  const fileInjectionFindings = scanFilesForInjectionAttempts(originalFiles);
   if (fileInjectionFindings.length > 0) {
     console.log(`\n⚠ Instruction-like text found inside "${componentId}"'s existing file content (§9.3):`);
     for (const f of fileInjectionFindings) {
@@ -349,7 +432,7 @@ export async function runModify(componentId: string, instruction: string, option
       componentId
     );
     if (!proceedWithFiles) {
-      console.error(`\n🛑 Aborted after suspicious content was flagged in existing file content.`);
+      console.error(`\n🛑 Aborted after suspicious content was flagged in existing file content. Nothing was changed. Review the lines listed above, then run again.`);
       process.exitCode = 1;
       return;
     }
@@ -375,200 +458,103 @@ export async function runModify(componentId: string, instruction: string, option
     return;
   }
 
-  // Node 3b: Change Classifier (intent-classify mode)
+  // Node 3b to the TrustGate decision: one shared function in core (entrypoints/modify_pipeline.ts) that MCP runs too.
+  // The hooks print each stage as it finishes, so the lines arrive in the same order and wording as before.
   console.log(`\nClassifying...`);
-  // AI-11: classify and compile together, so a first edit that does not apply gets one cheap re-ask before escalation.
-  const { verdict, compiled, retried, recoveredByRetry, firstReason } = await classifyAndCompile(componentId, refined.explicit_instruction, originalFiles);
-  if (retried) {
-    console.log(recoveredByRetry
-      ? `  The first edit did not match the file (${(firstReason ?? "").split("\n")[0]}); a second attempt did.`
-      : `  The first edit did not match the file; a second attempt did not either.`);
-  }
-  console.log(`  operation: ${verdict.operation}`);
-  console.log(`  contract_changing: ${verdict.contract_changing}`);
-  console.log(`  confidence: ${verdict.confidence.toFixed(2)}`);
-  console.log(`  reasoning: ${verdict.reasoning}`);
-  if (verdict.suspicious_injected_instruction) {
-    console.log(`  ⚠ Classifier self-reported suspicious instruction-like content.`);
-  }
-  recordEvent("classification", {
-    component_id: componentId,
-    operation: verdict.operation,
-    detail: {
-      confidence: verdict.confidence,
-      contract_changing: verdict.contract_changing,
-      suspicious_injected_instruction: verdict.suspicious_injected_instruction,
+  const { holdForInjection } = await import("@purix/core/llm/injection_policy");
+  let compileOkSeen = false;
+  let compilePartial: string[] | undefined;
+  const piped = await runModifyPipeline(
+    {
+      componentId,
+      entry,
+      baseDir: process.cwd(),
+      originalFiles,
+      refined,
+      rawInstruction: instruction,
+      source: "cli",
+      verify: { stageLabel: "direct_patch", escalationInstruction: refined.explicit_instruction },
+      injectionSeen: injectionSightings.length > 0,
+      holdDecision: (d) => holdForInjection(d, injectionSightings),
+      decisionSource: "instruction",
     },
-  });
-
-  // Node 3a: Impact Analysis / Advisory Audit (never blocks)
-  const secFindings = auditSecurityPatterns(originalFiles);
-  if (secFindings.length > 0) {
-    console.log(`\n  Advisory, not applied — ${secFindings.length} pattern finding(s):`);
-    for (const f of secFindings) console.log(`    ${f.path}:${f.line} [${f.category}] ${f.message}`);
+    {
+      onClassified: ({ verdict, retried, recoveredByRetry, firstReason }) => {
+        if (retried) {
+          console.log(recoveredByRetry
+            ? `  The first edit did not match the file (${(firstReason ?? "").split("\n")[0]}); a second attempt did.`
+            : `  The first edit did not match the file; a second attempt did not either.`);
+        }
+        console.log(`  operation: ${verdict.operation}`);
+        console.log(`  contract_changing: ${verdict.contract_changing}`);
+        console.log(`  confidence: ${verdict.confidence.toFixed(2)}`);
+        console.log(`  reasoning: ${verdict.reasoning}`);
+        if (verdict.suspicious_injected_instruction) {
+          console.log(`  ⚠ Classifier self-reported suspicious instruction-like content.`);
+        }
+        // Node 3a: Impact Analysis / Advisory Audit (never blocks)
+        const secFindings = auditSecurityPatterns(originalFiles);
+        if (secFindings.length > 0) {
+          console.log(`\n  Advisory, not applied — ${secFindings.length} pattern finding(s):`);
+          for (const f of secFindings) console.log(`    ${f.path}:${f.line} [${f.category}] ${f.message}`);
+        }
+        const dependents = getDependents(entry);
+        if (verdict.contract_changing && dependents.length > 0) {
+          console.log(`\n  This is contract-changing — ${dependents.length} dependent(s) will be re-verified after commit.`);
+        }
+      },
+      onCompiled: ({ compiled, partialLinePaths }) => {
+        compileOkSeen = compiled.ok;
+        compilePartial = partialLinePaths;
+        // F04-04: an anchor that started or ended inside a line kept the rest of that line. Said here, before the diff is shown, so it is not missed.
+        const partialLineNote = partialLineMessage(partialLinePaths);
+        if (partialLineNote) console.log(`\n  ${partialLineNote}`);
+      },
+      onNoTransform: (reason) => {
+        // No deterministic transform for this operation at all: a genuine capability gap, straight to §6.3.
+        console.log(`\n  No deterministic transform available: ${reason}`);
+      },
+      onVerified: ({ verification, runPartialLinePaths }) => {
+        printRunPartialLine(runPartialLinePaths, compilePartial);
+        if (verification) {
+          warnIfUnisolated(verification.isolation);
+          { const note = uncoveredLinesNote(verification.changedCoverage); if (note) console.log(`  ⚠ ${note}`); }
+          if (compileOkSeen && verification.idiomFindings.length > 0) {
+            console.log(`\n  Idiom findings (soft, non-blocking):`);
+            for (const f of verification.idiomFindings) console.log(`    ${f.path}:${f.line} [${f.rule}] ${f.message}`);
+          }
+        }
+      },
+      onTestIntegrityFlag: (ti) => {
+        console.log(`\n  ⚠ Test-integrity check (§6.4): ${ti.findings.map((f) => `${f.path}: ${f.reason}`).join("; ")}`);
+      },
+      onReview: (lines) => {
+        console.log(`\n  Review notes (report-only, they do not block):\n${lines.join("\n")}`);
+      },
+    },
+  );
+  if (!piped.ok) {
+    if (piped.stage === "escalation") {
+      console.error(formatStopLines({ reason: `Escalation failed: ${piped.failure.reason}`, infrastructure: piped.failure.infrastructure }).join("\n"));
+    } else {
+      console.error(formatStopLines(piped.failure).join("\n"));
+    }
+    process.exitCode = 1;
+    return;
   }
-
-  const dependents = getDependents(entry);
-  if (verdict.contract_changing && dependents.length > 0) {
-    console.log(`\n  This is contract-changing — ${dependents.length} dependent(s) will be re-verified after commit.`);
-  }
-
-  // Node 4: Patch Compiler
-  recordAnchorOutcome(entry.component_id, compiled);
-  // F04-04: an anchor that started or ended inside a line kept the rest of that line. Said here, before the diff is shown, so it is not missed.
-  const partialLineNote = partialLineMessage(partialLinePathsFor(compiled, false));
-  if (partialLineNote) console.log(`\n  ${partialLineNote}`);
-
-  let finalFiles: { path: string; new_content: string }[];
-  let fromEscalation = false;
-  let notTestedFiles: string[] | undefined;
-  let testSearchCutFlag: boolean | undefined;
-  let testSearchCutFileList: string[] | undefined;
-  let excludedFiles: string[] | undefined;
-  let securityNotes: SecurityNotes | undefined;
-  let notCheckedFiles: string[] | undefined;
-  let verifiedIsolation: string | undefined;
-  let verifiedCoverageRatio: number | undefined; // F06-04: share of changed lines a passing run ran; goes to the decision log only
+  const { verdict } = piped.classified;
+  const { finalFiles, fromEscalation, facts } = piped;
+  const verifiedIsolation = facts.isolation;
+  const notTestedFiles = facts.notTested;
+  const testSearchCutFlag = facts.testSearchCut;
+  const testSearchCutFileList = facts.testSearchCutFiles;
+  const excludedFiles = facts.excludedForSafety;
+  const securityNotes: SecurityNotes | undefined = piped.verification ? facts.securityNotes : undefined;
+  const notCheckedFiles = facts.notChecked;
   // What the run summary may say about verification. Stays undefined (neutral heading) unless a verification
   // result was actually seen and passed; a pass with untested files is "partial", never "passed" (C-36, N-06).
-  let runVerification: RunVerification | undefined;
-
-  if (!compiled.ok) {
-    // No deterministic transform for this operation at all — genuine
-    // capability gap, straight to §6.3 rather than pretending a local
-    // retry could ever succeed.
-    const compileReason = (compiled).reason;
-    console.log(`\n  No deterministic transform available: ${compileReason}`);
-    const esc = await runEscalation(componentId, verdict.operation, refined.explicit_instruction, originalFiles, compileReason, process.cwd());
-    if (!esc.ok) {
-      console.error(formatStopLines({ reason: `Escalation failed: ${esc.reason}`, infrastructure: esc.infrastructure }).join("\n"));
-      process.exitCode = 1;
-      return;
-    }
-    finalFiles = esc.files!.map((f) => ({ path: f.path, new_content: f.new_content }));
-    printRunPartialLine(esc.partialLinePaths);
-    fromEscalation = true;
-    if (esc.verification?.status === "pass") {
-      warnIfUnisolated(esc.verification.isolation);
-      verifiedIsolation = esc.verification.isolation;
-      verifiedCoverageRatio = esc.verification.changedCoverage?.ratio;
-      { const note = uncoveredLinesNote(esc.verification.changedCoverage); if (note) console.log(`  ⚠ ${note}`); }
-      notTestedFiles = esc.verification.notTested;
-      testSearchCutFlag = esc.verification.testSearchCut;
-      testSearchCutFileList = esc.verification.testSearchCutFiles;
-      excludedFiles = esc.verification.excludedForSafety;
-      securityNotes = { advisories: esc.verification.securityAdvisories, notRead: esc.verification.securityNotRead };
-      notCheckedFiles = esc.verification.notChecked;
-      runVerification = runVerificationOf({ notTested: notTestedFiles, notChecked: notCheckedFiles });
-    }
-  } else {
-    const candidateFiles = originalFiles.map((f) => {
-      const changed = compiled.files.find((c) => c.path === f.path);
-      return { path: f.path, new_content: changed ? changed.new_content : f.content };
-    });
-
-    const resolved = await resolveVerification(
-      componentId,
-      verdict.operation,
-      originalFiles,
-      candidateFiles,
-      "direct_patch",
-      refined.explicit_instruction,
-      process.cwd()
-    );
-    if (!("finalFiles" in resolved)) {
-      console.error(formatStopLines(resolved).join("\n"));
-      process.exitCode = 1;
-      return;
-    }
-    finalFiles = resolved.finalFiles;
-    printRunPartialLine(resolved.partialLinePaths, partialLinePathsFor(compiled, false));
-    fromEscalation = resolved.fromEscalation;
-    if (resolved.verification.status === "pass") {
-      warnIfUnisolated(resolved.verification.isolation);
-      verifiedIsolation = resolved.verification.isolation;
-      verifiedCoverageRatio = resolved.verification.changedCoverage?.ratio;
-      { const note = uncoveredLinesNote(resolved.verification.changedCoverage); if (note) console.log(`  ⚠ ${note}`); }
-      notTestedFiles = resolved.verification.notTested;
-      testSearchCutFlag = resolved.verification.testSearchCut;
-      testSearchCutFileList = resolved.verification.testSearchCutFiles;
-      excludedFiles = resolved.verification.excludedForSafety;
-      securityNotes = { advisories: resolved.verification.securityAdvisories, notRead: resolved.verification.securityNotRead };
-      notCheckedFiles = resolved.verification.notChecked;
-      runVerification = runVerificationOf({ notTested: notTestedFiles, notChecked: notCheckedFiles });
-      recordEvent("idiom_findings", { component_id: componentId, operation: verdict.operation, detail: { count: resolved.verification.idiomFindings.length } });
-      if (resolved.verification.idiomFindings.length > 0) {
-        console.log(`\n  Idiom findings (soft, non-blocking):`);
-        for (const f of resolved.verification.idiomFindings) console.log(`    ${f.path}:${f.line} [${f.rule}] ${f.message}`);
-      }
-    }
-  }
-
-
-  // Node 3c: Test-Integrity Check (§6.4) — deterministic, runs before TrustGate.
-  const changedFiles = finalFiles.filter((f) => {
-    const orig = originalFiles.find((o) => o.path === f.path);
-    return orig ? orig.content !== f.new_content : true;
-  });
-  const lang = resolveLanguage(componentId, process.cwd());
-  const provider = getLanguageProvider(lang);
-  const testIntegrityChecker = await provider?.getTestIntegrityChecker?.();
-  const testFilesBefore = originalFiles.filter((f) => testIntegrityChecker?.isTestFile(f.path) ?? f.path.includes(".test."));
-  const testFilesAfter = finalFiles.filter((f) => testIntegrityChecker?.isTestFile(f.path) ?? f.path.includes(".test.")).map((f) => ({ path: f.path, content: f.new_content }));
-  const testIntegrity = testIntegrityChecker
-    ? testIntegrityChecker.check(testFilesBefore, testFilesAfter)
-    : { flagged: true, findings: [{ path: "unknown", reason: `no test integrity checker registered for language ${lang} — failing closed` }] };
-  if (testIntegrity.flagged) {
-    recordEvent("test_integrity_flag", { component_id: componentId, operation: verdict.operation, detail: { findings: testIntegrity.findings } });
-    console.log(`\n  ⚠ Test-integrity check (§6.4): ${testIntegrity.findings.map((f) => `${f.path}: ${f.reason}`).join("; ")}`);
-  }
-
-  const hasCoverage = hasTestCoverage(changedFiles, process.cwd());
-  if (!hasCoverage) {
-    recordEvent("coverage_gate_flag", { component_id: componentId, operation: verdict.operation, detail: { changed_files: changedFiles.map((f) => f.path) } });
-  }
-  recordEvent("gate_evaluation", { component_id: componentId, operation: verdict.operation, detail: { path: "instruction" } });
-
-  // TrustGate (§6.2): three independent gates feeding one decision.
-  const trustInput = {
-    confidence: verdict.confidence,
-    contractChanging: verdict.contract_changing,
-    injectionSuspected: verdict.suspicious_injected_instruction,
-          isolation: verifiedIsolation,
-    ...(verifiedCoverageRatio !== undefined ? { changedLineCoverage: verifiedCoverageRatio } : {}),
-    hasCoverage,
-    testIntegrity: {
-      flagged: testIntegrity.flagged,
-      reason: testIntegrity.findings.map((f) => `${f.path}: ${f.reason}`).join("; ") || undefined,
-    },
-  };
-  let decision = evaluateTrustGate(trustInput);
-
-  // An escalation-authored fix never auto-commits, regardless of the
-  // ORIGINAL classifier confidence — that confidence described the
-  // classifier's own edits, not the content escalation actually
-  // produced after those edits failed. §7.5's checkpoint policy
-  // treats this the same as any first-time externally-authored change.
-  if (fromEscalation && decision.action === "auto_commit") {
-    decision = {
-      action: "human_confirm",
-      reason: `escalation-authored fix always requires confirmation, regardless of the original classifier confidence`,
-    };
-  }
-
-  // §E-DOF enforcement point: a deterministic floor overrides an
-  // auto_commit outcome the same way the escalation override above
-  // does. It does NOT downgrade an "abort" — if the classifier itself
-  // rejected this, a protected path doesn't make that safer to proceed
-  // past.
-  if (dof.hit && decision.action === "auto_commit") {
-    decision = {
-      action: "human_confirm",
-      reason: `touches a Deterministic Override Floor path ("${dof.matchedPath}" matches "${dof.matchedPattern}") — always requires confirmation regardless of confidence (§E-DOF)`,
-    };
-  }
-  // A2a-1: the final decision, with every input it was made from, goes into the audit chain.
-  recordTrustGateDecision(trustInput, decision, { source: "instruction", componentIds: [componentId], files: entry.files, floor: dof });
+  const runVerification: RunVerification | undefined = piped.verification ? runVerificationOf({ notTested: notTestedFiles, notChecked: notCheckedFiles }) : undefined;
+  let decision = piped.decision;
 
   // A "successful" run that changes no bytes must not mint a new version or
   // an approval prompt: nothing happened, so say so and stop.
@@ -585,6 +571,7 @@ export async function runModify(componentId: string, instruction: string, option
     // sandbox verification); nothing below — approval, file writes,
     // manifest commit — will. The --override-* flags are not honored (an override writes an
     // audit record). Exit status mirrors what a real run would do.
+    if (piped.briefLines.length > 0) console.log(`\n${piped.briefLines.map((l) => `  ${l}`).join("\n")}`);
     console.log(`\n  Diff:`);
     console.log(
       formatChangeSetDiff(
@@ -605,6 +592,7 @@ export async function runModify(componentId: string, instruction: string, option
     await printNotTested(notTestedFiles, testSearchCutFlag, testSearchCutFileList);
     printExcludedForSafety(excludedFiles);
     printSecurityNotes(securityNotes);
+    await printProtectionSummary(piped.protection);
     return;
   }
 
@@ -614,6 +602,8 @@ export async function runModify(componentId: string, instruction: string, option
       console.log(`  [override] TrustGate overridden: ${overrides.trust.trim()}`);
       decision = { action: "human_confirm", reason: `Overridden via --override-trust: ${overrides.trust}` };
     } else {
+      // Parity gap 3 (round 3): MCP records its TrustGate abort as a verification_failure; the CLI left no such event.
+      recordEvent("verification_failure", { component_id: componentId, operation: verdict.operation, detail: { stage: "direct_patch", reason: decision.reason } });
       console.error(`\n🛑 ${decision.reason}`);
       console.error(`  Rephrase the instruction and re-run "purix modify" — no real files were touched.`);
       process.exitCode = 1;
@@ -634,6 +624,7 @@ export async function runModify(componentId: string, instruction: string, option
     // suppress flag): every path that reaches this prompt is already
     // a path TrustGate judged needs real human attention, so the
     // diff is always shown here, not gated behind a flag.
+    if (piped.briefLines.length > 0) console.log(`\n${piped.briefLines.map((l) => `  ${l}`).join("\n")}`);
     console.log(`\n  Diff:`);
     console.log(
       formatChangeSetDiff(
@@ -688,6 +679,7 @@ export async function runModify(componentId: string, instruction: string, option
   await printNotTested(notTestedFiles, testSearchCutFlag, testSearchCutFileList);
   printExcludedForSafety(excludedFiles);
   printSecurityNotes(securityNotes);
+  await printProtectionSummary(piped.protection);
 
   // §6.5: cascade re-verification, only on contract-changing. Migration
   // staging is modify-specific — see commit_and_cascade.ts's header for
@@ -702,6 +694,7 @@ export async function runModify(componentId: string, instruction: string, option
 } finally {
   setBudgetOverride(undefined);
   setSecurityOverride(undefined);
+  setCoverageOverride(undefined);
 }
 }
 
@@ -710,10 +703,11 @@ export function registerLifecycleCommands(program: Command) {
   // create (§3.3 Greenfield)
   // ---------------------------------------------------------------------------
   program
-    .command("create <name>")
+    .command("create <name>", { hidden: LEGACY_COMMANDS_HIDDEN })
     .description("Scaffold a new component (Greenfield, Instruction Path)")
     .option("-n, --dry-run", "Show the plan and the files that would be written, then stop (writes nothing)")
     .action(async (name: string, opts: { dryRun?: boolean }) => {
+      if (LEGACY_COMMANDS_HIDDEN) console.error(legacyNotice("create"));
       await runCreate(name, { dryRun: opts.dryRun });
     });
 
@@ -722,13 +716,14 @@ export function registerLifecycleCommands(program: Command) {
   // ---------------------------------------------------------------------------
   // modify (§3.1 Instruction Path — the full Brownfield node loop)
   // ---------------------------------------------------------------------------
-  addOverrideOptions(
+  addCoverageOverrideOption(addOverrideOptions(
     program
-      .command("modify <componentId> <instruction>")
+      .command("modify <componentId> <instruction>", { hidden: LEGACY_COMMANDS_HIDDEN })
       .description("Modify an existing component via the Instruction Path ( Brownfield )")
-  )
+  ))
     .option("-n, --dry-run", "Run planning and verification, show the diff and the gate decision, then stop (writes nothing)")
     .action(async (componentId: string, instruction: string, options: ModifyOptions) => {
+      if (LEGACY_COMMANDS_HIDDEN) console.error(legacyNotice("modify"));
       await runModify(componentId, instruction, options);
   });
 
@@ -761,4 +756,5 @@ export function registerLifecycleCommands(program: Command) {
     .action(async (componentId: string, opts: { force?: boolean; files?: boolean }) => {
       await runDelete(componentId, opts);
     });
+  for (const cmd of program.commands) if (["create", "modify", "delete"].includes(cmd.name())) addJsonResult(cmd);
 }

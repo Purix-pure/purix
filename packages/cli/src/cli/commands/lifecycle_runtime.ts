@@ -83,6 +83,7 @@ export async function loadLifecycleRuntime() {
     diffFormatModule,
     observabilityModule,
     modifyIntentModule,
+    modifyPipelineModule,
   ] = await Promise.all([
     import("@purix/core/cli-io/gated-confirm"),
     import("@purix/core/manifest/store"),
@@ -111,6 +112,7 @@ export async function loadLifecycleRuntime() {
     import("@purix/core/cli-io/diff_format"),
     import("@purix/core/manifest/observability"),
     import("@purix/core/entrypoints/modify_intent"),
+    import("@purix/core/entrypoints/modify_pipeline"),
   ]);
 
   return {
@@ -126,6 +128,7 @@ export async function loadLifecycleRuntime() {
     classifyGreenfield: classifyModule.classifyGreenfield,
     refineIntent: classifyModule.refineIntent,
     prepareModifyIntent: modifyIntentModule.prepareModifyIntent,
+    runModifyPipeline: modifyPipelineModule.runModifyPipeline,
     classifyModification: classifyModule.classifyModification,
     classifyDiff: classifyModule.classifyDiff,
     scanFilesForInjectionAttempts: classifyModule.scanFilesForInjectionAttempts,
@@ -197,11 +200,12 @@ export async function loadDeleteRuntime() {
 }
 
 // create needs the classifier (and therefore the LLM provider SDK — that
-// cost is real, unavoidable work for this command) but never touches
-// escalation, self-healing, the sandbox verifier, drift detection, diff
-// ingestion, the language registry, or the trust gate — those only matter
-// once a component already exists. Splitting this out saves ~16 of the 26
-// modules loadLifecycleRuntime() would otherwise pull in for every create.
+// cost is real, unavoidable work for this command) and, since S1.3 of the
+// master plan, the copy-first verifier (create_verify.ts, which pulls in the
+// sandbox), but never touches escalation, self-healing, drift detection,
+// diff ingestion, or the trust gate — those only matter once a component
+// already exists. Splitting this out still saves most of the 26 modules
+// loadLifecycleRuntime() would otherwise pull in for every create.
 export async function loadCreateRuntime() {
   const [
     gatedConfirmModule,
@@ -215,6 +219,7 @@ export async function loadCreateRuntime() {
     securityGateModule,
     diffFormatModule,
     createPlanModule,
+    createVerifyModule,
   ] = await Promise.all([
     import("@purix/core/cli-io/gated-confirm"),
     import("@purix/core/manifest/store"),
@@ -227,10 +232,15 @@ export async function loadCreateRuntime() {
     import("@purix/core/gates/security_gate"),
     import("@purix/core/cli-io/diff_format"),
     import("@purix/core/entrypoints/create_plan"),
+    import("@purix/core/entrypoints/create_verify"),
   ]);
 
   return {
     formatChangeSetDiff: diffFormatModule.formatChangeSetDiff,
+    verifyNewComponent: createVerifyModule.verifyNewComponent,
+    prefetchLookupForPlan: createVerifyModule.prefetchLookupForPlan,
+    creationStatus: createVerifyModule.creationStatus,
+    recordCreateVerification: createVerifyModule.recordCreateVerification,
     planNewComponent: createPlanModule.planNewComponent,
     recordCreateMemory: createPlanModule.recordCreateMemory,
     confirmGated: gatedConfirmModule.confirmGated,
@@ -276,6 +286,7 @@ export async function loadIngestRuntime() {
     commitCascadeModule,
     diffFormatModule,
     deletionsModule,
+    waiverWiringModule,
   ] = await Promise.all([
     import("@purix/core/cli-io/gated-confirm"),
     import("@purix/core/manifest/store"),
@@ -291,6 +302,8 @@ export async function loadIngestRuntime() {
     // IDEA-078 / handoff finding #5: diff-before-approval fix.
     import("@purix/core/cli-io/diff_format"),
     import("@purix/core/entrypoints/ingest_deletions"),
+    // R8-X (S6.10): the audited waivers, through the one wiring module.
+    import("@purix/core/gates/waiver_wiring"),
   ]);
 
   return {
@@ -310,6 +323,10 @@ export async function loadIngestRuntime() {
     checkDeterministicOverrideFloor: trustgateModule.checkDeterministicOverrideFloor,
     loadDofPatterns: trustgateModule.loadDofPatterns,
     recordTrustGateDecision: trustgateModule.recordTrustGateDecision,
+    decideTrust: waiverWiringModule.decideTrust,
+    projectWaivers: waiverWiringModule.projectWaivers,
+    waiveSecurityAdvisories: waiverWiringModule.waiveSecurityAdvisories,
+    waiverLines: waiverWiringModule.waiverLines,
     assertAuthorizedToApprove: authModule.assertAuthorizedToApprove,
     resolveVerification: resolveVerificationModule.resolveVerification,
     // DUPLICATION FIX — see loadLifecycleRuntime()'s matching comment above.

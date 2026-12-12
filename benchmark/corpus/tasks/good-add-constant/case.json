@@ -1,0 +1,12 @@
+{
+  "id": "good-add-constant",
+  "kind": "good",
+  "origin": "constructed",
+  "expected": "land",
+  "why": "Adding one exported constant is a small additive change that no caller can break on.",
+  "component": "limits",
+  "adopt": [
+    "limits.ts"
+  ],
+  "source": "packages/core/src/gates/trustgate.ts (evaluateTrustGate): auto_commit for a non-contract-changing edit"
+}

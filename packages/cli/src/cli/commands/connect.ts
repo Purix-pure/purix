@@ -110,7 +110,7 @@ Examples:
         }
         targets = plan.targets;
         if (targets.length === 0) {
-          const interactive = Boolean(process.stdin.isTTY && process.stdout.isTTY);
+          const interactive = (await import("@purix/core/cli-io/confirm")).terminalAvailable();
           const picked = interactive ? await pickAgent(mod) : undefined;
           if (picked === undefined) {
             if (interactive) console.log("Nothing connected.");
@@ -191,7 +191,7 @@ Examples:
           cwd,
           connected,
           flag: options.hooks,
-          interactive: extras.canPrompt(),
+          interactive: extras.canPrompt(process.env, process.stdin.isTTY, process.stdout.isTTY, (await import("@purix/core/cli-io/confirm")).noInputRequested()),
           ask: async (question) => (await import("@purix/core/cli-io/confirm")).confirm(question),
           print: (l) => console.log(l),
           install: async (hookAgent, dir) => {
@@ -209,7 +209,7 @@ Examples:
       // The one-time package-check question (never in CI, never without a terminal, never twice).
       try {
         const setting = await import("@purix/core/security/dep_lookup_setting");
-        const interactive = extras.canPrompt();
+        const interactive = extras.canPrompt(process.env, process.stdin.isTTY, process.stdout.isTTY, (await import("@purix/core/cli-io/confirm")).noInputRequested());
         await extras.offerLookup({
           interactive,
           alreadyDecided: !setting.mayAskLookup({ isTTY: interactive, stored: setting.hasLookupChoice() }) || !interactive,

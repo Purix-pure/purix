@@ -15,6 +15,8 @@
 // budgets in scripts/speed-budgets.json (scripts/speed-test.mjs; `pnpm run speed` runs it alone). It runs right after the build,
 // while the machine is quiet, and is part of the slow group (`--skip slow` leaves it out).
 //
+// CHAINED GATES: a stage in the gates group made of several commands (`a && b`) runs every part and fails if any part fails; the log shows `$ <command>` before each part.
+//
 // LEFTOVER STATE: after the test suites a stage compares the repository with how it was when the run started and fails if a test left a
 // .purix folder under packages/ or a new untracked file behind (a test that writes into the source tree hides in a green run).
 //
@@ -29,7 +31,7 @@
 //   - the core tests under llm/ licensing/ gates/ sandbox/ verify/: they run under the coverage gate and are left out of the core stage
 // Every stage writes its own log to <repo>/.test-logs/<timestamp>/NN-name.log and the run ends with SUMMARY.md.
 import { spawnSync } from "node:child_process";
-import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync, writeSync } from "node:fs";
 import { cpus, totalmem } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -109,6 +111,7 @@ const STAGES = [
   { group: "gates", name: "registry-check-tests", kind: "the npm registry pre/post-publish check logic (scripts/check-registry.mjs), offline", cmd: "pnpm run registry-check:test", min: 1 },
   { group: "gates", name: "claim-ledger", kind: "every ledgered public sentence still exists with its evidence; no banned phrase; unmapped claim-shaped README sentences do not grow", cmd: "node scripts/check-claims.mjs", min: 5 },
   { group: "gates", name: "checks-page", kind: "docs/WHAT_PURIX_CHECKS.md is exactly what the claims register and run log say now, plus the generator's own tests", cmd: "node scripts/generate-checks-page.mjs --check && node --test scripts/generate-checks-page.test.mjs", min: 3 },
+  { group: "gates", name: "eval-preparation", kind: "end-to-end corpus shape and one replayed case, the live-eval compare rule and workflow guards, the regression-candidate lister, and the token calibration script, all on fixtures (no model, no key)", cmd: "pnpm run build && pnpm run e2e-corpus:test && pnpm run eval-l2-compare:test && pnpm run calibrate-tokens:test", min: 5 },
   { group: "gates", name: "typecheck", kind: "types, all packages", cmd: "pnpm run typecheck", min: 15 },
   { group: "gates", name: "lint", kind: "lint rules", cmd: "pnpm run lint", min: 15, unavailable: hasEslintConfig ? undefined : "no eslint.config.* in this tree (CI in the real repo has it)" },
   { group: "build", name: "build", kind: "packages build (everything below needs dist/)", cmd: "pnpm run build", min: 15 },
@@ -198,9 +201,19 @@ function highlights(stageName, text) {
       else if (/^\s+\d+:\d+\s+error\s/.test(l)) { if (header) { out.push(header); header = ""; } out.push(`  ${l.trim()}`); }
     }
   } else {
-    for (const l of lines) if (/^\s*(✖|×|FAIL\b|not ok\b)/.test(l) && !/^\s*✖ failing tests:?$/.test(l)) out.push(l.trimEnd());
+    lines.forEach((l, i) => {
+      if (/^\s*(✖|×|FAIL\b|not ok\b|\[FAIL\s*\])/.test(l) && !/^\s*✖ failing tests:?$/.test(l)) {
+        out.push(l.trim());
+        // The line under a failed test usually says why (an error name, or Expected/Received). A bare "× installing dependencies" says nothing.
+        const next = (lines[i + 1] ?? "").trim();
+        if (/^(\w*Error\b|Expected\b|Received\b|ERR_|null !==|undefined !==)/.test(next)) out.push(`    ${next}`);
+      } else if (/ERR_PNPM_\w+/.test(l)) out.push(l.trim());
+      else if (/^\s*Failure reason:/.test(l)) out.push(...lines.slice(i, i + 14).map((x) => x.trim()).filter(Boolean));
+    });
   }
-  return [...new Set(out)].slice(0, 30);
+  // The same failing test appears once inside its suite and once in the closing list; keep the first of each, ignoring indentation and timings.
+  const seen = new Set();
+  return out.filter((l) => { const k = l.replace(/\s*\(\d+(\.\d+)?ms\)\s*$/, "").trim(); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 40);
 }
 
 let n = 0;
@@ -226,7 +239,17 @@ for (const s of selected) {
     continue;
   }
   const fd = openSync(logPath, "w");
-  const r = spawnSync(s.cmd, { cwd: root, shell: true, stdio: ["ignore", fd, fd], timeout: s.min * 60_000, env: { ...process.env, ...(s.env ?? {}) } });
+  // A gate stage is often "the checker && the checker's own tests". With && the second part never runs when the first fails, and the run
+  // reports one problem where there are two. Gate stages run every part and keep the first failure; the log marks where each part starts.
+  const parts = s.group === "gates" ? s.cmd.split(/\s&&\s/) : [s.cmd];
+  const failedRun = (x) => Boolean(x.error) || x.status !== 0;
+  let r = null;
+  for (const part of parts) {
+    if (parts.length > 1) writeSync(fd, `\n$ ${part}\n`);
+    const one = spawnSync(part, { cwd: root, shell: true, stdio: ["ignore", fd, fd], timeout: s.min * 60_000, env: { ...process.env, ...(s.env ?? {}) } });
+    if (r === null || (!failedRun(r) && failedRun(one))) r = one;
+    if (one.error) break; // a timeout: nothing more can be said about this stage
+  }
   closeSync(fd);
   const timedOut = r.error && /ETIMEDOUT/.test(String(r.error.code ?? r.error.message));
   if (timedOut && isWin && r.pid) spawnSync(`taskkill /PID ${r.pid} /T /F`, { shell: true, stdio: "ignore" });

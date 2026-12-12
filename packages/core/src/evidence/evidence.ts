@@ -13,6 +13,7 @@
 //     once the commit is pushed, the head hash is held by git history, not by the local store.
 //
 // Read-only: it uses readStoreSnapshot (no writes, no migration, no model, no network).
+import { countLanded, landedCountsWords } from "../observe/landed_counts.js";
 import { CODEBASE_INDEX_COMPONENT_ID } from "../manifest/adopt.js";
 import { readStoreSnapshot, type StoreSnapshot } from "../manifest/store.js";
 import { verifyAuditRows, type AuditVerification } from "../security/audit_tamper_evidence.js";
@@ -49,6 +50,11 @@ export interface EvidenceBundle {
   /** Hash of the newest chain record, or the genesis hash for an empty chain. */
   head: { hash: string; record_count: number };
   components: EvidenceComponent[];
+  /**
+   * S5.5: what landed, counted from the chain rows in this bundle by the same function every other surface uses. A record with no
+   * change set id is a set of one step. Optional so bundles made before change sets still read.
+   */
+  landed?: { change_sets: number; component_changes: number; multi_step_sets: number; sets: { id: string | null; components: string[] }[] };
 }
 
 export type EvidenceResult =
@@ -82,6 +88,7 @@ export function bundleFromSnapshot(snapshot: StoreSnapshot, now: Date = new Date
     generated_at: now.toISOString(),
     chain: { rows, checkpoint: snapshot.auditCheckpoint },
     head: { hash: rows.length > 0 ? rows[rows.length - 1]!.hash : GENESIS_HASH, record_count: rows.length },
+    landed: ((c) => ({ change_sets: c.sets, component_changes: c.componentChanges, multi_step_sets: c.multiStepSets, sets: c.list.map((x) => ({ id: x.id, components: x.components })) }))(countLanded(rows)),
     // F05-09: the index row lists files; it is not a governed component, so its status does not enter the bundle.
     components: snapshot.manifest
       .filter((e) => e.component_id !== CODEBASE_INDEX_COMPONENT_ID)
@@ -194,6 +201,7 @@ export function renderPrReport(bundle: EvidenceBundle, verification: AuditVerifi
   }
   out.push("### Evidence", "");
   out.push(`- Audit chain: ${verification.valid ? `intact, ${verification.recordCount ?? bundle.head.record_count} record(s)` : `**not intact**: ${verification.reason ?? "unknown reason"}`}`);
+  if (bundle.landed) out.push(`- Landed in the chain: ${landedCountsWords({ sets: bundle.landed.change_sets, componentChanges: bundle.landed.component_changes })}`);
   out.push(`- Chain head: \`${bundle.head.hash}\``);
   out.push(`- Generated: ${bundle.generated_at}`);
   out.push("", "To check this without trusting Purix, run the standalone verifier on the exported bundle and the commit:", "");

@@ -7,6 +7,7 @@
 // machine-id semantics: a real machine identity must be the SAME
 // regardless of which directory Purix runs from. That was the actual
 // bug hiding behind this test's premise, not just the missing export.
+import "../test-support/isolated_home.js"; // S1.7: keep this first; it gives this file an empty home folder when run outside the repo runner
 import { describe, test, beforeEach, afterEach } from "node:test";
 import { expect } from "expect";
 import { mkdtempSync, writeFileSync } from "node:fs";

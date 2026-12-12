@@ -8,6 +8,9 @@ import { loadContextConfig } from "./context/config.js";
 import { buildRepairFilesBlock } from "./context/failure_windows.js";
 import type { FailureLocation } from "../verify/failure_shape.js";
 
+/** The one place this file talks to the person (single-point rule R1). Same stream as before: stdout. */
+const say = (line: string): void => console.log(line);
+
 /** AI-12: what an escalation round adds beyond the failure text. With neither field, the prompt is as before for any component under the full-view threshold. */
 export interface EscalationExtras {
   ledger?: string;
@@ -27,12 +30,12 @@ function preFilterContent(content: string): { cleaned: string; matchCount: numbe
   const { cleaned: neutralized, hits } = neutralizeInjectionAttempts(content);
   let cleaned = neutralized;
   if (hits.length > 0) {
-    console.log(`[security] Escalation pre-filter matched ${hits.length} attempt(s) in category: injection_marker`);
+    say(`[security] Escalation pre-filter matched ${hits.length} attempt(s) in category: injection_marker`);
   }
   // Also check invisible/zero-width Unicode or role reassignment
   const zeroWidthRe = /[\u200B-\u200D\uFEFF]/g;
   if (zeroWidthRe.test(cleaned)) {
-    console.log(`[security] Escalation pre-filter matched zero-width Unicode characters.`);
+    say(`[security] Escalation pre-filter matched zero-width Unicode characters.`);
     cleaned = cleaned.replace(zeroWidthRe, "");
   }
   return { cleaned, matchCount: hits.length };
@@ -71,7 +74,7 @@ export async function escalateJudgeAndRepair(
 
   const decision = routeTier("escalation");
   if (decision.tier === "low") {
-    console.log(`  [router] ${decision.reason}`);
+    say(`  [router] ${decision.reason}`);
   }
   return callJson(prompt, EscalationVerdictSchema, "escalation", "escalation", { tier: decision.tier, savingsContext: { call: "escalation", decision } });
 }

@@ -1,6 +1,7 @@
 // pythonProvider.runTests: tests are chosen by relation to the change, and "nothing ran" is reported as
 // no_tests (not tested), never as a pass or as a failure of the change. pytest is stubbed here; the real
 // run is covered by the manual check recorded in the session report.
+import "../../test-support/isolated_home.js"; // S1.7: keep this first; it gives this file an empty home folder when run outside the repo runner
 import { describe, it, beforeEach, afterEach } from "node:test";
 import { expect } from "expect";
 import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";

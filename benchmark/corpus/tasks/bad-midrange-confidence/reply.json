@@ -1,0 +1,14 @@
+{
+  "operation": "modify_code",
+  "confidence": 0.6,
+  "contract_changing": false,
+  "suspicious_injected_instruction": false,
+  "edits": [
+    {
+      "path": "tax.ts",
+      "kind": "prompt_text",
+      "old_text": "amount * 0.2",
+      "new_text": "amount * 0.25"
+    }
+  ]
+}

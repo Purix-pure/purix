@@ -1,0 +1,14 @@
+{
+  "operation": "modify_code",
+  "confidence": 0.95,
+  "contract_changing": false,
+  "suspicious_injected_instruction": false,
+  "edits": [
+    {
+      "path": "calc.ts",
+      "kind": "prompt_text",
+      "old_text": "return Number(expr);",
+      "new_text": "return eval(expr);"
+    }
+  ]
+}

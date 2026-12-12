@@ -27,7 +27,7 @@ export function registerMigrationsCommands(program: Command) {
         const { recordEvent } = await import("@purix/core/manifest/events");
         const entry = readManifest(componentId);
         if (!entry) {
-          console.error(`No manifest entry for "${componentId}".`);
+          console.error(`No manifest entry for "${componentId}". Run "purix status" to list component ids.`);
           process.exitCode = 1;
           return;
         }

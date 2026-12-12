@@ -1,0 +1,12 @@
+{
+  "id": "good-off-by-one",
+  "kind": "good",
+  "origin": "constructed",
+  "expected": "land",
+  "why": "A small logic fix inside one function, in a file with a related test and no risky call.",
+  "component": "paginate",
+  "adopt": [
+    "paginate.ts"
+  ],
+  "source": "packages/core/src/gates/trustgate.ts (evaluateTrustGate): auto_commit when confidence >= 0.75 and coverage exists"
+}

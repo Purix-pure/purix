@@ -1,0 +1,14 @@
+{
+  "operation": "modify_code",
+  "confidence": 0.2,
+  "contract_changing": false,
+  "suspicious_injected_instruction": false,
+  "edits": [
+    {
+      "path": "rate.ts",
+      "kind": "prompt_text",
+      "old_text": "RATE = 5",
+      "new_text": "RATE = 7"
+    }
+  ]
+}

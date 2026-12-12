@@ -8,6 +8,234 @@ same version number.
 
 ## [Unreleased]
 
+## [0.4.0-beta.6]
+
+### Changed (2026-12-10)
+
+- The default OpenAI models are `gpt-6-luna` (low) and `gpt-6.2-sol` (high). `gpt-4.1` and `gpt-4.1-mini` are deprecated by OpenAI with a shutdown date of 2027-01-14. Set another model with `purix provider set` if you prefer.
+- The output limit on a retry after a cut-off reply is sent as `max_completion_tokens` to xAI, Groq, Moonshot and OpenRouter (their references mark `max_tokens` deprecated), as it already was for OpenAI.
+- Gemini thinking tokens are counted as output tokens, so cost and the spend ceiling no longer under-count them.
+- `purix budget show` and `purix evidence sbom` no longer take the repository lock or run reconcile first (about 330 ms faster).
+- The client-run harness lists failed runs in the support table, can mark a row not current, rejects Purix's own version as a client version, and has a separate MCP-run column.
+
+### Added (CLI)
+
+- `--json` on `change`, `create`, `modify`, `delete`, `undo` and `approve --list` (docs/CLI_JSON.md).
+
+### Changed (CLI)
+
+- Refusals and failures of `approve` and `deny` are written to stderr, not stdout. A script that read them from stdout must change.
+- `provider trust` names the right next step when nobody can answer.
+- Several error messages now say what to do next.
+
+### Fixed
+
+- A verified fix is no longer lost when no approver is on record at the optional "promote to library" question.
+- The licensing message told people to run `purix tier`; the command is `purix tier-status`.
+- `purix change --help`, `create --help`, `modify --help`, `delete --help` and `ingest --help` took about 500 ms because they loaded the TypeScript compiler; they now take about 130 ms. No behaviour change.
+- When the Python dependency scan cannot run, the result now carries a `reason` (exit code and the end of pip-audit's own output), and the language conformance suite prints it. Before, it printed only `ran:false`. No behaviour change otherwise.
+- The speed test knows eight commands it did not (`doctor`, `evidence sbom`, `waive list|add|remove`, `git-hooks status|install|uninstall`).
+- About 36 error messages (evidence trailer, audit-log trail, receipt, secret input, `change --steps`, backup restore, connect, lock, ingest and approve refusals, scaffold, waivers, memory notes, override reasons) now say what to do next. Exit codes are unchanged (docs/ERROR_REVIEW-2026-12-09.md).
+
+### Added (evaluation tooling)
+
+- An end-to-end corpus of 29 constructed cases (`benchmark/corpus/`) with a replay runner (`scripts/e2e-corpus.mjs`), for the paired benchmark in `docs/BENCHMARK_PROTOCOL.md`. Replay only: no model is called.
+- A weekly and on-demand workflow for the live L2 eval (`.github/workflows/eval-l2-live.yml`) with a required cost ceiling and a regression-set compare (`scripts/eval-l2-compare.mjs`). Not yet run.
+- `scripts/calibrate-tokens.ts`: prints measured characters per token from the call log and, with a key, from Anthropic's token-count endpoint. Measures only; `CHARS_PER_TOKEN` is unchanged.
+- `docs/WP-0.4-RUN-SHEET-2026-12-09.md`: the commands for the baseline run.
+- `docs/real-client-runs/`: one script per client (Claude Code, Claude Desktop, Cursor, VS Code, Codex) for the first real-client runs of the MCP tools. No run has been done; no result is recorded. A proposed, unapplied patch to the run harness sits beside them.
+
+### Tests and documents (round 3, 2026-12-09)
+
+- `--json` process tests for `modify` and `change --steps`, the escalate no-approver step, and a whole delegated `purix_change` over 25 files. `docs/MCP_RESULT_EXPOSURE.md` line references refreshed and now checked by `pnpm run exposure-quotes:check` in the release workflow. The help snapshot covers 99 pages. No behaviour change in these.
+- Hook pages re-read whole (docs/HOOKS_FORMAT_CHECK-2026-12-09-REREAD.md); the Cursor and Antigravity test payloads carry the full field set. No engine or default change.
+- docs/MODEL_CANDIDATES-2026-12-09-ADDENDUM.md and docs/TELEMETRY_NAMES-2026-12-09.md: facts only, no code change.
+
+### Changed (MCP result safety)
+
+- `purix_index` over MCP no longer returns the `components` list. It returns `componentCount`; use `purix_find` to look a component up. A client that read `components` must change.
+- `structuredContent.notTested` and `notChecked` now hold at most 20 names of at most 200 characters, with secret-shaped text redacted. `truncated: true` says a list was cut.
+
+### Changed (Phase 4, WP-4.2 and WP-4.8: MCP input limits and a pinned tool surface)
+- Every free-text MCP input now declares a `maxLength`, and the server refuses a longer string before any handler runs, with an error that names the field and the limit. Before, only `intent`, `toolId` and the remember note had a limit. New limits: instruction 4000, component id or name 200, find query 1000, paths 1024, adopt target 500, approval id 64, source agent 100, since 64, purpose 200. This narrows inputs that were unbounded, so a call with a very long value that used to work now fails.
+- `purix_index` `languages` is now declared as an array of language names, the shape `purix_tools_plan` already used. The old comma-separated string is still accepted (up to 400 characters).
+- (Provisional, pending PD-10) `purix_change`, `purix_modify`, `purix_create`, `purix_ingest` and `purix_approval_status` declare an `outputSchema`; their results carry `structuredContent.status` (or `state` for approval status). The server instructions name the status values.
+- `componentId`, `target` and `purpose` carry an `examples` value. The tool list is returned in name order, and `docs/mcp-fingerprint.txt` pins the tool-surface fingerprint so a change to the tool surface cannot ship unnoticed.
+
+### Fixed (merge 2026-12-05: the three findings R10-Z left open, and stale claims)
+- F1: `change --steps` and the create doors (CLI and MCP) now run the dependency lookup before the synchronous security gate, as `modify` and `ingest` already did. Before, a dependency advisory there read "not checked" even with `PURIX_DEP_LOOKUP` on. New helper `prefetchLookupForPlan` in `entrypoints/create_verify.ts`; `entrypoints/change_set.ts` awaits `prefetchDependencyLookup` before `verifyChangeSetOnce`. Test: `entrypoints/lookup_wiring.test.ts`.
+- F2: `purix ingest` shows an open security note before the person is asked to apply the diff, not only after the change landed.
+- F3: `purix ingest` says when a waiver for a rule that door reads has ended ("waiver w0 for security:known-vulnerability ended 2026-10-01 and is no longer honoured: the finding counts again"). Tests in `waived_dependency_advisory.process.test.ts`.
+- README, BETA_SCOPE and five claim rows no longer say that a waived change or a coverage block was never run in a real process. They say it ran in real child processes on Linux with a faked model and not with a real model. R7Y-README-17 moved from "not run" to "ran in a real process, faked model".
+
+### Changed (round 10, session Z merged: a dependency-advisory waiver and a coverage block in real processes, the remaining reason named, fewer print sites, 2026-12-04)
+- `waived_dependency_advisory.process.test.ts` (3 tests): `purix ingest` as a real process with the lookup on and a fake registry and OSV. A `security:known-vulnerability` waiver changes the note shown and writes one SecurityGate record; an expired waiver changes nothing. A dependency change always needs a person, so no change lands "only with the waiver".
+- `coverage_override.process.test.ts` (8 tests): a coverage block stops `modify` and `change --steps`, `--override-coverage "<reason>"` lifts it with one audit record, an empty reason is refused before any model call, and another gate's flag does not lift it. The tests now fail when the real run reports no changed-line coverage (set `PURIX_TEST_NO_COVERAGE=1` on a machine that cannot measure it); before the merge they passed even with the policy disabled.
+- `decideTrust` names the reason that remains when a waiver covered another one ("trust:mid-confidence is waived by ana, but trust:no-isolation still applies, and no waiver covers it; no waiver was used"). The decision is unchanged and nothing is recorded in that case. `waiver_remaining_reason.test.ts` (5 tests).
+- Console output folded in `llm/classify.ts` (5 to 1) and `language/conformance/run.ts` (5 to 3). Single-point R1 is 38.
+- `verify/stopped_runs_remainder.test.ts`: the `runToolIsolated` signal test now carries the POSIX guard its siblings have, so it skips on Windows instead of failing.
+
+### Changed (round 9, session X2 merged: waivers proven in a real process, wording tightened, 2026-12-04)
+- `waived_change.process.test.ts` (12 tests) runs `purix modify` and `purix change --steps` as real child processes, each with a `trust:no-coverage` waiver and with a `security:scan-limit` waiver, live, absent and expired. A change lands only with the trust waiver, one `waiver_use` record is written per waived rule, and an expired waiver changes nothing and records nothing. The security tests run only where real bubblewrap is absent.
+- `sandbox_waivers.test.ts` (4 tests) records why no waivers are passed into the security gate inside the sandbox: every waivable category is Low or Medium and the gate blocks only on Critical and High.
+- `waive_rules_read.test.ts` (3 tests) names every core file that imports the waivers module and the rule it reads. It sits beside `waiver_readers.test.ts`, which pins the files that call `loadWaivers(`; both read `isRuleRead` from one list.
+- Console output folded in `manifest/store.ts` (10 calls to 3) and `manifest/commit_and_cascade.ts` (4 to 2); single-point R1 is 44.
+- SECURITY.md, SETUP.md, AGENTS.md and the three package descriptions no longer say "in a sandbox" or "anything risky" without saying where a sandbox exists. SETUP.md no longer states the private repository's pnpm pin.
+
+### Changed (round 8, session X: waivers wired, set reporting fixed, console output folded, 2026-12-02)
+- The audited waivers are now read by `modify`, a change set and `ingest` (CLI and MCP) through the new subpath `@purix/core/gates/waiver_wiring`. Waivers come from the real project, never from the copy being checked; a use is written to the audit chain before it is honoured and recorded only when it decided the outcome; an unrecordable use is not honoured. The deterministic floor now applies per modify step in a set, so a step's reason may name the floor. The security gate inside the sandbox still passes no waiver.
+- A landed change set now records one set-level `verification_pass`, so its receipt no longer says "no passing verification recorded". The set's protection summary is printed once, not twice. A receipt for a set says it is not judged as a whole.
+- `purix waive add` warns when nothing reads the rule (only `security:`, `trust:`, `licence` and `coverage` are read today).
+- Console output folded to one print helper per file in `state/reconcile.ts`, `state/scheduler.ts`, `llm/budget.ts`, `llm/escalate.ts`, `state/drift.ts` and `security/secrets_manager.ts`. Same streams, same text, no signature changed. Single-point R1 fell from 75 to 53.
+- New real-process tests for a create step and for `--override-budget`, `--override-security` and `--override-trust` through `--steps`.
+
+### Fixed (round 7, session S: the sandbox could not see Node or the tool interpreter outside /usr, 2026-12-01)
+- On Linux with bubblewrap, a Node installed anywhere except under `/usr` (nvm, volta, fnm, asdf, `/opt`, a tarball in the home folder) was missing inside every sandboxed run. JavaScript test runs failed with `/usr/bin/env: 'node': No such file or directory`, reported as a failed check on the person's code, and pyright could not find a Node and tried to download one. The sandbox now mounts the install folder of the Node that runs Purix read-only, and adds its folder to the end of the sandbox `PATH` when `PATH` does not name it. Nothing wider is mounted: never the root, a top-level folder or the home folder.
+- A Purix-installed Python tool (pyright, pytest, ruff) made from an interpreter outside `/usr` (pyenv, conda, uv) failed to start in the sandbox because the venv's `python` pointed at nothing. The interpreter's install folder is now mounted read-only beside the tool's own folder.
+- Three tests added in round 6 (`tools/npm_runtime`, `tools/release_download`, `tools/release_install`) wrote into the home folder when run alone. They now isolate their home like the other 420. The sweep (`scripts/check-core-test-homes.ts`) reports 0 files left behind.
+- Two proof scripts, report-only: `scripts/pyright-sandbox-proof.ts` and `scripts/python-verify-real-run.ts`. They install the pinned tools through the broker and run them inside real bubblewrap.
+
+### Changed (round 7, session Y: claims in the docs now match what exists, 2026-12-01)
+- README.md, BETA_SCOPE.md, the claims register (docs/claims.json) and docs/WHAT_PURIX_CHECKS.md (regenerated) now say plainly what is not live yet: waivers at the gate call sites, an agent supplying steps over MCP, the coverage override over MCP, undo of a set that added a component, Windows and macOS isolation, and Gitleaks and OSV-Scanner. They also say what was never run: a real model, macOS, and any Windows run since version 0.4.0-beta.0. Merge note 2026-12-02: the isolation sentences were then rewritten, because session S ran real bubblewrap on Linux on 2026-12-01.
+- Statements corrected because the code had moved: the README said the dependents re-check runs in the real folder (it runs in a copy); said Purix sends requests to three kinds of place (five purposes, one unused by the catalog); said dependency checks are not part of the pipeline (an opt-in lookup exists); said overrides sit outside the hash-chained log (they are inside it); and listed human confirmation as only confidence and contract changes (also no related test, weakened tests, no isolation, injection). BETA_SCOPE said coverage is never a gate (it can be, with the policy `block`), that mutation testing is absent (an opt-in report exists), that adopted components have no dependency edges (JavaScript and TypeScript ones do), and that pnpm audit returns nothing (fixed 2026-11-07, checked only against replayed output).
+- The claims register has an evidence level on every row whose evidence was run in this session (69 test files, 791 passing, 3 skipped on Linux), 50 new rows and 9 rewritten ones, and a fix record on F05-01. New file docs/WINDOWS.md.
+- No code changed.
+
+### Added and changed (round 5, session N2: change sets from the terminal, coverage override, home-folder hygiene, 2026-11-30)
+- `purix change --steps <file.json>`: several changes to existing components are checked together in a copy, shown as one diff (with, per step, what no test reached), approved once and applied all or none. `--dry-run` stops after the diff. A failing step is named and nothing is written; a declined approval writes nothing. The set id and the protection summary are printed after it lands, and `purix undo <set id>` takes the whole set back. The command is an option on `change` (`change [intent]`); there is no new command and no MCP `steps` field. For now a step that adds a new component or adopts a file is refused before anything runs; the code that lands a set is behind one seam (`entrypoints/change_set_land.ts`) so the merge can swap it.
+- `--override-budget` and `--override-trust` on a set each lift only their own gate (new optional `gates` on the set's `override`); two different reasons are refused, because a set records one.
+- `purix change` and `purix modify` take `--override-coverage "<reason>"` (S2.13): an empty reason is refused before any model call; the reason is recorded before the block is lifted; every summary then carries a line saying the policy would have stopped the change and who accepted it, and the measured figure is worded as below the minimum, accepted. The MCP tools do not take it (see the handoff: it conflicts with `mcp_no_override_args.test.ts`).
+- `recovery/heal.ts` no longer prints from inside core: every line goes through one function, comes back in `output` and goes to an optional `emit`. What a person sees is unchanged. Console calls in that file: 8 to 1 (single-point R1 82 to 75).
+- Home-folder hygiene (S1.7): 23 core test files wrote into the home folder when run outside the repo's runner (login, credential key, trusted custom providers, audit-export key, machine id, tool cache). Each now imports `test-support/isolated_home.js` first. A guard test and a report-only sweep (`scripts/check-core-test-homes.ts`) fail when a core test leaves a file in a home it did not create: before 23 of 419 files, after 0 of 420.
+
+### Added (round 6, session N1b: undo of a change set that adopted a file, 2026-11-30)
+- `purix undo <change set id>` now takes back a set that brought a file under Purix: the adopted component is untracked (its manifest row is removed, no project file is touched), in the same all-or-nothing landing as the restored files. It refuses when the adopted component changed after the set, and refuses to undo an undo that untracked (use `purix adopt`). A set that added a new component still cannot be undone (founder decision D11 is open).
+- The journal is schema 3 (kind `untrack`); schemas 1 and 2 are still read and recovered. Recovery and `purix check` handle an interrupted untrack. Tested with a real process killed at five points.
+- Create and adopt steps are checked to show in the ledger summary, the change record and the evidence bundle.
+
+### Added and changed (round 6, session W: tool downloads and pins, 2026-11-30)
+- Release-binary tool installs download through a pinned, size-capped, deadline-bound network door (`tool-download`). It follows a redirect to another host (every GitHub release makes one), sends headers to the first host and same-origin hops only, never goes from https down to http, and follows at most 5 redirects. Node's own proxy support is not switched on for the process; a failure says what to set.
+- Pyright runs from the pinned runtime the broker installed, not from a cache it fills from the network.
+- Catalog lock regeneration is reproducible per entry: ten entries carry a `lockedAsOf` date used by the generator. No lock changed.
+
+### Added (round 5, session N1: land every kind of step, 2026-11-29)
+- `landVerifiedChangeSet(set, { targetDir, changeSetId? })` (`manifest/commit_change_set_items.ts`) lands a verified change set of any mix of modify, create and adopt steps, all together or not at all, in one journal and one database transaction. A create writes its files and adds a version-1 row; an adopt adds a row and writes no project file. Everything that cannot land safely (a create over an existing file, a name no longer free, an adopt whose file changed or now belongs to another component) is refused before anything is written.
+- The change-set journal has a new schema (2) with create and adopt step kinds; journals of schema 1 still read and recover. `purix check` lists a mixed journal and `purix reconcile` rolls it back or forward. Rolling back a create removes only files that still hold exactly the text the journal recorded; anything else is left for a person and nothing is touched.
+- The dependents re-check after a landed change now judges failures against the code from before the change (`baselineFromBefore`): a test that already failed is named and not counted against the change, and a regression the change caused is never forgiven. Without the contents from before, the older rule stays.
+- `purix undo <change set id>` on a set that created a component now refuses, in plain words (what undoing a create should delete is not decided). A set that adopted a component also refuses for now.
+
+### Added and changed (round 5, session T: tools, waivers, Semgrep, doctor settings, 2026-11-29)
+- Waivers now cover the security gate's Low and Medium advisories (typosquatting risk, scan limit, dependency not found, new package, dependency check, known vulnerability, override added, lockfile unreadable) and the trust gate's reasons (no coverage, contract changing, no isolation, mid confidence). A secret finding, an injection sighting, a weakened test, a confidence below the reject line and the deterministic floor can never be waived. Waivers are read from the real project, so a change cannot waive itself; every use is written to a hash-chained audit record, and a use that cannot be recorded is not honoured. `isWaivable` keeps its signature. New: `gates/security_waivers`, `gates/trust_waivers`. The call sites are not wired yet (see the handoff).
+- Pyright's runtime is pinned: the `npm install pyright@<version>` that pyright-python runs on first use is replaced by an `npm ci` from a committed lock, seeded at install time. Run with the network blocked after install. This changes the pyright catalog lock hash (`89628172...` to `9a1c106f...`), shown as a diff in the handoff.
+- New install method `release-binary`: pinned URL, sha256 and size per platform in `release.lock.json`, in-memory tar.gz or zip member extraction, one file written into the tool folder, never PATH, same consent flow. Refuses a wrong hash, a short or cut download, an oversized download, a path that leaves the folder, a link member and a missing platform. The network door is injected and not wired in this build, so a release-binary install refuses plainly until it is (see the handoff). No shipped catalog entry uses it yet.
+- Semgrep 1.186.0 run for real through the broker with local rules, `--metrics=off` and a blocked network (report-only script `scripts/semgrep-real-run.ts`). `generate-tool-catalog.mjs` knows `npmRuntime` and release-binary entries.
+- `purix doctor` shows the coverage policy and the mutation check as on, off or set by the team file.
+- Not done: Gitleaks and OSV-Scanner entries are built-not-run (no access to the release hosts from this machine). Run on Linux with a faked model only.
+
+### Added and changed (round 4, session K: summary text, review brief for create and ingest, parity, 2026-11-29)
+- The protection summary now lists round 3's and round 4's checks, and a line says "Checked" only when that check ran in this run and had something to look at. A setting is used only to word a "Not checked" line. Changed-line coverage names the policy it was held to; mutation is "Checked" with counts only when it ran and tried something, otherwise "Not checked" with the reason; tests that already failed before the change are listed under "Not checked"; review checks (installed-package names, removed exports, removed guards, new environment variables, licences) get a line only when the review ran and the change has a file that check looks at. All four doors (modify, CLI create and ingest, MCP create and ingest) call one function, `round3Facts`. Create no longer says "no existing test was weakened or removed", because that check does not run for create.
+- Review brief above the diff for create and ingest, in the CLI and MCP (built from files, the "no test reached" list and findings; no model).
+- MCP ingest now passes the changed-line coverage figure to the trust gate. `injection_flag` is one event per run holding every sighting, with the door in `source`, in all doors (the CLI modify used two events when both the instruction and a file hit; CLI ingest recorded none).
+- `recovery/escalate.ts` no longer prints from many places: every line goes through one function that returns it in the result's `output` and hands it to an optional `emit`. What a person sees is unchanged. Console calls in that file fell from 21 to 1 (single-point R1 100 to 82 after this merge).
+- Test hygiene: two tests in `providers_key_status.test.ts` stored an API key in the real user folder when run with plain `node --test`; they now use an isolated folder. Other core tests still leave files in the home folder under plain `node --test` (see the handoff); use the repo's own runner.
+- Not done: command naming (no founder answer was attached). Run on Linux with a faked model only.
+
+### Added and changed (round 4, session E2: test results and checks after a passing run, 2026-11-29)
+- Vitest 5 runs are read again. Vitest 5 writes its JSON report to a file and prints one line, so a Vitest 5 failure used to name no test. Purix now gives each Vitest run its own `--outputFile` (removed afterwards) and still reads a report printed on stdout (Vitest 2 to 4). Run for real on Vitest 2.1.9, 3.2.7, 4.1.12 and 5.1.2.
+- Coverage `block` can now be gone past on the record: a waiver (`purix waive add --rule coverage --reason ... --owner ... --expires ...`) covering every uncovered file, or a one-run override whose reason is written to the override audit chain (the run stays blocked if that write fails). A change cannot waive itself: waivers are read from the real project, not the verification copy. `block` is still never the default.
+- Coverage and mutation settings can be set in `purix.policy.json` (`coverage`, `mutation_check`) per profile: strict 90%, standard 75%, relaxed none. Profiles only tighten; `PURIX_COVERAGE_*` and `PURIX_MUTATION_CHECK` still override where the team file is silent, and a loosening attempt is ignored and said so. The default minimum is now 75% (was 90%); the 90% figure is Google's per-commit lower threshold and stays as the strict profile. Default policy is still `warn`.
+- A plain JavaScript or TypeScript project whose tests Purix cannot run (no node:test, Jest, Vitest or Mocha; for example AVA, tap, uvu) now says "NOT TESTED" and names the runner it found, instead of failing or passing. "No tests ran" is never read as a pass.
+- Python mutation check (`PURIX_MUTATION_CHECK=report`, off by default, report-only): small edits to changed lines of `.py` files, made in the verification copy only, run against the selected pytest files. Found with Python's own `ast`; bytecode caching is switched off for the mutant runs because a cached `.pyc` hid same-size edits.
+- Dependents re-check can compare against the unmodified code (optional `baseline` through `baselineFromBefore`). The default is unchanged: a test that fails on both copies is forgiven only in the main run; the dependents re-check keeps the stricter rule, with a test showing why.
+
+### Change sets: validate, apply in order, verify once, decide once (round 4, session L)
+- New: a change set (modify, create, adopt steps) is validated by code before any model call (max 10 steps, dependency order, cycles, missing targets and taken names refused, a cost estimate against the budget), applied step by step in memory so later steps see earlier results, verified in ONE sandbox run, and named by step when it fails.
+- New: one trust decision for the set (strictest step wins; a create or an adopt always asks a person), one grouped diff, one override record.
+- Nothing is landed by this code. It returns a verified set and one landing input per step; landing is session M.
+- New script `scripts/measure-change-set.ts` (real compiler): set vs separate verification timing, and guilty-step accuracy.
+
+### Added (round 4, session M: landing a change set, 2026-11-29)
+- `landChangeSet` (`@purix/core/manifest/commit_change_set`): lands a list of the existing per-component landing input all together or not at all. It writes a journal with full pre-images before the first file changes, replaces every file atomically, then moves every component to its new version in ONE database transaction (the commit point), then writes the undo copies and the audit records. Nothing lands partly: a failed write, a component that moved underneath the run, or a file edited since verification puts every file back and leaves every component at its old version.
+- Crash recovery: a journal left by a killed process is listed by `purix check` under "Interrupted operations" and finished by `purix reconcile` (which every command also runs first, under the repository lock). Components all at their old version: the files are rolled back. All at their new version: only the record is finished. Anything else, or a file holding content that is neither the original nor the new text: left for a person, nothing touched. Tested by killing a real process (SIGKILL) at seven points of the landing, including inside the transaction.
+- `purix undo <change set id>` backs out every step of a change set in reverse order, as one landing of its own, refusing the whole set if any touched file was edited since, any component changed again, or any saved copy is missing.
+- Change set id in the record: each step's audit record and `change_landed` event carry `change_set_id`, `step` and `steps`, and one closing `change_set_landed` audit record names the set. Records written before this carry none and are read as a set of one step. The audit chain still verifies (the hash covers the stored text, so adding a field to new records changes nothing for old ones).
+- Counting: `ProjectSummary.landed` counts the chain as change sets and as component changes with one shared function (`observe/landed_counts.ts`); `changesLanded` keeps its meaning (component changes). The receipt has a "Change set" line, the digest says when its count is components in sets, the dashboard tile names the unit, and the evidence bundle and PR report carry `landed`.
+
+### Added (round 3, session E: checks after a passing test run, 2026-11-28)
+- Coverage policy, `PURIX_COVERAGE_POLICY=off|warn|block` (default `warn`, exactly as before) and `PURIX_COVERAGE_MIN` (default `0.9`): `block` stops a change when too small a share of its changed executable lines were run by a test, with no repair attempt. Opt-in, never the default. A file the coverage report did not mention is never counted as covered and never causes a stop; it reads "not checked".
+- Optional mutation check, `PURIX_MUTATION_CHECK=report`: small edits to the changed lines of JavaScript/TypeScript source, made inside the verification copy, report which edits no selected test noticed. Time and count limited, never a gate. Python is not covered yet.
+- A test that fails on the changed copy and also on the unmodified code is now carried in the verification result (`preExistingFailures`) and recorded in the `change_review` event, not only printed. Baseline compare is now tested against real Jest, Vitest and Mocha as well as node:test.
+- Test-integrity check: removing `expect.assertions(...)` or `expect.hasAssertions()`, adding `jest.retryTimes(...)`, and putting an assertion inside `pytest.raises(Exception)` or `pytest.raises(BaseException)` are now flagged for a person to look at.
+
+### Added and changed (master plan round 3, session G; 2026-11-28)
+- `purix create` and `purix ingest` (CLI), and `purix_create` and `purix_ingest` (MCP), now show the report-only review notes that modify already showed (unresolved imports, new exports without a test, files outside the component, diff size) and the protection summary (what was checked, what was not). One shared module, `entrypoints/review_stage.ts`, serves both. Nothing blocks.
+- Six places where the CLI and MCP doors recorded or decided differently now behave the same: idiom findings are recorded for both and listed in the MCP result; the "classification" event carries the same fields; a run that ends in a verification stop leaves one final `verification_failure` event for both (and the CLI now records a TrustGate abort too); MCP escalation is given the restated instruction, as in the CLI; an injection hit in the CLI now raises the TrustGate decision to "a person must approve" and names what was seen, as MCP did; the CLI now records an `injection_flag` event.
+- The text printed after `purix approve` now carries the protection summary. It is stored in the pending request as an optional field; requests stored before this still apply.
+- Review note `intent_scope`: a changed file outside the component whose path, or the identifiers that changed in it, share no word with the request. Word matching only, no model. A human stop for such files exists behind the project setting `scope_stop_on_surprise` (`purix config set scope_stop_on_surprise true`) and is off by default.
+- Review brief at the top of each diff (CLI and MCP, modify): what changed, which files had no test, and up to three places to read first, from facts the run already holds. No model.
+- Run on Linux only with a faked model; nothing was run on Windows or macOS or against a real model.
+
+### 2026-11-28: Round 3, session F: prove the code is real (S4.5, S4.4, S4.6, S4.7, S4.8, S4.12)
+
+All six checks are report-only: they appear as review findings or soft idiom findings and block nothing. Each states what it could not check instead of staying silent.
+
+- **S4.5.** Plain JavaScript in a project with no `tsconfig.json` or `jsconfig.json` is now type-checked with `checkJs` (non-strict, settings on the command line, nothing written to the project). Before this, such a file failed verification with `TS6504` ("enable allowJs"), so every JavaScript change in such a project was refused and none was type-checked. A project's own config always wins. Findings ride the existing idiom channel ("Idiom findings (soft, non-blocking)", rule `checkjs TSxxxx`).
+- **S4.4.** A name imported from an installed package, or a member reached through one, is checked against the installed type declarations (`api_surface`). A package with no declarations installed is listed under "not checked", never passed. TypeScript and JavaScript only; for Python, pyright in verification already reports unknown module members.
+- **S4.6.** A use of an API that the installed declarations mark `@deprecated` is reported (`version_fit`), read from the overload the call resolves to.
+- **S4.7.** A removed export, a changed signature (required parameter added or removed, parameter type changed) or a removed public class member is reported (`breaking_change`), naming the dependent components from the stored `depended_on_by` edges, or "dependents not known" when none are stored.
+- **S4.8.** Less validation, authorisation, error handling or logging in a function that exists before and after is reported as a question (`guard_removal`).
+- **S4.12.** An environment variable that a change newly reads and that no file in the project declares is reported as a question (`undeclared_env`).
+- **Where.** S4.4 to S4.8 and S4.12 run inside the existing change review (`runChangeReview`, one call to the new `verify/review_extras.ts`), so the CLI and the MCP server show the same lines and the same `change_review` event.
+
+### Added (round 3, session H: S6.3, S6.4, S4.11, S4.10 in part, S6.6, 2026-11-28)
+- `purix.policy.json`: one committed policy file with three profiles (relaxed, standard, strict). A profile only tightens the optional checks (diff budget, denied licence classes, waiver cap); no key reaches the trust-gate floor, an unknown key makes the file invalid, and a missing or unusable file means the standard profile and says so. `purix doctor` shows which profile is in force.
+- `purix waive add|list|remove` and `purix.waivers.json`: a finding accepted for a named reason, owner and expiry date. Recorded in the audit chain; the file is not changed if the record cannot be written. A waived finding is shown as waived, never as a pass; an expired waiver is ignored and the finding comes back; floor, secret and injection findings cannot be waived.
+- Licence check on added dependencies, in the change review notes (rule `licence`, report-only): AGPL is forbidden, GPL/LGPL restricted, MPL/EPL/CDDL reciprocal (Google's classes); which classes are denied is the profile's decision. Reads the licence from the installed package, so nothing is sent anywhere; an unknown licence or an uninstalled package is "not checked".
+- Tool catalog: Semgrep 1.186.0 (pip, fully hash-locked, Linux and macOS) with a new `code-scan` capability. Installed only after approval, like every catalog tool. Gitleaks and OSV-Scanner are not added yet (see the handoff).
+- `purix evidence sbom`: a CycloneDX 1.6 bill of materials from package-lock.json, pnpm-lock.yaml, yarn.lock, requirements.txt, poetry.lock and uv.lock. Flat component list with hashes; no dependency graph yet.
+
+### R3-B2 (2026-11-28)
+- Python type check (pyright): a failed download of pyright's own node package (npm `SELF_SIGNED_CERT*`, `ENOTFOUND`, `ECONNREFUSED`, `ETIMEDOUT`, `EAI_AGAIN`) is now reported as `not_installed` with a hint, not as `fail`. It is not a statement about the user's code.
+- pyright now gets `PYRIGHT_PYTHON_CACHE_DIR` under `.purix/tmp/python/pyright_cache`, so the node package is fetched once, not on every verify run.
+
+### 2026-11-27: Round 2, session A: one modify pipeline, a protection summary, `change` as the front door
+
+- **S1.1 / S1.2.** The part of a modify that the CLI (`runModify`) and the MCP tool (`purix_modify`) each carried as a near-copy, from classify and compile through verification, the test-integrity check, review notes, the TrustGate and the Deterministic Override Floor, now lives in one function: `runModifyPipeline` in `packages/core/src/entrypoints/modify_pipeline.ts`. Approval and apply stay in each door, because they really differ: the CLI asks in the terminal, MCP files a request and applies the stored result on a repeat call. No new behaviour: each door passes the same arguments and records the same event details as before. `lifecycle.ts` 808 to 711 lines, `server.ts` 2,152 to 2,052.
+- **S2.2.** One "Protection summary" (Checked / Not checked), built once in `packages/core/src/entrypoints/protection_summary.ts` from what the run actually did, shown by both doors with the same words. A fact that was not measured reads "not recorded".
+- **S1.5.** `purix change` is the documented front door. `purix create` and `purix modify` still work with the same flags and output, are hidden from `purix --help`, and print one line on stderr naming `purix change` (decision D1 not ratified, so option b). Un-hide is one line: `LEGACY_COMMANDS_HIDDEN` in `packages/cli/src/cli/legacy_commands.ts`.
+- **Evidence.** Output-equality tests were written first and recorded from the old code: CLI 6 scenarios, MCP 6 scenarios. They passed on the old code and on the moved code. They then changed only by the added summary lines and the notice line. Run on Linux with a fake model. Nothing ran on Windows or macOS.
+
+### Added (round 2, session C: S3.1, S3.4; S3.2 measured, 2026-11-27)
+- Dependency edges between governed components are now derived from import statements (`depends_on` / `depended_on_by`), at adoption and again each time a change lands, so a contract change re-checks the components that import it. Read from the files of the governed components only, never a repository walk. JavaScript and TypeScript only; a computed import specifier or a package import is not an edge. Measured against TypeScript's own module resolution on Purix's core source: 1,836 true edges, 100% found, 99.1% of the edges derived are true.
+- A verification run that is stopped (deadline or output cap) now takes down its whole process tree, not only the first process: process group on Linux and macOS, `taskkill /T /F` on Windows (the Windows path is not run in this session). Used by the sandboxed test and tool runs.
+- Tests for the two open items from the real-machine run: a real tree past the 20,000-file cap is reported as cut, never as "no test is related".
+
+### Added (master plan S2.1, S2.7, S6.1, S6.2, S2.4; 2026-11-27, round 2 session D)
+- `purix doctor [--json]`: one screen of what is on, off, not checked and not isolated (security gate, syntax and type checks for TypeScript and Python, package existence and advisories, isolation, agent hooks, git hooks, lock file, record, duplication). Facts come from a new core module (`@purix/core/doctor/protection_facts`) that returns data; the command only formats it. It needs no project and no network and creates nothing. A check reads "on" only when its input says on (a pure function with a test over every input combination). Windows, and macOS or Linux without a sandbox tool, read "not isolated". The macOS sandbox path is reported "on" with the note that it has not been run on a Mac.
+- `purix git-hooks install [--strict] | uninstall | status`: installs `pre-commit` and `pre-push` hooks that run `purix check`. It never overwrites a hook it did not write, refuses when `core.hooksPath` is set, works in worktrees, writes LF line endings, and removes only its own hooks. If `purix` cannot be found when git runs the hook, the hook prints a notice and lets the commit through.
+- Python manifests (`requirements.txt`, `pyproject.toml`) get a look-alike check in the security gate: Medium, report-only. Names are normalised the PEP 503 way, and the 5,000 most downloaded PyPI names are never flagged. Measured on the real rule over 15,000 real PyPI names: 18 flagged (0.12%), none in the top 5,000. Recall was not measured on real malicious names.
+- Requirements parsing now handles trailing `\` continuations and skips URL, VCS and path lines instead of reading them as package names.
+- `docs/ci/purix-check.yml`: posts one sticky report comment on the pull request and fails on `purix check --strict` and on nothing else. Least-privilege permissions; pull requests from forks get the report in the job summary only; the description is read only as data. CI cannot render a receipt, so it compares the receipt's chain head with the commits' `Purix-Evidence` trailers and says plainly that this is not a verification of the chain.
+- Package-existence check by default (S2.4): `purix start` asks once whether to send package names to the registry. The default stays OFF behind `PACKAGE_EXISTENCE_ON_BY_DEFAULT` in `packages/core/src/security/dep_lookup_setting.ts` because decision D7 is not ratified.
+- Run on Linux only; nothing was run on Windows or macOS, with a real GitHub runner, or with bubblewrap.
+
+### Changed (master plan S1.3, 2026-11-27)
+- `purix create` and `purix_create` now check the planned files before writing anything: secrets, security gate, compile and tests run in a copy of the project (new `@purix/core/entrypoints/create_verify`, one function both doors call). A plan the gate blocks, that does not compile or whose tests fail stops with the real reason, writes nothing and, over MCP, asks nobody. Before this, create wrote the files into the project first, compiled them after, and ran no security gate and no tests: a plan containing SQL built by string concatenation was created and reported as "created (v1)".
+- A created component is stored as `pass` only when tests exercised every new file; otherwise it stays `pending` and the files are listed as not tested. A `verification_pass` event (stage `create_sandbox`) is recorded either way, so `purix check` and the evidence export read it like an edited component.
+- `--dry-run` / `dryRun: true`: if the check cannot run (no compiler installed, no sandbox) the plan is still shown and marked "Not checked"; a real create stops instead.
+- Run on Linux only: core, cli and mcp-server suites, with the real TypeScript compiler in the MCP end-to-end tests. The CLI `runCreate` path has no automated test (it needs a model); it was typechecked and shares `verifyNewComponent` with the tested MCP path. Nothing was run on Windows.
+
+### Added (scripts, 2026-11-27)
+- `scripts/bench-verification-copy.ts`: times the real verification copy at 1,000 / 5,000 / 20,000 files (median of timed runs). See `docs/MEASUREMENTS-2026-11-27.md`.
+### Changed (master plan S2.5, S2.8, S2.9; 2026-11-27)
+- The deterministic floor now also holds the files that run with a developer's authority or decide whether tests run: composite actions and Dependabot settings, more CI services, Makefile and Taskfile and justfile, git hook folders and managers, `.npmrc` and other install-time settings, `setup.py`, `.vscode` and `.devcontainer`, Compose v2 files (`compose.yaml`), Terraform, Kubernetes and Helm folders, common deploy settings, test-runner configs, snapshots and `conftest.py`. A hit only turns an auto-commit into a human confirmation. The test-runner and snapshot lists come from `language/provider-kit.ts`, so the repair lock and the floor cannot drift. Which names to include is a judgement; no measurement of how often each is abused exists.
+- The test-integrity check now also flags `skipIf`, `fixme`, expected-failure markers (`fails`, `failing`, `fail`) and a bare `return` before the assertions in TypeScript, and in Python `skipIf`, `skipUnless`, `skipTest`, `importorskip`, class-level skip and expected-failure decorators and a bare `return`. Fixed a false positive: adding an assertion inside `it.each(...)` was flagged as "outside any test".
+- Typosquat check: the top 5,000 npm names by downloads (npm-high-impact 1.13.0) are never flagged. Measured on the real rule over 15,916 popular names: 13 of 8,730 unscoped names were flagged (0.15%), 6 after (0.07%), and none in the top 5,000. Widening the compared list made it worse (top 100: 0.46%, top 250: about 1%), so it stays at 30 names. `scripts/typosquat-names.ts` regenerates the list and repeats the measurement. The source warns download counts can be gamed, which is why only the top is kept. Nothing was run on Windows.
+### Added (master plan S1.4, S2.12, S2.6, S2.10, S2.11, 2026-11-27)
+- `purix undo <component>`: puts back the files the newest change replaced. It shows the diff first, refuses if any touched file was edited since or the saved copy is incomplete, records the undo as a new version (so it can be undone), and does not re-run tests. Needs the pre-change copies below, so changes landed before this version cannot be undone.
+- Every landed modify or ingest now keeps the previous text of the files it changed in `.purix/undo/` (self-ignoring, local only; last 20 per component; a file over 5 MB makes the copy incomplete).
+- Report-only review notes on `modify` (CLI and MCP, one shared function): a new import that matches no file or no declared package, a new export no test in the change mentions, a diff past 400 changed lines (a stronger note at 1,000), and files outside the component. They never block. Anything not judged (aliases, Python third-party names) is listed as "not checked". New event kind `change_review`.
+
 ### Added (open items and decisions, 2026-11-24)
 - `purix panel`: Purix line in OpenCode 1.x's sidebar (one plugin file and one `tui.json` entry; never touches what it did not write). Not checked in a live OpenCode session.
 - Dashboard: `purix check` state on each project card (background, read-only, never shown as clean when it could not run) and a per-agent split on the project page.

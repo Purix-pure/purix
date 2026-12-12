@@ -113,7 +113,7 @@ export function renderHome(src: DashboardSource, view: View): string {
   const strip = `<div class="strip">
     ${tile(int(rows.length), "projects governed", "measured", "projects")}
     ${tile(int(sum((s) => s.components ?? 0)), "components", "measured", "components")}
-    ${tile(int(sum((s) => s.changesLanded)), "changes landed", "measured", "landed")}
+    ${tile(int(sum((s) => s.landed?.changeSets ?? s.changesLanded)), sum((s) => s.landed?.multiStepSets ?? 0) > 0 ? `change sets landed (${int(sum((s) => s.changesLanded))} component changes)` : "changes landed", "measured", "landed")}
     ${tile(int(sum((s) => s.stopped.total)), "stopped before landing", "measured", "stopped")}
     ${tile(int(testsPassed), `tests passed (${int(verifs)} runs counted, ${int(verifsNo)} not)`, "measured", "tests")}
     ${tile(usd(withSpend.reduce((n, r) => n + (r.all?.spend?.spentUsd ?? 0), 0)), "spent on model calls", "estimated", "spend")}
@@ -427,6 +427,7 @@ export function receiptLines(c: ChangeRecord, s: ProjectSummary, chain: { valid:
   const notChecked = [...c.notTested.map((f) => `${red.alias("file", f)} (no test ran it)`), ...c.notChecked.map((f) => `${red.alias("file", f)} (no checker for its language)`)];
   return [
     ["Change", `${c.operation ?? "operation not recorded"}`],
+    ["Change set", c.changeSetId ? `${c.changeSetId}: ${c.landedSteps ?? 1} step${(c.landedSteps ?? 1) === 1 ? "" : "s"} landed together (${(c.landedComponents ?? []).map((x) => red.alias("component", x)).join(", ")})` : c.landedKind ? "landed on its own (counted as a change set of one step)" : "not landed"],
     ["Agent", `${red.alias("agent", c.agent) || "not recorded"}     Component  ${red.alias("component", c.component) || "none"}     Result  ${changeResultWord(c)}${c.approvals.asked > 0 ? `, ${c.approvals.approved > 0 ? "approved by you" : "not approved"}` : ""}`],
     ["Checked", checked],
     ["Isolation", c.isolation === null ? "not recorded" : c.isolation === "none" ? "none: tests ran without isolation" : c.isolation],
@@ -445,6 +446,16 @@ export function receiptLines(c: ChangeRecord, s: ProjectSummary, chain: { valid:
   ];
 }
 
+/**
+ * R8-X: the rework answer for a receipt. A change set of several steps has one record but one landed kind (the last step's) and one component
+ * (the first step's), so judging it on those two would call a set "an untrack" or "an adopt" because of its last step. It says plainly that a
+ * set is not judged as a whole. A set of one step, and every change that landed on its own, is judged as before.
+ */
+export function reworkForReceipt(c: Pick<ChangeRecord, "changeSetId" | "landedSteps">, judge: () => ChangeRework | null): ChangeRework | null {
+  if (c.changeSetId && (c.landedSteps ?? 1) > 1) return { state: "not_judged", reason: `this is a change set of ${c.landedSteps} steps, and rework is judged for one component at a time, not for a set as a whole` };
+  return judge();
+}
+
 /** The receipt lines for one change, with the chain entry matched and the chain checked. One function for the page and for `purix receipt`. */
 export function receiptFor(ledger: Ledger, c: ChangeRecord, verifyChain: DashboardSource["verifyChain"], red: Redactor): { lines: ReturnType<typeof receiptLines>; s: ProjectSummary; chain: { valid: boolean; recordCount?: number } | null; entryId: number | null } {
   const s = ledger.summary();
@@ -459,7 +470,7 @@ export function receiptFor(ledger: Ledger, c: ChangeRecord, verifyChain: Dashboa
     }
   }
   // Same rule as the project-level Rework number (state/rework.ts), asked about this one change. An entry that cannot be matched reads "not judged", never "none".
-  const rework = c.landedKind && c.component && landedAt ? reworkOfChange(rows.rows, c.component, c.landedKind, landedAt, new Date()) : null;
+  const rework = reworkForReceipt(c, () => (c.landedKind && c.component && landedAt ? reworkOfChange(rows.rows, c.component, c.landedKind, landedAt, new Date()) : null));
   return { lines: receiptLines(c, s, chain, entryId, red, rework), s, chain, entryId };
 }
 

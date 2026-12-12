@@ -44,6 +44,11 @@ export interface StartDeps {
   probe(providerId: string): Promise<{ ok: true; provider: string; model: string } | { ok: false; message: string }>;
   /** Runs `purix connect` (detect or ask which agent, then offer the hook). Resolves to its exit code. */
   runConnect(): Promise<number>;
+  /**
+   * S2.4: the one question about sending package names to a registry. Optional so the flow runs without it. `decided` is true when an answer is
+   * already stored, the variable is deciding, or this is CI. `defaultYes` is what Enter means (the shipped default is no until D7 is ratified).
+   */
+  lookup?: { decided(): boolean; disclosure: string; defaultYes: boolean; save(state: "on" | "off"): void };
 }
 
 /** Thrown by askSecret / answers when the person cancels. */
@@ -266,6 +271,17 @@ async function guided(io: StartIO, deps: StartDeps): Promise<number> {
   } else {
     io.log("   Not checked. The first real request will be the first test.");
     summary.check = "not run";
+  }
+
+  // ---- package check: one question, asked here so it is reached even when the agent step is skipped. `purix connect` asks it only when no
+  // answer is stored, so after this it does not ask again. -------------------------------------------------------------------------
+  if (deps.lookup !== undefined && !deps.lookup.decided()) {
+    io.log("");
+    io.log("Package check (one question).");
+    io.log(deps.lookup.disclosure);
+    const on = await yesNo(io, "Send package names to the registry to check that packages a change adds really exist?", deps.lookup.defaultYes);
+    deps.lookup.save(on ? "on" : "off");
+    io.log(on ? "   Package check is on. `purix lookup off` turns it off." : "   Package check stays off. `purix lookup on` turns it on later.");
   }
 
   // ---- 3. agent ------------------------------------------------------------------------------------------------------------------

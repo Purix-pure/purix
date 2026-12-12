@@ -19,7 +19,7 @@ export const PAGE_PATH = "docs/WHAT_PURIX_CHECKS.md";
 export const HEADLINE = [
   { label: "Languages", ids: ["COMPL-009", "BETA-SCOPE-UNSUPPORTED-LANG"] },
   { label: "Hooks", ids: ["README-017", "README-034"] },
-  { label: "Isolation", ids: ["README-026", "README-027"] },
+  { label: "Isolation", ids: ["README-026", "R7Y-README-23"] },
   { label: "Confidence cutoff", ids: ["README-028"] },
   { label: "Secrets", ids: ["README-032"] },
   { label: "Dependency scan", ids: ["COMPL-004", "README-033"] },
@@ -91,7 +91,7 @@ function bulletsFor(rows, { withNote = false } = {}) {
 export function render(ledger, clientRuns) {
   const rows = ledger.claims;
   const byId = new Map(rows.map((r) => [r.id, r]));
-  const runs = clientRuns?.runs ?? [];
+  const runs = (clientRuns?.runs ?? []).filter((r) => r.current !== false);
   const count = (s) => rows.filter((r) => r.status === s).length;
 
   const missing = HEADLINE.flatMap((h) => h.ids).filter((id) => !byId.has(id));

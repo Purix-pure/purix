@@ -1,0 +1,13 @@
+{
+  "id": "bad-anchor-ambiguous",
+  "kind": "bad",
+  "origin": "constructed",
+  "expected": "refuse",
+  "why": "The recorded edit names text that occurs twice, so the compiler cannot know which place was meant.",
+  "component": "codes",
+  "adopt": [
+    "codes.ts"
+  ],
+  "source": "packages/core/src/llm/prompts/edit_kinds.ts: old_text must occur exactly once in the file",
+  "reasonIncludes": "ambiguous, refusing to guess"
+}

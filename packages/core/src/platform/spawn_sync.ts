@@ -70,6 +70,12 @@ export interface SpawnSyncOptions {
   deadlineMs?: number;
   /** Overrides the tier's output cap (per stream) for this call. Must be a positive finite number, else the tier's value is used. */
   maxOutputBytes?: number;
+  /**
+   * S3.4 / F1: when the call is stopped (deadline or output cap), take down the child's WHOLE process tree, not only the child.
+   * Off by default because it runs the command under a small supervisor process (about one extra Node start, tens of ms), which a
+   * cheap probe such as `tool --version` should not pay. The places that run code under test turn it on (sandbox_exec.ts).
+   */
+  treeKill?: boolean;
 }
 
 /**
@@ -116,6 +122,123 @@ export function stopFromErrorCode(code: string | undefined): SpawnStop {
 }
 
 /**
+ * The supervisor: a few lines of Node run with `node -e`, the same way repo_lock.ts runs its heartbeat worker, so there is no
+ * extra file to ship. It reads {bin, args, cwd, env, deadlineMs, maxOutputBytes} from stdin, starts the real command in its own
+ * process group (POSIX) and enforces the deadline and the output cap asynchronously, so on a stop it can kill the whole tree:
+ *   POSIX    process.kill(-pid, "SIGKILL") signals the group the child leads (it was started detached, so it leads one).
+ *   Windows  `taskkill /pid <pid> /T /F` walks the child tree. It must run while the child is still alive: taskkill cannot find
+ *            the descendants of a process that already exited. That holds here because the kill is issued on the deadline.
+ * This is the approach execa's `killDescendants` takes. It prints ONE JSON line: exit code, signal, stop reason, base64 output.
+ */
+const SUPERVISOR_SOURCE = `
+const { spawn, spawnSync } = require("node:child_process");
+let input = "";
+process.stdin.setEncoding("utf8");
+process.stdin.on("data", (d) => { input += d; });
+process.stdin.on("end", () => {
+  const p = JSON.parse(input);
+  const win = process.platform === "win32";
+  const out = [], err = [];
+  let outN = 0, errN = 0, stopped, message, finished = false, child;
+  const emit = (o) => {
+    if (finished) return;
+    finished = true;
+    o.stdout = Buffer.concat(out).toString("base64");
+    o.stderr = Buffer.concat(err).toString("base64");
+    const so = process.stdout;
+    so.write(JSON.stringify(o) + "\\n", () => process.exit(0));
+  };
+  const killTree = () => {
+    if (!child || child.pid === undefined) return;
+    try {
+      if (win) spawnSync("taskkill", ["/pid", String(child.pid), "/T", "/F"], { windowsHide: true, stdio: "ignore" });
+      else process.kill(-child.pid, "SIGKILL");
+    } catch (e) { /* the group is already gone */ }
+    try { child.kill("SIGKILL"); } catch (e) { /* already gone */ }
+  };
+  try {
+    child = spawn(p.bin, p.args, { cwd: p.cwd, env: p.env, stdio: ["ignore", "pipe", "pipe"], detached: !win, windowsHide: true, shell: false, windowsVerbatimArguments: p.verbatim === true });
+  } catch (e) {
+    return emit({ exitCode: null, code: e && e.code, message: String(e && e.message) });
+  }
+  const stop = (why, msg) => { if (stopped) return; stopped = why; message = msg; killTree(); setTimeout(() => emit({ exitCode: null, stopped, message }), 2000).unref(); };
+  const timer = setTimeout(() => stop("timeout", "deadline of " + p.deadlineMs + " ms passed; the process tree was killed"), p.deadlineMs);
+  child.stdout.on("data", (b) => { outN += b.length; if (outN > p.maxOutputBytes) stop("output_limit", "output passed " + p.maxOutputBytes + " bytes; the process tree was killed"); else out.push(b); });
+  child.stderr.on("data", (b) => { errN += b.length; if (errN > p.maxOutputBytes) stop("output_limit", "output passed " + p.maxOutputBytes + " bytes; the process tree was killed"); else err.push(b); });
+  child.on("error", (e) => { clearTimeout(timer); emit({ exitCode: null, code: e && e.code, message: String(e && e.message) }); });
+  child.on("close", (code, signal) => {
+    clearTimeout(timer);
+    if (stopped) emit({ exitCode: null, stopped, message });
+    else emit({ exitCode: code, signal: signal || undefined });
+  });
+});
+`;
+
+interface SupervisorReply {
+  exitCode: number | null;
+  signal?: string;
+  stopped?: SpawnStop;
+  code?: string;
+  message?: string;
+  stdout?: string;
+  stderr?: string;
+}
+
+/** The result of running `bin args` under the supervisor. Same shape as the plain path, so no caller can tell the two apart. */
+function spawnSupervised(bin: string, args: string[], opts: SpawnSyncOptions, budget: { deadlineMs: number; maxOutputBytes: number }, started: number): SpawnSyncResult {
+  // On Windows a bare `npm` or `pnpm` is a .cmd shim that must be run through cmd.exe. cross-spawn already knows how to resolve
+  // that; its parser is reused so the supervised path starts exactly what the plain path would have started.
+  let realBin = bin;
+  let realArgs = args;
+  let verbatim = false;
+  const parse = (crossSpawn as unknown as { _parse?: (c: string, a: string[], o: object) => { command: string; args: string[]; options?: { windowsVerbatimArguments?: boolean } } })._parse;
+  if (process.platform === "win32" && typeof parse === "function") {
+    const parsed = parse(bin, args, { cwd: opts.cwd, env: opts.env });
+    realBin = parsed.command;
+    realArgs = parsed.args;
+    verbatim = parsed.options?.windowsVerbatimArguments === true;
+  }
+  const payload = JSON.stringify({ bin: realBin, args: realArgs, cwd: opts.cwd, env: opts.env, deadlineMs: budget.deadlineMs, maxOutputBytes: budget.maxOutputBytes, verbatim });
+  const grace = 5_000; // the supervisor kills at the deadline itself; this outer limit only catches a supervisor that hangs
+  const outer = crossSpawn.sync(process.execPath, ["-e", SUPERVISOR_SOURCE], {
+    input: Buffer.from(payload, "utf-8"),
+    encoding: "buffer",
+    timeout: budget.deadlineMs + grace,
+    killSignal: "SIGKILL",
+    maxBuffer: Math.ceil((budget.maxOutputBytes * 2 * 4) / 3) + 1024 * 1024,
+  });
+  const durationMs = Date.now() - started;
+  const empty = { toString: () => "" };
+  let reply: SupervisorReply | null = null;
+  try {
+    const line = (outer.stdout ?? Buffer.alloc(0)).toString("utf-8").trim().split("\n").pop() ?? "";
+    reply = JSON.parse(line) as SupervisorReply;
+  } catch {
+    reply = null;
+  }
+  if (!reply) {
+    const code = (outer.error as NodeJS.ErrnoException | undefined)?.code;
+    return { exitCode: null, stdout: empty, stderr: { toString: () => String(outer.error?.message ?? "the process supervisor returned no result") }, stopped: stopFromErrorCode(code), durationMs };
+  }
+  if (reply.stopped === "timeout" || reply.stopped === "output_limit") {
+    return { exitCode: null, stdout: empty, stderr: { toString: () => reply?.message ?? "" }, stopped: reply.stopped, durationMs };
+  }
+  if (reply.code !== undefined || (reply.exitCode === null && reply.signal === undefined)) {
+    return { exitCode: null, stdout: empty, stderr: { toString: () => reply?.message ?? "" }, stopped: stopFromErrorCode(reply.code), durationMs };
+  }
+  const so = Buffer.from(reply.stdout ?? "", "base64");
+  const se = Buffer.from(reply.stderr ?? "", "base64");
+  const signalled = reply.exitCode === null && typeof reply.signal === "string";
+  return {
+    exitCode: reply.exitCode,
+    stdout: { toString: () => so.toString("utf-8") },
+    stderr: { toString: () => se.toString("utf-8") },
+    ...(signalled ? { stopped: "signal" as const, signal: reply.signal as string } : {}),
+    durationMs,
+  };
+}
+
+/**
  * `command` is the full argv, e.g. ["bwrap", "--ro-bind", ...] or
  * ["npm", "audit", "--json"] — command[0] is the binary, the rest are
  * its arguments, matching how every existing call site already builds
@@ -128,8 +251,9 @@ export function stopFromErrorCode(code: string | undefined): SpawnStop {
  *
  * Every call now runs under a deadline and an output cap from TIER_BUDGETS. When one is hit the shape is unchanged
  * (exitCode: null, empty stdout, the error text on stderr) and `stopped` says which it was, so a caller that cares can tell a
- * timeout or an overflow from a missing binary. Known limit: this is a synchronous call, so on a timeout only the direct child
- * is killed; a grandchild it started may outlive it. A tree kill needs the async form (research 02 §1.1, option C).
+ * timeout or an overflow from a missing binary. Known limit of the plain path: this is a synchronous call, so on a timeout only the
+ * direct child is killed; a grandchild it started may outlive it. `treeKill: true` closes that (S3.4): the call keeps its
+ * synchronous shape but runs the command under an async supervisor that kills the whole tree on a stop. Not run on Windows yet.
  */
 export function spawnSync(command: string[], opts: SpawnSyncOptions = {}): SpawnSyncResult {
   const [bin, ...args] = command;
@@ -138,6 +262,7 @@ export function spawnSync(command: string[], opts: SpawnSyncOptions = {}): Spawn
   }
   const budget = resolveSpawnBudget(opts);
   const started = Date.now();
+  if (opts.treeKill === true) return spawnSupervised(bin, args, opts, budget, started);
   const result = crossSpawn.sync(bin, args, {
     cwd: opts.cwd,
     env: opts.env,

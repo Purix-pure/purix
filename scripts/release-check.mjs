@@ -155,7 +155,7 @@ if (packOk) {
 if (shared) {
   const r = step("MCP server handshake + tool calls (smoke test)", "node scripts/smoke-test.mjs", "Proves a coding agent can connect and call tools.");
   rmSync(join(root, "purix-mcp-report.md"), { force: true });
-  const m = r.out.match(/Tool discovery \(found (\d+)\)/);
+  const m = r.out.match(/Tool discovery \(found (\d+)/);
   if (m) console.log(`             tools discovered: ${m[1]}`);
 }
 sstep("Full test suite", "pnpm exec turbo run test --force --concurrency=1", "All unit and integration tests, every package.", {
@@ -206,6 +206,7 @@ if (mode === "full") {
     else if (!owners.split("\n").some((l) => l.trim() && !l.trim().startsWith("#"))) problems.push(".github/CODEOWNERS has no active rule (every line is a comment)");
     try {
       for (const r of readJson(join(root, "docs", "client-runs.json")).runs ?? []) {
+        if (r.current === false) continue; // marked not current through real-agent-kit.mjs mark: it makes no claim
         if (typeof r.version !== "string" || /^\s*$|^<.*>$/.test(r.version)) problems.push(`docs/client-runs.json: the ${r.client} run has no real version ("${r.version}")`);
       }
     } catch (e) { problems.push(`docs/client-runs.json cannot be read: ${e.message}`); }

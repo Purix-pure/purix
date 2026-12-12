@@ -54,6 +54,40 @@ export interface ResolveVerificationFailure {
   infrastructure?: { kind: InfrastructureKind; actionHint?: string };
 }
 
+/**
+ * R3-E: what a PASSING verification noticed beyond "it passed", recorded through the existing `change_review` event (report-only: nothing
+ * here decides anything). Names and counts only, never a file's text. Called for every way a pass is reached: first try, repaired, escalated.
+ *   changed_lines_no_test_ran   executable changed lines no test ran (S4.1)
+ *   surviving_mutant            small edits to the changed lines that no selected test noticed (S4.2)
+ *   pre_existing_test_failure   tests that failed on the unmodified code too, so were not blocked (S4.3)
+ * `not_checked` counts what could not be judged: changed files with no coverage figure, and mutants that crashed, timed out or were not run.
+ */
+export function recordVerificationFindings(componentId: string, operation: string, stage: string, verification: SandboxVerificationResult): void {
+  if (verification.status !== "pass") return;
+  const rules: Record<string, number> = {};
+  const files = new Set<string>();
+  const uncovered = verification.changedCoverage?.uncovered ?? {};
+  const noTest = Object.values(uncovered).reduce((n, lines) => n + lines.length, 0);
+  if (noTest > 0) {
+    rules["changed_lines_no_test_ran"] = noTest;
+    for (const f of Object.keys(uncovered)) files.add(f);
+  }
+  const m = verification.mutation;
+  if (m && m.survived.length > 0) {
+    rules["surviving_mutant"] = m.survived.length;
+    for (const sv of m.survived) files.add(sv.file);
+  }
+  const pre = verification.preExistingFailures?.length ?? 0;
+  if (pre > 0) rules["pre_existing_test_failure"] = pre;
+  const notChecked = (verification.changedCoverage?.notMeasured.length ?? 0) + (m ? m.errored + m.timedOut + m.notRun : 0);
+  if (Object.keys(rules).length === 0 && notChecked === 0) return;
+  try {
+    recordEvent("change_review", { component_id: componentId, operation, detail: { source: "verification", stage, rules, not_checked: notChecked, files: [...files] } });
+  } catch {
+    // The event stream is a side channel; the result the caller prints is unchanged.
+  }
+}
+
 /** Seams for tests: the sandbox and the two repair stages. Production callers pass nothing and get the real ones. */
 export interface ResolveVerificationDeps {
   verify: typeof verifyInSandbox;
@@ -149,6 +183,7 @@ export async function resolveVerification(
       operation,
       detail: { stage: verificationStageLabel, isolation: verification.isolation, ...(verification.notTested ? { not_tested: verification.notTested } : {}), ...searchCutDetail(verification), ...securityNotesDetail(verification), ...metricsDetail(verification) },
     });
+    recordVerificationFindings(componentId, operation, verificationStageLabel, verification);
     return { finalFiles: candidateFiles, fromEscalation: false, verification };
   }
 
@@ -181,6 +216,7 @@ export async function resolveVerification(
 
   const healed = await heal(componentId, operation, originalFiles, compiledCandidates, verification.reason, targetDir);
   if (healed.ok) {
+    if (healed.verification) recordVerificationFindings(componentId, operation, verificationStageLabel, healed.verification);
     return {
       finalFiles: healed.files!.map((f) => ({ path: f.path, new_content: f.new_content })),
       fromEscalation: false,
@@ -212,6 +248,7 @@ export async function resolveVerification(
     // what actually went wrong (a type error, a broken test) from the person.
     return { ok: false, reason: `${verification.reason}\n\n  Self-healing and escalation could not produce a passing fix: ${esc.reason}` };
   }
+  if (esc.verification) recordVerificationFindings(componentId, operation, verificationStageLabel, esc.verification);
   return {
     finalFiles: esc.files!.map((f) => ({ path: f.path, new_content: f.new_content })),
     fromEscalation: true,

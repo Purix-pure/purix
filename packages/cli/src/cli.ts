@@ -46,6 +46,7 @@ import { realpathSync } from "node:fs";
 import { PURIX_VERSION } from "./version.js";
 import { logError } from "./telemetry/log.js";
 import { failureMessage } from "./cli/failure_text.js";
+import { LEGACY_COMMANDS_HIDDEN } from "./cli/legacy_commands.js";
 
 const MODE = process.env.PURIX_DEBUG_TIMING === "1";
 const timingState = {
@@ -103,7 +104,11 @@ const COMMAND_REGISTRY_SPECS = [
   { name: "registerDigestCommand", importer: () => import("./cli/commands/digest.js"), exportName: "registerDigestCommand" },
   { name: "registerReceiptCommand", importer: () => import("./cli/commands/receipt.js"), exportName: "registerReceiptCommand" },
   { name: "registerLookupCommands", importer: () => import("./cli/commands/lookup.js"), exportName: "registerLookupCommands" },
+  { name: "registerDoctorCommands", importer: () => import("./cli/commands/doctor.js"), exportName: "registerDoctorCommands" },
+  { name: "registerGitHooksCommands", importer: () => import("./cli/commands/githooks.js"), exportName: "registerGitHooksCommands" },
   { name: "registerPanelCommand", importer: () => import("./cli/commands/panel.js"), exportName: "registerPanelCommand" },
+  { name: "registerUndoCommand", importer: () => import("./cli/commands/undo.js"), exportName: "registerUndoCommand" },
+  { name: "registerWaiveCommand", importer: () => import("./cli/commands/waive.js"), exportName: "registerWaiveCommand" },
 ] as const;
 
 // Maps each top-level command name a user can type to the spec (by `name`,
@@ -158,7 +163,11 @@ const COMMAND_NAME_TO_SPEC: Record<string, (typeof COMMAND_REGISTRY_SPECS)[numbe
   digest: "registerDigestCommand",
   receipt: "registerReceiptCommand",
   lookup: "registerLookupCommands",
+  doctor: "registerDoctorCommands",
+  "git-hooks": "registerGitHooksCommands",
   panel: "registerPanelCommand",
+  undo: "registerUndoCommand",
+  waive: "registerWaiveCommand",
 };
 
 /**
@@ -289,6 +298,12 @@ const READ_ONLY_COMMANDS = new Set([
   "evidence export",
   "evidence report",
   "evidence trailer",
+  // 2026-12-10: `evidence sbom` reads the project's lock files and needs no store (it writes only the --out file, like `evidence trailer`).
+  // `budget show` reads one row; its only write is the one-time CREATE TABLE IF NOT EXISTS, which already retries under SQLite contention
+  // (ADR-042, budget_worktree.test.ts). Before this they took the repository lock and ran reconcile, about 330 ms more than `status`.
+  "evidence sbom",
+  "budget",
+  "budget show",
   // Reads the store (never writes it) and writes only purix.lock.json at the project root.
   "lock",
   // Write only the agent's own config (connect) or the user's session under ~/.purix (login, logout). None of them
@@ -333,6 +348,12 @@ const READ_ONLY_COMMANDS = new Set([
   "lookup status",
   "lookup on",
   "lookup off",
+  // Read settings and git's own files; `git-hooks` writes only inside .git/hooks. Neither opens the project record.
+  "doctor",
+  "git-hooks",
+  "git-hooks install",
+  "git-hooks uninstall",
+  "git-hooks status",
   "panel",
 ]);
 
@@ -344,7 +365,7 @@ const READ_ONLY_COMMANDS = new Set([
 async function listProjectAfter(actionCommand: Command): Promise<void> {
   try {
     const name = commandPath(actionCommand);
-    if (["connect", "start", "login", "logout", "mcp-serve", "dashboard", "statusline", "panel"].includes(name) || name.startsWith("lookup") || name === "hook" || name.startsWith("hook ") || name.startsWith("telemetry")) return;
+    if (["connect", "start", "login", "logout", "mcp-serve", "dashboard", "statusline", "panel"].includes(name) || name.startsWith("lookup") || name === "doctor" || name.startsWith("git-hooks") || name === "hook" || name.startsWith("hook ") || name.startsWith("telemetry")) return;
     // `purix check --no-register`: the dashboard looking at a project is not the project being used, so it must not move "last seen".
     if (name === "check" && actionCommand.opts().register === false) return;
     const { storeExists } = await import("@purix/core/manifest/store");
@@ -470,9 +491,9 @@ function reportCommandFailure(err: unknown): void {
  * command can never go missing from help.
  */
 export const HELP_GROUPS: readonly { heading: string; commands: readonly string[] }[] = [
-  { heading: "Start here", commands: ["start", "connect", "create", "change", "check", "tools"] },
-  { heading: "Everyday work", commands: ["modify", "adopt", "index", "status", "remember", "approve", "deny"] },
-  { heading: "Evidence and trust", commands: ["evidence", "lock", "stats", "dashboard", "watch", "digest", "receipt", "feedback", "audit-log", "audit"] },
+  { heading: "Start here", commands: ["start", "connect", ...(LEGACY_COMMANDS_HIDDEN ? [] : ["create"]), "change", "check", "tools"] },
+  { heading: "Everyday work", commands: [...(LEGACY_COMMANDS_HIDDEN ? [] : ["modify"]), "undo", "adopt", "index", "status", "remember", "approve", "deny"] },
+  { heading: "Evidence and trust", commands: ["evidence", "waive", "lock", "stats", "dashboard", "watch", "digest", "receipt", "feedback", "audit-log", "audit"] },
   { heading: "Account and setup", commands: ["login", "logout", "config", "budget", "provider", "secret", "lang", "tier-status", "lookup", "panel"] },
   { heading: "Advanced and operator", commands: ["ingest", "migration", "library", "mcp-serve", "backup", "reconcile", "diagnostics", "delete", "telemetry"] },
 ];
@@ -506,7 +527,7 @@ function createBaseProgram(): Command {
         "",
         "First steps:",
         "  purix start                             set up in a few questions: model provider, your API key, your coding agent",
-        '  purix create "what you want to build"   plan it, review the files, approve before anything is written',
+        '  purix change "what you want to build"   plan it, review the files, approve before anything is written',
         "  purix connect                           let your coding agent (Claude Code, Cursor, Codex, OpenCode, ...) use Purix",
         "  purix check                             see whether governed files still match what Purix recorded",
         "  purix approve --list                    answer a request your coding agent is waiting on",
@@ -522,12 +543,9 @@ function createBaseProgram(): Command {
       const start = new Set(["init", "setup", "new", "scaffold", "bootstrap", "install", "begin"]);
       if (start.has(unknown)) {
         write(`There is no "${unknown}" step. First-time setup is: purix start\n`);
-        write('  Start a project:           purix create "what you want to build"\n');
+        write('  Start a project:           purix change "what you want to build"\n');
         write("  Connect your coding agent: purix connect\n");
         write("  Install a tool it needs:   purix tools\n");
-      } else if (unknown === "doctor") {
-        write('  Did you mean "purix hooks doctor"? It checks each installed agent hook.\n');
-        write('  Run "purix --help" to see every command.\n');
       } else {
         write('  Run "purix --help" to see every command.\n');
       }
@@ -555,6 +573,9 @@ function createBaseProgram(): Command {
 
   // Part 2: global quiet flag, alongside the existing preAction hook.
   program.option("-q, --quiet", "suppress non-essential output");
+  // WP-3.3: never ask a question. Behave as if there were no terminal, even in one (also PURIX_NO_INPUT=1, read in core's cli-io/confirm.ts).
+  // It can only stop a question being put; it never answers one, so it cannot approve a diff. See docs/NON_INTERACTIVE.md.
+  program.option("--no-input", "never ask a question: behave as if there were no terminal, even in one (also PURIX_NO_INPUT=1)");
 
   // §7.3: startup reconciliation runs before ANY *mutating* command
   // touches the manifest — a crash-interrupted operation from a prior
@@ -570,6 +591,8 @@ function createBaseProgram(): Command {
   // command.
   program.hook("preAction", async (thisCommand, actionCommand) => {
     setQuiet(Boolean(thisCommand.opts().quiet));
+    // Commander turns `--no-input` into `input: false`. Set before anything below can reach a prompt.
+    if (thisCommand.opts().input === false) (await import("@purix/core/cli-io/confirm")).setNoInput();
     // N-3: run from the project root, not from whatever subfolder the command was typed in. Everything
     // below (state, lock, manifest) resolves from the current directory, so this one step makes a run from
     // src/components use the project's state instead of creating a stray .purix there. `connect` and `start`

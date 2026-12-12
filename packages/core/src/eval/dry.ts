@@ -8,6 +8,7 @@
 // run prints say nothing about any real model. The report says so on its first line.
 import { createHash } from "node:crypto";
 import type { CallContext, CallModel, ModelReply } from "./runner.js";
+import { CHARS_PER_TOKEN } from "../llm/context/tokens.js";
 import type { PromptPair } from "../llm/prompts/frames.js";
 import { splitFile } from "./line_ops.js";
 
@@ -18,7 +19,7 @@ function unit(text: string): number {
 }
 
 const hash2 = (line: string) => createHash("sha1").update(line.replace(/[ \t\r]+$/, "")).digest("hex").slice(0, 2);
-const tokens = (s: string) => Math.ceil(s.length / 3.5);
+const tokens = (s: string) => Math.ceil(s.length / CHARS_PER_TOKEN);
 
 function reply(prompt: PromptPair, text: string): ModelReply {
   return { text, inputTokens: tokens(prompt.system) + tokens(prompt.user), outputTokens: tokens(text) };

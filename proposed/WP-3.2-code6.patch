@@ -1,0 +1,458 @@
+diff -ruN -x node_modules -x dist -x .turbo -x '*.tsbuildinfo' pristine/docs/CHECK.md c2-scratch/docs/CHECK.md
+--- pristine/docs/CHECK.md	2026-11-25 18:45:56.000000000 +0000
++++ c2-scratch/docs/CHECK.md	2026-12-07 11:21:50.542658393 +0000
+@@ -23,6 +23,8 @@
+ 
+ ## Exit codes
+ 
++The full list for every `purix` command, 0 to 5, is in `docs/EXIT_CODES.md`. These are the rows that apply to `purix check`.
++
+ | Code | Meaning |
+ |---|---|
+ | 0 | Nothing wrong found. Without `--strict`, skipped items still exit 0 and are printed with a warning mark. |
+diff -ruN -x node_modules -x dist -x .turbo -x '*.tsbuildinfo' pristine/docs/CLI_JSON.md c2-scratch/docs/CLI_JSON.md
+--- pristine/docs/CLI_JSON.md	2026-12-07 09:49:00.000000000 +0000
++++ c2-scratch/docs/CLI_JSON.md	2026-12-07 11:26:49.910695778 +0000
+@@ -8,10 +8,10 @@
+ | --- | --- |
+ | `schema` | `purix.<command>` (a name). `purix check` keeps its older number `1`; see below. |
+ | `version` | `1`. A whole number, raised only when an existing field changes meaning. |
+-| `exitCode` | The exit code the process ends with (`docs/EXIT_CODES.md` is not written yet; the map is `core/src/cli-io/exit_codes.ts`). |
++| `exitCode` | The exit code the process ends with (the full list is [docs/EXIT_CODES.md](EXIT_CODES.md); the map is `core/src/cli-io/exit_codes.ts`). |
+ | `exitWord` | Its word from `EXIT_WORDS` (`ok`, `check_failed`, `usage`, ...). |
+ 
+-Fields are only added. A command's own fields come after the envelope.
++Fields are only added. A command's own fields come after the envelope. What a script may depend on, and what may change inside a version, is in [docs/OUTPUT_STABILITY.md](OUTPUT_STABILITY.md).
+ 
+ ## Commands
+ 
+diff -ruN -x node_modules -x dist -x .turbo -x '*.tsbuildinfo' pristine/docs/EXIT_CODES.md c2-scratch/docs/EXIT_CODES.md
+--- pristine/docs/EXIT_CODES.md	1970-01-01 00:00:00.000000000 +0000
++++ c2-scratch/docs/EXIT_CODES.md	2026-12-07 11:23:35.667152846 +0000
+@@ -0,0 +1,36 @@
++# Exit codes
++
++This is the one list of the codes the `purix` command ends with. The source is `packages/core/src/cli-io/exit_codes.ts` (`EXIT` and `EXIT_WORDS`); `packages/cli/src/cli.ts` keeps a mirror of it in `exitCodeForFailure`, and `packages/cli/src/cli.exit_codes.test.ts` pins the two together. A test (`packages/core/src/cli-io/exit_codes_doc.test.ts`) reads `EXIT`, `EXIT_WORDS` and the table below and fails when they differ. The numbers are public: a version has been published to npm, so a code is never renumbered, and a new code is only ever added (`docs/OUTPUT_STABILITY.md`).
++
++| Code | Name in `EXIT` | Word | When | The line of code |
++|---|---|---|---|---|
++| 0 | `OK` | `ok` | The command did what was asked. | `OK: 0,` |
++| 1 | `CHECK_FAILED` | `check_failed` | `purix check` found a problem, or any ordinary failure of any other command. | ``CHECK_FAILED: 1, // `purix check` found a problem; also any ordinary failure`` |
++| 2 | `USAGE` | `usage` | Invalid usage: a bad flag, an unknown command, a missing argument. | `USAGE: 2, // invalid usage (bad flag, unknown command)` |
++| 3 | `LOGIN_REQUIRED` | `login_required` | The server answered 401, or there is no session. | `LOGIN_REQUIRED: 3, // server said 401, or no session` |
++| 4 | `CLIENT_TOO_OLD` | `client_too_old` | The server answered 426. | `CLIENT_TOO_OLD: 4, // server said 426` |
++| 5 | `INTEGRITY` | `integrity` | The audit chain or a signature failed. | `INTEGRITY: 5, // audit chain or signature failure` |
++| 6 | `APPROVAL_NEEDED` | `approval_needed` | A person had to decide, nobody could answer (no terminal, closed input, `--no-input`), and nothing was changed. | `APPROVAL_NEEDED: 6, // a person had to decide and nobody could answer; nothing was changed` |
++
++The words are the ones `--json` output carries in its `exitWord` field (`docs/CLI_JSON.md`). A code that is not in this table is written as `other`.
++
++## Code 1 covers two things
++
++Code 1 means both "the check found a problem" and "an ordinary failure" (an unknown language, a missing provider, a refused question, a store that cannot be read). A script cannot tell the two apart by the code alone. With `--json` the document tells them apart, by its `schema` and its own fields:
++
++- `purix check --json` carries `"schema": 1` (a number, kept from before the common envelope existed) and `outcome`. In `core/src/entrypoints/check.ts` the code is `const exitCode: 0 | 1 = failing || (strict && outcome === "skipped") ? 1 : 0;`, so exit 1 there with `outcome` of `fail` or `error` is a failed check, and with `--strict` an `outcome` of `skipped` is too.
++- Every other `--json` command carries `"schema": "purix.<command>"` and its own state field (`state`, `found`, `outcome`). Exit 1 with `found: false` (`lang status`) or `state: "failed"` (`audit-log verify`) is that command's own result.
++- Without `--json`, an ordinary failure prints one line on stderr and nothing on stdout, so the text is the only clue.
++
++No change to this was made: splitting code 1 would move a code that is already public, and that choice is open (PD-7 in the plan).
++
++## Where a code differs from its name
++
++- `purix check` ends with 2 when it could not run at all (`docs/CHECK.md`). That is a crash, not a usage error, and it is the reason a caller that must fail closed treats 2 like 1.
++- A question that nobody could answer ends in one of two ways. `login`, `approve`, `deny`, `approve --register` and `secret migrate` stop up front and end 6. Other sites (the approver registration inside `change`, `modify` and `create`, the injection abort, `start`, `connect`, `provider trust`) still end 1, and the sites that print "Cancelled" still end 0. `docs/NON_INTERACTIVE.md` lists every site and which group it is in.
++- Commander's own usage errors (unknown option, missing argument, a command group run on its own) end 2, through `exitCodeForCommanderExit` in `cli.ts`. `--help` and `--version` end 0.
++- A process that is killed by a signal, or a shell that cannot find `purix`, ends with the shell's own code (130, 137, 127). Those are not Purix codes.
++
++## What a script may rely on
++
++The numbers and words in the table. See `docs/OUTPUT_STABILITY.md` for the rest of the policy.
+diff -ruN -x node_modules -x dist -x .turbo -x '*.tsbuildinfo' pristine/docs/NON_INTERACTIVE.md c2-scratch/docs/NON_INTERACTIVE.md
+--- pristine/docs/NON_INTERACTIVE.md	2026-12-07 09:33:58.000000000 +0000
++++ c2-scratch/docs/NON_INTERACTIVE.md	2026-12-07 11:23:35.667923024 +0000
+@@ -9,16 +9,17 @@
+ 3. **`--no-input` (or `PURIX_NO_INPUT=1`) makes every command behave as if no terminal were present, even in one.** It reads nothing from stdin, so an answer waiting there (a piped `y`) is not used. It can only stop a question being put. It never answers one, so it can never approve anything. It is a global flag and works before or after the command name. `AUTO_CONFIRM` is a separate, test-only path (`NODE_ENV=test`) and is not changed.
+ 4. **`-y` / `--yes` / `PURIX_YES=1` are advisory only.** `--yes` exists on one command, `index`, and pre-answers its one advisory question (`index --full`). It is not accepted by `change`, `modify`, `create` or any command that approves a diff (Commander refuses it as a usage error, exit 2). `PURIX_YES=1` is read only by `index`. There is no route that approves a diff without a person. A process test proves each of these.
+ 5. **The note goes to stderr and says what to do instead.** It names a flag only where one exists in the code. For a diff approval it says no flag approves a change, points to `--dry-run` (shows the diff, writes nothing) and to the agent route: `purix approve <id>` after an MCP request. stdout stays the command's result.
+-6. **Exit codes are unchanged by this package.** See "Exit codes" below.
++6. **Code 6 (`approval_needed`) is the exit code of a command that stops up front because nobody can answer.** See "Exit codes" below.
+ 
+-## Exit codes (pending WP-3.2)
++## Exit codes
+ 
+-WP-3.2 (code 6, `approval_needed`) waits for PD-1 and PD-7 and is **not defined**. This package moves no exit code. The one value a command uses when it refuses before doing anything is `NO_ANSWER_EXIT_CODE` in `core/src/cli-io/confirm.ts`: 1, which is what those sites already used. WP-3.2 changes that one constant.
++Code 6, `approval_needed` (`docs/EXIT_CODES.md`), means a person had to decide, nobody could answer, and nothing was changed. `NO_ANSWER_EXIT_CODE` in `core/src/cli-io/confirm.ts` is 6, and these commands use it: `login`, `approve`, `deny`, `approve --register`, `secret migrate`. A process test with stdin closed asserts 6 for `approve`, `deny` and `approve --register` and that no project file and nothing under `.purix` changed.
+ 
+-Two kinds of site exist today:
++Three kinds of site exist:
+ 
+-- **Refused up front, exit 1:** `login`, `start`, `approve`, `deny`, `approve --register`, `secret migrate`, the approver registration inside `change`/`modify`/`create`, the injection abort, `provider trust` declined.
+-- **Asked, no answer, ended as "Cancelled", exit 0:** the sites marked "0" below. A script cannot tell this from a person typing "n". Changing it moves an existing exit code, so it is left for WP-3.2 and PD-7(b). Document 1 and clig.dev ("if input is missing, fail") both point to non-zero for these.
++- **Refused up front, code 6:** the five commands above.
++- **Refused up front, still code 1:** `start`, `connect` with no agent to pick, the approver registration inside `change`/`modify`/`create` (an error is thrown), the injection abort, `provider trust` declined. They do not read `NO_ANSWER_EXIT_CODE`. Moving them to 6 is an owner decision.
++- **Asked, no answer, ended as "Cancelled", exit 0:** the sites marked "0" below. A script cannot tell this from a person typing "n". Changing it moves an existing exit code, so it needs an owner decision (PD-7(b)). Document 1 and clig.dev ("if input is missing, fail") both point to non-zero for these.
+ 
+ ## Inventory
+ 
+diff -ruN -x node_modules -x dist -x .turbo -x '*.tsbuildinfo' pristine/packages/cli/src/cli/commands/approve.test.ts c2-scratch/packages/cli/src/cli/commands/approve.test.ts
+--- pristine/packages/cli/src/cli/commands/approve.test.ts	2026-11-15 08:07:10.000000000 +0000
++++ c2-scratch/packages/cli/src/cli/commands/approve.test.ts	2026-12-07 11:23:27.647230574 +0000
+@@ -51,7 +51,7 @@
+     const rec = make();
+     const { deps: d, lines } = deps({ interactive: false, ask: () => Promise.reject(new Error("must not ask")) });
+     const res = await runDecision(rec.id, "approved", d);
+-    expect(res).toEqual({ code: 1, outcome: "refused" });
++    expect(res).toEqual({ code: 6, outcome: "refused" });
+     expect(lines.join("\n")).toContain("needs a person at a terminal");
+     expect(approvalStatus(base, rec.id)?.state).toBe("pending");
+   });
+@@ -152,7 +152,7 @@
+     const lines: string[] = [];
+     let called = false;
+     const res = await runRegister({ interactive: false, print: (l) => lines.push(l) }, async () => { called = true; });
+-    expect(res).toEqual({ code: 1, outcome: "refused" });
++    expect(res).toEqual({ code: 6, outcome: "refused" });
+     expect(called).toBe(false);
+     expect(lines.join("\n")).toContain("needs a person at a terminal");
+   });
+diff -ruN -x node_modules -x dist -x .turbo -x '*.tsbuildinfo' pristine/packages/cli/src/cli/commands/non_interactive.process.test.ts c2-scratch/packages/cli/src/cli/commands/non_interactive.process.test.ts
+--- pristine/packages/cli/src/cli/commands/non_interactive.process.test.ts	2026-12-07 09:33:58.000000000 +0000
++++ c2-scratch/packages/cli/src/cli/commands/non_interactive.process.test.ts	2026-12-07 11:22:08.504608806 +0000
+@@ -57,6 +57,20 @@
+   });
+ }
+ 
++/** Every file under `.purix` (the store, the approver list, pending approvals) with its content; empty when there is no such folder. */
++function purixState(dir: string): Record<string, string> {
++  const out: Record<string, string> = {};
++  const walk = (d: string) => {
++    for (const e of readdirSync(d)) {
++      const f = join(d, e);
++      if (statSync(f).isDirectory()) walk(f);
++      else if (!/-(wal|shm)$/.test(e)) out[relative(dir, f)] = readFileSync(f).toString("base64");
++    }
++  };
++  try { walk(join(dir, ".purix")); } catch { /* no .purix folder */ }
++  return out;
++}
++
+ /** Every project file's content, except what Purix and git keep for themselves. */
+ function snapshot(dir: string): Record<string, string> {
+   const out: Record<string, string> = {};
+@@ -192,10 +206,10 @@
+     expect(missing.stderr).toContain("--model-high");
+   });
+ 
+-  test("login needs a terminal: exit 1, stderr says so and that no flag answers it; the same under --no-input; ends on its own", async () => {
++  test("login needs a terminal: exit 6, stderr says so and that no flag answers it; the same under --no-input; ends on its own", async () => {
+     for (const args of [["login"], ["login", "--no-input"]]) {
+       const r = await run(p, args);
+-      expect(r.status).toBe(1);
++      expect(r.status).toBe(6); // approval_needed (WP-3.2)
+       expect(r.stderr).toContain("needs a terminal");
+       expect(r.stderr).toContain("No flag or environment variable answers");
+       expect(r.ms).toBeLessThan(TIME_LIMIT_MS);
+@@ -205,11 +219,24 @@
+   test("approve and deny refuse without a terminal and say nothing was changed; --no-input makes the same refusal", async () => {
+     for (const args of [["approve", "ap_none"], ["deny", "ap_none", "--no-input"]]) {
+       const r = await run(p, args, { input: "y\n" });
+-      expect(r.status).toBe(1);
++      expect(r.status).toBe(6); // approval_needed (WP-3.2)
+       expect(r.stdout).toContain("needs a person at a terminal. Nothing was changed.");
+     }
+   });
+ 
++  test("WP-3.2 code 6: approve, deny and approve --register with stdin closed end 6 (approval_needed) and change no file in the project", async () => {
++    const before = snapshot(p.dir);
++    const stateBefore = purixState(p.dir);
++    for (const args of [["approve", "ap_none"], ["deny", "ap_none"], ["approve", "--register"], ["approve", "--register", "--no-input"]]) {
++      const r = await run(p, args);
++      expect(r.status).toBe(6);
++      expect(r.stdout).toContain("Nothing was changed.");
++      expect(r.ms).toBeLessThan(TIME_LIMIT_MS);
++    }
++    expect(snapshot(p.dir)).toEqual(before);
++    expect(purixState(p.dir)).toEqual(stateBefore); // the approver list and the approvals live here: nothing was registered or decided
++  });
++
+   test("--no-input is in `purix --help`", async () => {
+     const r = await run(p, ["--help"]);
+     expect(r.stdout).toContain("--no-input");
+diff -ruN -x node_modules -x dist -x .turbo -x '*.tsbuildinfo' pristine/packages/cli/src/cli.ts c2-scratch/packages/cli/src/cli.ts
+--- pristine/packages/cli/src/cli.ts	2026-12-07 09:33:58.000000000 +0000
++++ c2-scratch/packages/cli/src/cli.ts	2026-12-07 11:21:50.574799285 +0000
+@@ -438,7 +438,7 @@
+       import("@purix/core/usage/ledger"),
+       import("@purix/core/usage/schema"),
+     ]);
+-    const words = ["ok", "check_failed", "usage", "login_required", "client_too_old", "integrity"];
++    const words = ["ok", "check_failed", "usage", "login_required", "client_too_old", "integrity", "approval_needed"];
+     const elapsed = commandActionStartMs > 0 ? performance.now() - commandActionStartMs : 0;
+     recordUsage({ event: "command_run", dimension: `${path}:${words[exitCode] ?? "check_failed"}:${durationBucket(elapsed)}` });
+   } catch {
+diff -ruN -x node_modules -x dist -x .turbo -x '*.tsbuildinfo' pristine/packages/cli/src/json_exit_word.process.test.ts c2-scratch/packages/cli/src/json_exit_word.process.test.ts
+--- pristine/packages/cli/src/json_exit_word.process.test.ts	1970-01-01 00:00:00.000000000 +0000
++++ c2-scratch/packages/cli/src/json_exit_word.process.test.ts	2026-12-07 11:21:50.544906000 +0000
+@@ -0,0 +1,125 @@
++// WP-3.2: every enveloped `--json` document carries `exitCode` and `exitWord`, and `exitWord` is EXIT_WORDS[exitCode].
++//
++// Two parts, both table-driven:
++//   1. STATIC. Every document schema exported by cli/json_schemas.ts (found by iterating the module's exports, so a schema another change adds is covered
++//      without editing this file) has `exitCode` and `exitWord` in its shape. A schema that lost either field fails here.
++//   2. PROCESS. One real CLI process per row of the table below, one or more rows for each family of commands. The document on stdout must carry both fields,
++//      `exitCode` must equal the process's exit status, and `exitWord` must equal EXIT_WORDS[exitCode]. Rows with a non-zero exit are included on purpose.
++//
++// Covered by the process part: check, doctor, digest, provider list, provider status (the five whose schemas live in json_output.process.test.ts), and stats,
++// stats --calls, library, audit, audit-log verify, audit-log trail, diagnostics, tier-status, telemetry status, evidence report, lock, lang list, lang status,
++// tools list, tools plan, config get, config list, secret status. NOT covered because they print no enveloped document: `status --json` (the manifest entries
++// as a bare JSON array) and any command without `--json`. A command another change adds is covered by part 1 (its schema) but needs a row here for part 2.
++import { before, after, describe, it } from "node:test";
++import { expect } from "expect";
++import { spawnSync } from "node:child_process";
++import { createRequire } from "node:module";
++import { pathToFileURL } from "node:url";
++import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import { safeRmSync } from "@purix/core/platform/fs_retry";
++import { EXIT_WORDS } from "@purix/core/cli-io/exit_codes";
++import * as schemas from "./cli/json_schemas.js";
++
++const tsxLoader = pathToFileURL(createRequire(import.meta.url).resolve("tsx")).href;
++
++describe("every exported --json document schema has exitCode and exitWord", () => {
++  const docs = Object.entries(schemas).filter(([, v]) => {
++    const shape = (v as { shape?: Record<string, unknown> }).shape;
++    return shape !== undefined && "schema" in shape && "version" in shape;
++  });
++
++  it("finds the document schemas (there is at least one, and ObservabilityReportSchema is not one)", () => {
++    expect(docs.length).toBeGreaterThanOrEqual(17);
++    expect(docs.map(([name]) => name)).not.toContain("ObservabilityReportSchema");
++  });
++
++  for (const [name, schema] of docs) {
++    it(`${name}: exitCode and exitWord are in the shape`, () => {
++      const shape = (schema as unknown as { shape: Record<string, unknown> }).shape;
++      expect(Object.keys(shape)).toEqual(expect.arrayContaining(["schema", "version", "exitCode", "exitWord"]));
++    });
++  }
++});
++
++let base = "";
++let home = "";
++let empty = "";
++let proj = "";
++
++type Result = { status: number | null; stdout: string; stderr: string };
++function run(args: string[], cwd: string, extraEnv: Record<string, string> = {}): Result {
++  const env: NodeJS.ProcessEnv = { ...process.env, HOME: home, USERPROFILE: home, PURIX_USER_DIR: join(home, "purix-user"), NO_COLOR: "1", DO_NOT_TRACK: "1", FAKE_KEY: "sk-fake", ...extraEnv };
++  for (const k of ["PURIX_LLM_PROVIDER", "OPENAI_API_KEY"]) if (!(k in extraEnv)) delete env[k];
++  const r = spawnSync(process.execPath, ["--import", tsxLoader, join(import.meta.dirname, "cli.ts"), ...args], { cwd, env, encoding: "utf8", timeout: 120_000 });
++  return { status: r.status, stdout: r.stdout, stderr: r.stderr };
++}
++
++before(() => {
++  base = mkdtempSync(join(tmpdir(), "purix-exitword-"));
++  home = join(base, "home");
++  empty = join(base, "empty");
++  proj = join(base, "proj");
++  for (const d of [home, empty, proj]) mkdirSync(d);
++  writeFileSync(join(proj, "package.json"), JSON.stringify({ name: "proj", version: "1.0.0", type: "module" }));
++  writeFileSync(join(proj, "tsconfig.json"), JSON.stringify({ compilerOptions: { target: "ES2022", module: "NodeNext", moduleResolution: "NodeNext", strict: true, noEmit: true, skipLibCheck: true, types: [] }, include: ["*.ts"] }));
++  writeFileSync(join(proj, "greet.ts"), 'export function greet(name: string): string {\n  return "hello " + name;\n}\n');
++  writeFileSync(join(proj, ".gitignore"), "node_modules\n");
++  const git = (a: string[]) => spawnSync("git", ["-c", "user.email=t@t", "-c", "user.name=t", ...a], { cwd: proj, stdio: "ignore" });
++  git(["init", "-q", "."]); git(["add", "-A"]); git(["commit", "-qm", "init"]);
++  for (const a of [["provider", "set", "custom", "--base-url", "http://127.0.0.1:9/v1", "--key-env", "FAKE_KEY", "--model-low", "l", "--model-high", "h", "--label", "fake"], ["index"], ["adopt", "greet.ts"]]) {
++    const r = run(a, proj);
++    if (a[0] === "adopt" && !/Adopted greet\.ts/.test(r.stdout + r.stderr)) throw new Error(`setup: adopt failed:\n${r.stdout}\n${r.stderr}`);
++  }
++});
++after(() => safeRmSync(base));
++
++type Row = { family: string; args: string[]; where: "empty" | "proj"; env?: Record<string, string>; expectCode?: number };
++const ROWS: Row[] = [
++  // check, doctor, digest, provider: the five whose schemas are not in json_schemas.ts
++  { family: "check", args: ["check"], where: "empty", expectCode: 0 },
++  { family: "check", args: ["check", "--strict"], where: "empty", expectCode: 1 },
++  { family: "doctor", args: ["doctor"], where: "empty", expectCode: 0 },
++  { family: "digest", args: ["digest"], where: "empty", expectCode: 0 },
++  { family: "provider", args: ["provider", "list"], where: "empty", expectCode: 0 },
++  { family: "provider", args: ["provider", "status"], where: "proj", expectCode: 0 },
++  // observability
++  { family: "stats", args: ["stats"], where: "proj", expectCode: 0 },
++  { family: "stats", args: ["stats", "--calls"], where: "empty", expectCode: 0 },
++  { family: "library", args: ["library"], where: "proj", expectCode: 0 },
++  { family: "audit", args: ["audit"], where: "proj", expectCode: 0 },
++  { family: "audit-log", args: ["audit-log", "verify"], where: "proj" },
++  { family: "audit-log", args: ["audit-log", "verify", "--expect-head", `sha256:${"a".repeat(64)}`], where: "proj", expectCode: 1 },
++  { family: "audit-log", args: ["audit-log", "trail"], where: "proj", env: { NODE_ENV: "test", PURIX_DEV_TIER: "pro" }, expectCode: 0 },
++  { family: "diagnostics", args: ["diagnostics"], where: "empty", expectCode: 0 },
++  // tier, telemetry, evidence, lock
++  { family: "tier", args: ["tier-status"], where: "empty", expectCode: 0 },
++  { family: "telemetry", args: ["telemetry", "status"], where: "empty", expectCode: 0 },
++  { family: "evidence", args: ["evidence", "report"], where: "proj", expectCode: 0 },
++  { family: "evidence", args: ["evidence", "report"], where: "empty", expectCode: 2 },
++  { family: "lock", args: ["lock"], where: "proj", expectCode: 0 },
++  // lang, tools, config, secret
++  { family: "lang", args: ["lang", "list"], where: "empty", expectCode: 0 },
++  { family: "lang", args: ["lang", "status", "typescript"], where: "empty", expectCode: 0 },
++  { family: "lang", args: ["lang", "status", "nope"], where: "empty", expectCode: 1 },
++  { family: "tools", args: ["tools", "list"], where: "empty", expectCode: 0 },
++  { family: "tools", args: ["tools", "plan", "--for", "python"], where: "empty", expectCode: 0 },
++  { family: "config", args: ["config", "list"], where: "proj", expectCode: 0 },
++  { family: "config", args: ["config", "get", "no-such-key"], where: "proj", expectCode: 0 },
++  { family: "secret", args: ["secret", "status"], where: "empty", expectCode: 0 },
++];
++
++describe("process: the document's exitWord is EXIT_WORDS[exitCode] and exitCode is the exit status", () => {
++  for (const row of ROWS) {
++    it(`${row.family}: purix ${row.args.join(" ")} --json (${row.where})`, () => {
++      const r = run([...row.args, "--json"], row.where === "empty" ? empty : proj, row.env ?? {});
++      const doc = JSON.parse(r.stdout) as Record<string, unknown>;
++      expect(typeof doc.exitCode).toBe("number");
++      expect(typeof doc.exitWord).toBe("string");
++      expect(r.status).toBe(doc.exitCode);
++      expect(doc.exitWord).toBe(EXIT_WORDS[doc.exitCode as keyof typeof EXIT_WORDS]);
++      if (row.expectCode !== undefined) expect(doc.exitCode).toBe(row.expectCode);
++    });
++  }
++});
+diff -ruN -x node_modules -x dist -x .turbo -x '*.tsbuildinfo' pristine/packages/core/src/cli-io/confirm.ts c2-scratch/packages/core/src/cli-io/confirm.ts
+--- pristine/packages/core/src/cli-io/confirm.ts	2026-12-07 09:33:58.000000000 +0000
++++ c2-scratch/packages/core/src/cli-io/confirm.ts	2026-12-07 11:21:55.355968229 +0000
+@@ -1,5 +1,6 @@
+ // packages/core/src/cli-io/confirm.ts (moved from src/cli/confirm.ts — security/auth.ts and recovery/escalate.ts import this directly, so it must live in core, not in the cli package, or the core→cli boundary check would fail)
+ import { ambientEnv, purixEnv } from "../platform/env.js";
++import { EXIT, type ExitCode } from "./exit_codes.js";
+ import * as readline from "node:readline";
+ import { stdin, stdout, stderr } from "node:process";
+ 
+@@ -106,15 +107,13 @@
+ 
+ /**
+  * The exit code for a command that cannot run because nobody can answer its question, and says so before it changes anything
+- * (login, start, approve, deny, approve --register, secret migrate, connect with no agent to pick). It is 1, which is what each of
+- * those sites already used, so this change moves no exit code.
++ * (login, approve, deny, approve --register, secret migrate). It is code 6, `approval_needed` (docs/EXIT_CODES.md): a person had to
++ * decide, nobody could, and nothing was changed.
+  *
+- * PENDING WP-3.2. The plan's code 6 (`approval_needed`) waits for PD-1 and PD-7 and is NOT defined here. When it is, this is the one
+- * value to change. One kind of site does not use it: a question that was put, got no answer, and ended as "Cancelled" exits 0 today
+- * (index --full, delete, create, modify, change, undo and others; the list is in docs/NON_INTERACTIVE.md). Changing those to a
+- * non-zero code moves an existing exit code, so that is WP-3.2's decision and not made here.
++ * One kind of site does not use it: a question that was put, got no answer, and ended as "Cancelled" exits 0 (index --full, delete,
++ * create, modify, change, undo and others; the list is in docs/NON_INTERACTIVE.md). Moving those is an owner decision (PD-7(b)).
+  */
+-export const NO_ANSWER_EXIT_CODE = 1;
++export const NO_ANSWER_EXIT_CODE: ExitCode = EXIT.APPROVAL_NEEDED;
+ 
+ function refuseToPrompt(question: string): void {
+   // stderr, never stdout: stdout may be a protocol stream.
+diff -ruN -x node_modules -x dist -x .turbo -x '*.tsbuildinfo' pristine/packages/core/src/cli-io/exit_codes.test.ts c2-scratch/packages/core/src/cli-io/exit_codes.test.ts
+--- pristine/packages/core/src/cli-io/exit_codes.test.ts	2026-10-08 06:32:48.000000000 +0000
++++ c2-scratch/packages/core/src/cli-io/exit_codes.test.ts	2026-12-07 11:21:50.575306140 +0000
+@@ -5,8 +5,8 @@
+ 
+ describe("exit codes", () => {
+   test("the map matches the documented numbers", () => {
+-    expect(EXIT).toEqual({ OK: 0, CHECK_FAILED: 1, USAGE: 2, LOGIN_REQUIRED: 3, CLIENT_TOO_OLD: 4, INTEGRITY: 5 });
+-    expect(Object.keys(EXIT_WORDS)).toHaveLength(6);
++    expect(EXIT).toEqual({ OK: 0, CHECK_FAILED: 1, USAGE: 2, LOGIN_REQUIRED: 3, CLIENT_TOO_OLD: 4, INTEGRITY: 5, APPROVAL_NEEDED: 6 });
++    expect(Object.keys(EXIT_WORDS)).toHaveLength(7);
+   });
+ 
+   test("errors map by name; anything else is a plain failure", () => {
+diff -ruN -x node_modules -x dist -x .turbo -x '*.tsbuildinfo' pristine/packages/core/src/cli-io/exit_codes.ts c2-scratch/packages/core/src/cli-io/exit_codes.ts
+--- pristine/packages/core/src/cli-io/exit_codes.ts	2026-10-08 06:32:28.000000000 +0000
++++ c2-scratch/packages/core/src/cli-io/exit_codes.ts	2026-12-07 11:21:50.573734630 +0000
+@@ -11,6 +11,7 @@
+   LOGIN_REQUIRED: 3, // server said 401, or no session
+   CLIENT_TOO_OLD: 4, // server said 426
+   INTEGRITY: 5, // audit chain or signature failure
++  APPROVAL_NEEDED: 6, // a person had to decide and nobody could answer; nothing was changed
+ } as const;
+ 
+ export type ExitCode = (typeof EXIT)[keyof typeof EXIT];
+@@ -22,6 +23,7 @@
+   3: "login_required",
+   4: "client_too_old",
+   5: "integrity",
++  6: "approval_needed",
+ };
+ 
+ /** Maps an error to its exit code by its `name`, so callers need no import cycle. */
+diff -ruN -x node_modules -x dist -x .turbo -x '*.tsbuildinfo' pristine/packages/core/src/cli-io/exit_codes_doc.test.ts c2-scratch/packages/core/src/cli-io/exit_codes_doc.test.ts
+--- pristine/packages/core/src/cli-io/exit_codes_doc.test.ts	1970-01-01 00:00:00.000000000 +0000
++++ c2-scratch/packages/core/src/cli-io/exit_codes_doc.test.ts	2026-12-07 11:21:50.547237523 +0000
+@@ -0,0 +1,57 @@
++// packages/core/src/cli-io/exit_codes_doc.test.ts
++//
++// WP-3.2: docs/EXIT_CODES.md is the one list of exit codes. It must say exactly what EXIT and EXIT_WORDS say: the same codes, the same
++// names, the same words, and each quoted line of code must really be in exit_codes.ts. A code added, dropped or renamed on one side only fails here.
++import { describe, test } from "node:test";
++import { expect } from "expect";
++import { readFileSync } from "node:fs";
++import { join } from "node:path";
++import { EXIT, EXIT_WORDS } from "./exit_codes";
++
++const repoRoot = join(import.meta.dirname, "..", "..", "..", "..");
++const doc = readFileSync(join(repoRoot, "docs", "EXIT_CODES.md"), "utf8");
++const source = readFileSync(join(import.meta.dirname, "exit_codes.ts"), "utf8");
++
++type Row = { code: number; name: string; word: string; quoted: string };
++
++/** The table rows: `| 0 | `OK` | `ok` | when | `line` |` (the line may sit in a double-backtick span when it holds a backtick). */
++function tableRows(): Row[] {
++  const rows: Row[] = [];
++  for (const line of doc.split(/\r?\n/)) {
++    const m = /^\| (\d+) \| `(\w+)` \| `(\w+)` \|.*\| (``? ?)(.+?)( ?``?) \|$/.exec(line);
++    if (m) rows.push({ code: Number(m[1]), name: m[2]!, word: m[3]!, quoted: m[5]! });
++  }
++  return rows;
++}
++
++describe("docs/EXIT_CODES.md matches EXIT and EXIT_WORDS", () => {
++  const rows = tableRows();
++
++  test("the doc lists exactly the codes in EXIT, with the same names", () => {
++    const fromCode = Object.entries(EXIT).map(([name, code]) => `${code} ${name}`).sort();
++    const fromDoc = rows.map((r) => `${r.code} ${r.name}`).sort();
++    expect(fromDoc).toEqual(fromCode);
++  });
++
++  test("the doc lists exactly the words in EXIT_WORDS", () => {
++    const fromCode = Object.entries(EXIT_WORDS).map(([code, word]) => `${code} ${word}`).sort();
++    const fromDoc = rows.map((r) => `${r.code} ${r.word}`).sort();
++    expect(fromDoc).toEqual(fromCode);
++  });
++
++  test("every quoted line of code is in exit_codes.ts, on the line of its own code", () => {
++    for (const r of rows) {
++      expect(source.includes(r.quoted)).toBe(true);
++      expect(r.quoted).toContain(`${r.name}: ${r.code},`);
++    }
++  });
++
++  test("the doc says code 1 cannot be told from an ordinary failure by the code alone, and that --json tells them apart", () => {
++    expect(doc).toMatch(/cannot tell the two apart by the code alone/);
++    expect(doc).toMatch(/With `--json` the document tells them apart/);
++  });
++
++  test("EXIT_WORDS has a word for every code in EXIT", () => {
++    for (const code of Object.values(EXIT)) expect(typeof EXIT_WORDS[code]).toBe("string");
++  });
++});
+diff -ruN -x node_modules -x dist -x .turbo -x '*.tsbuildinfo' pristine/packages/core/src/cli-io/no_input.test.ts c2-scratch/packages/core/src/cli-io/no_input.test.ts
+--- pristine/packages/core/src/cli-io/no_input.test.ts	2026-12-07 09:33:58.000000000 +0000
++++ c2-scratch/packages/core/src/cli-io/no_input.test.ts	2026-12-07 11:21:50.575668953 +0000
+@@ -93,7 +93,7 @@
+     expect((await captured(() => confirmGated("Delete?", "component_delete", null))).err).toContain("a person has to");
+   });
+ 
+-  test("the exit code for a command that cannot run without a person is the one the code used before (1)", () => {
+-    expect(NO_ANSWER_EXIT_CODE).toBe(1);
++  test("the exit code for a command that cannot run without a person is code 6, approval_needed (WP-3.2)", () => {
++    expect(NO_ANSWER_EXIT_CODE).toBe(6);
+   });
+ });

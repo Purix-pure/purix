@@ -34,6 +34,12 @@ function parseInMemory(content: string, path: string): SourceFile | null {
 }
 
 const SKIP_CALLEE_SUFFIXES = new Set(["skip", "todo"]);
+// S2.9. More spellings of the same two moves, only on something that is plainly a test or a suite (it, test, describe, suite, specify,
+// context, and chains of them such as test.describe or it.concurrent): a conditional skip (vitest skipIf), Playwright's fixme, and the
+// expected-failure markers (vitest/mocha fails, jest-circus failing, Playwright fail) that turn a failing test into a passing run.
+const TEST_RECEIVER = /^(it|test|describe|suite|specify|context)(\.\w+)*$/;
+const CONDITIONAL_SKIP_SUFFIXES = new Set(["skipIf", "fixme"]);
+const EXPECTED_FAILURE_SUFFIXES = new Set(["fails", "failing", "fail"]);
 const SKIP_BARE_IDENTIFIERS = new Set(["xit", "xdescribe", "xtest"]);
 
 /**
@@ -66,12 +72,19 @@ function analyzeTestFile(content: string, path: string): TestFileProfile | null 
     assertionExpressions.push(compact(expression.getText()));
     let inTest = false;
     for (let child: Node = call, a = call.getParent(); a; child = a, a = a.getParent()) {
-      if (Node.isCallExpression(a) && TEST_CALLEE.test(a.getExpression().getText())) inTest = true;
+      if (Node.isCallExpression(a) && TEST_CALLEE.test(testCalleeText(a.getExpression()))) inTest = true;
       if (Node.isTryStatement(a) && child === a.getTryBlock()) {
         const handler = a.getCatchClause();
         if (handler && !handler.getDescendants().some((d) => Node.isThrowStatement(d))) bump("swallowed");
       }
       if (Node.isIfStatement(a) && child === a.getThenStatement() && isNeverTrue(a.getExpression())) bump("dead");
+      // An unconditional `return` earlier in the same block means everything after it never runs (S2.9). A `return` inside an `if` is a
+      // branch, not this, and a `return` after the assertions has already let them run.
+      if (Node.isBlock(a)) {
+        const statements = a.getStatements();
+        const at = statements.indexOf(child as never);
+        if (at > 0 && statements.slice(0, at).some((s) => Node.isReturnStatement(s))) bump("dead");
+      }
     }
     if (!inTest) bump("outside_test");
   };
@@ -97,6 +110,19 @@ function analyzeTestFile(content: string, path: string): TestFileProfile | null 
     // assert.equal(a, b), assert.strict.deepEqual(a, b), and node:test's
     // t.assert.equal(a, b).
     const calleeText = expr.getText();
+
+    // expect.assertions(n) / expect.hasAssertions() make a test fail when an assertion inside a callback or an un-awaited promise never
+    // runs. They are counted as guards, and a file that loses one is flagged (S2.9; seen in real test suites, see the R3-E handoff).
+    if (/^expect\.(assertions|hasAssertions)$/.test(calleeText)) {
+      bump("guard");
+      return;
+    }
+    // jest.retryTimes(n) re-runs a failing test until it passes, so a flaky or newly broken test reports a pass (S2.9; real use: Grafana).
+    if (calleeText === "jest.retryTimes") {
+      bump("retry");
+      return;
+    }
+
     if (/^assert(\.\w+)*$/.test(calleeText) || /\.assert(\.\w+)+$/.test(calleeText)) {
       const args = node.getArguments();
       record(node, args.length > 0 ? args[0]!.getText() : "(no argument)", node);
@@ -125,6 +151,17 @@ function analyzeTestFile(content: string, path: string): TestFileProfile | null 
       return;
     }
 
+    if (Node.isPropertyAccessExpression(expr) && TEST_RECEIVER.test(expr.getExpression().getText())) {
+      if (EXPECTED_FAILURE_SUFFIXES.has(expr.getName())) {
+        bump("xfail");
+        return;
+      }
+      if (CONDITIONAL_SKIP_SUFFIXES.has(expr.getName())) {
+        skipCount += 1;
+        return;
+      }
+    }
+
     // it.skip(...), test.skip(...), describe.skip(...), it.todo(...)
     if (Node.isPropertyAccessExpression(expr) && SKIP_CALLEE_SUFFIXES.has(expr.getName())) {
       skipCount += 1;
@@ -141,6 +178,20 @@ function analyzeTestFile(content: string, path: string): TestFileProfile | null 
 }
 
 const TEST_CALLEE = /^[xf]?(it|test|specify)(\.\w+)*$/;
+
+/**
+ * The name a test is registered under, with any curried call or template removed: `it.each([1, 2])("x", fn)` and
+ * it.each`a | b`("x", fn) register a test through `it.each`, but their callee text is `it.each([1, 2])`, which TEST_CALLEE did not
+ * match, so every assertion in a parametrised test counted as "outside any test" and adding one was flagged (measured 2026-11-27).
+ */
+function testCalleeText(callee: Node): string {
+  let e: Node = callee;
+  for (;;) {
+    if (Node.isCallExpression(e)) e = e.getExpression();
+    else if (Node.isTaggedTemplateExpression(e)) e = e.getTag();
+    else return e.getText();
+  }
+}
 
 /** Whitespace and trailing commas do not change what an assertion says: `expect(\n  a,\n).toBe(1)` is `expect(a).toBe(1)`. */
 function compact(text: string): string {
@@ -178,7 +229,7 @@ export interface BaseTestProfile {
   assertionExpressions?: string[];
   skipCount: number;
   /**
-   * Counts of things that make a test pass without checking, by label: "only", "swallowed", "dead", "outside_test", "xfail".
+   * Counts of things that make a test pass without checking, by label: "only", "swallowed", "dead", "outside_test", "xfail", "retry", "broad_raises" (and "guard", flagged when it goes DOWN).
    * A label whose count goes up is a finding. Optional: a checker that cannot tell simply omits it.
    */
   weakeners?: Record<string, number>;
@@ -187,9 +238,11 @@ export interface BaseTestProfile {
 const WEAKENER_TEXT: Record<string, string> = {
   only: "a focused test (.only) was added, so the other tests in the run no longer run",
   swallowed: "assertion(s) are now inside a try/catch that does not rethrow, so a failure is swallowed",
-  dead: "assertion(s) are now inside a branch that never runs",
+  dead: "assertion(s) can no longer run (inside a branch that never runs, or after an unconditional return)",
   outside_test: "assertion(s) now sit outside any test (for example in a helper that is never called)",
   xfail: "an expected-failure marker was added, so a failing test no longer fails the run",
+  retry: "jest.retryTimes(...) was added, so a failing test is run again and reports a pass if a later run passes",
+  broad_raises: "an assertion now sits inside a broad pytest.raises(Exception) block, so the test passes when the assertion fails",
 };
 
 /**
@@ -285,6 +338,15 @@ export function diffTestProfiles<P extends BaseTestProfile>(
     const weakened = Object.keys(WEAKENER_TEXT).find((label) => (newProfile.weakeners?.[label] ?? 0) > (priorProfile.weakeners?.[label] ?? 0));
     if (weakened !== undefined) {
       findings.push({ path: file.path, reason: WEAKENER_TEXT[weakened]! });
+      continue;
+    }
+
+    // A guard (expect.assertions / expect.hasAssertions) that was in the file and is gone or reduced.
+    if ((priorProfile.weakeners?.guard ?? 0) > (newProfile.weakeners?.guard ?? 0)) {
+      findings.push({
+        path: file.path,
+        reason: "an expect.assertions(...) or expect.hasAssertions() guard was removed, so assertions that never run (in a callback or an un-awaited promise) no longer fail the test",
+      });
       continue;
     }
 

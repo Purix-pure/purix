@@ -72,6 +72,7 @@ const READ = [
   { args: ["evidence", "report"] }, { args: ["evidence", "export"] }, { args: ["evidence", "trailer"] }, { args: ["telemetry", "status"] }, { args: ["lookup", "status"] }, { args: ["panel", "--status"] },
   { args: ["telemetry", "show"] }, { args: ["migration", "list"] }, { args: ["diagnostics"] }, { args: ["audit"], ok: [0, 1] }, { args: ["approve"] },
   { args: ["audit-log", "trail"], ok: [0, 1] },
+  { args: ["doctor"], ok: [0, 1] }, { args: ["evidence", "sbom"], ok: [0, 1] }, { args: ["waive", "list"] }, { args: ["git-hooks", "status"], ok: [0, 1] },
   // the commands that show what Purix did (all read-only; in the throw-away project they answer "nothing recorded yet", which is still the real code path)
   { args: ["watch", "--once"] }, { args: ["digest"] }, { args: ["digest", "--json"] }, { args: ["receipt"] }, { args: ["statusline"] },
 ].map((s) => ({ ...s, class: "read" }));
@@ -100,13 +101,15 @@ const CHAIN = [
  * READ, WRITE, CHAIN nor here makes the run FAIL: somebody added a command and nobody said how to time it.
  */
 const HELP_ONLY = {
+  "waive add": "writes the audit chain (its answer is timed by its own tests)", "waive remove": "needs a waiver id (its answer is timed by its own tests)",
+  "git-hooks install": "needs a git repository; covered by its own tests", "git-hooks uninstall": "needs an installed git hook; covered by its own tests",
   "lookup on": "changes the machine-wide package-lookup setting in ~/.purix (its status is timed in the read list)",
   "lookup off": "changes the machine-wide package-lookup setting in ~/.purix (its status is timed in the read list)",
   "start": "interactive guided setup: asks questions, checks a model key and writes agent config",
   "dashboard": "starts a local web server that runs until Ctrl+C; its answers are timed by the dashboard tests, not here",
   "secret migrate": "needs a person at a terminal (it changes which key is sent to the model provider)",
   "create": "needs a model (use `speed-test --live` once it exists, or eval:l1 for model latency)",
-  "change": "needs a model", "modify": "needs a model", "ingest": "needs a model and a diff file", "delete": "destructive",
+  "change": "needs a model", "modify": "needs a model", "undo": "needs a component that a change has landed on (its answer is timed by its own tests)", "waive": "writes the audit chain (its answer is timed by its own tests)", "ingest": "needs a model and a diff file", "delete": "destructive",
   "login": "needs the hosted service", "logout": "changes the machine-wide login", "mcp-serve": "timed in the mcp section",
   "connect": "writes agent config files outside the project", "hook": "timed in the hooks section",
   "tools install": "downloads a tool (network)", "tools approve": "needs a pending request and a terminal", "tools remove": "needs an installed tool",

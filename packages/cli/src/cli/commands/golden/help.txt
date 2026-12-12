@@ -1,0 +1,1282 @@
+$ purix --help
+Usage: purix [options] [command]
+
+Verification & Governance Layer for AI-Generated Code (Purix vX.Y.Z)
+
+Options:
+  -V, --version                              output the version number
+  -q, --quiet                                suppress non-essential output
+  --no-input                                 never ask a question: behave as if there were no terminal, even in one (also PURIX_NO_INPUT=1)
+  -h, --help                                 display help for command
+
+Start here:
+  start                                      Set Purix up in a few questions: choose the model provider, give Purix its own API key, check it, connect your coding agent
+  connect [options] [agent]                  Register Purix's MCP server with a coding agent (Claude Code, Cursor, Codex, OpenCode, etc.) — auto-detects the agent(s) in this project if none is given
+  change [options] [intent]                  Describe a change in plain words; Purix finds the component and applies it (or proposes a new one)
+  check [options]                            Check that governed files still match what Purix recorded and the audit chain is intact (read-only; no model, no network)
+  tools [purpose...]                         Find, install and check the tools Purix runs (pytest, ruff, tsc, ...). Installs always ask you first.
+
+Everyday work:
+  undo [options] <component>                 Put back the files the last change to a component replaced (shows the diff first)
+  adopt <fileOrSymbol>                       Make an indexed file changeable: register it (and its test file) as a component, then use modify / change on it
+  index [options] [path]                     Index codebase components (symbols only: nothing is compiled or tested) and sync manifest/components.json
+  status [options]                           List all manifest components
+  remember [options] <note>                  Record a convention or decision into Repository Memory
+  approve [options] [id]                     Approve a request an agent made through MCP (needs a terminal; list waiting requests with --list)
+  deny <id>                                  Deny a request an agent made through MCP (needs a terminal)
+
+Evidence and trust:
+  evidence                                   Evidence a reviewer can check without trusting Purix: bundle, PR report, git trailer
+  waive                                      Accept a finding for a named reason, owner and expiry date (recorded; never a pass)
+  lock [options]                             Write purix.lock.json: a hash per governed file, to commit so CI can run "purix check --strict" on a fresh checkout
+  stats [options]                            §10 Observability: measured metrics (escalation rate, confidence trend, failure clustering, test-integrity/coverage flag rates, approval fatigue, library growth)
+  dashboard [options]                        Open a local, read-only page of what Purix did across your projects (127.0.0.1 only, nothing leaves this machine)
+  watch [options]                            Show what Purix is doing in this project, live: checks, stops, and approvals waiting for you (read-only)
+  digest [options]                           Summarise the last days of this project's record beside the period before (read-only, nothing leaves this machine)
+  receipt [options] [changeId]               Print one change's receipt as Markdown for a pull request (read-only; default: the latest landed change)
+  feedback [options] <answer> [changeId]     Say whether a change helped (your own answer, kept on this machine, shown beside the measured numbers)
+  audit-log                                  Compliance audit-trail export and tamper-evidence verification
+  audit [options]                            Dependency pinning + vuln scan + idiom check
+
+Account and setup:
+  login                                      Log in to sync savings history and unlock your web dashboard
+  logout                                     Log out and clear the local session
+  config [options]                           List optional data flows, or read or change local Purix configuration for this project
+  budget                                     Show this repository's model spend against its ceiling, or start a new budget
+  provider                                   Choose and inspect Purix's LLM provider (BYOK)
+  secret                                     Manage stored credentials. One store per user (OS keyring when available, else an encrypted file in your user folder), not one per folder
+  lang                                       Manage language packs and verification tooling
+  tier-status [options]                      Show current tier and what it unlocks (refreshes from the server if logged in)
+  lookup                                     Turn the check of newly added packages on or off (off by default; it sends package names off this machine)
+  panel [options]                            Show the Purix line in OpenCode's sidebar (OpenCode 1.x; writes one plugin file and one tui.json entry)
+
+Advanced and operator:
+  ingest [options] <componentId> <diffFile>  Ingest an external diff (PR patch, pre-commit hook output, agent-authored diff) against a tracked component
+  migration                                  Inspect and manage component migrations and drift
+  library [options]                          Show the self-extending local operation library
+  mcp-serve                                  Start the local Purix MCP server over stdio transport
+  backup                                     Export or restore the manifest + pending operations
+  reconcile                                  Force a reconciliation pass for crash-interrupted operations
+  diagnostics [options]                      Review recent local diagnostics/error logs with automatic path/secret redaction
+  delete [options] <componentId>             Permanently remove a component from the manifest (DESTRUCTIVE)
+  telemetry                                  Control anonymous usage data (off by default)
+
+More:
+  doctor [options]                           Show what protects a change here: what is on, off, not checked, and not isolated (reads settings; runs nothing)
+  git-hooks                                  Run `purix check` from git's pre-commit and pre-push hooks (never overwrites a hook you already have)
+
+Help:
+  help [command]                             display help for command
+
+First steps:
+  purix start                             set up in a few questions: model provider, your API key, your coding agent
+  purix change "what you want to build"   plan it, review the files, approve before anything is written
+  purix connect                           let your coding agent (Claude Code, Cursor, Codex, OpenCode, ...) use Purix
+  purix check                             see whether governed files still match what Purix recorded
+  purix approve --list                    answer a request your coding agent is waiting on
+
+$ purix adopt --help
+Usage: purix adopt [options] <fileOrSymbol>
+
+Make an indexed file changeable: register it (and its test file) as a component,
+then use modify / change on it
+
+Options:
+  -h, --help  display help for command
+
+Run `purix index` first. Adopt registers ownership only; it does not edit code.
+
+Examples:
+  $ purix adopt src/billing/totals.ts
+  $ purix adopt roundTotal
+  $ purix modify totals "round to 2 decimals"
+
+
+$ purix approve --help
+Usage: purix approve [options] [id]
+
+Approve a request an agent made through MCP (needs a terminal; list waiting
+requests with --list)
+
+Options:
+  --list      List requests waiting for an answer
+  --json      With --list (or no id): print the list as one JSON document
+              (schema purix.approve.list)
+  --all       With --list: include answered and expired requests
+  --show      Print the request and its complete diff without answering it
+  --register  One-time: record yourself as an authorized approver for this
+              project (needs a terminal)
+  -h, --help  display help for command
+
+$ purix audit --help
+Usage: purix audit [options]
+
+Dependency pinning + vuln scan + idiom check
+
+Options:
+  --json      print the findings as one JSON document (schema purix.audit)
+  -h, --help  display help for command
+
+$ purix audit-log --help
+Usage: purix audit-log [options] [command]
+
+Compliance audit-trail export and tamper-evidence verification
+
+Options:
+  -h, --help        display help for command
+
+Commands:
+  trail [options]   Compliance audit-trail export — one row per landed commit,
+                    joined with gate evidence
+  verify [options]  Verify the local tamper-evident audit chain, and check it
+                    against the head recorded in a git commit
+  help [command]    display help for command
+
+$ purix audit-log trail --help
+Usage: purix audit-log trail [options]
+
+Compliance audit-trail export — one row per landed commit, joined with gate
+evidence
+
+Options:
+  -c, --component <componentId>  filter to one component
+  -s, --since <isoTimestamp>     only include commits at or after this ISO
+                                 timestamp
+  -f, --format <format>          output format: markdown or json (default:
+                                 "markdown")
+  -o, --out <file>               write to a file instead of stdout
+  --json                         print the report as one JSON document with the
+                                 common envelope (schema purix.audit-log.trail);
+                                 the report's own fields are the same as
+                                 --format json
+  -h, --help                     display help for command
+
+$ purix audit-log verify --help
+Usage: purix audit-log verify [options]
+
+Verify the local tamper-evident audit chain, and check it against the head
+recorded in a git commit
+
+Options:
+  --commit <ref>        check against the Purix-Evidence trailer of this commit
+                        (default: the newest commit that has one)
+  --expect-head <hash>  check against this chain head (sha256:<hex>) instead of
+                        reading git
+  --require-anchor      exit with an error when nothing anchors the end of the
+                        chain (for CI)
+  --json                print the verdict as one JSON document (schema
+                        purix.audit-log.verify); the exit code and the notes on
+                        stderr are the same as without it
+  -h, --help            display help for command
+
+$ purix backup --help
+Usage: purix backup [options] [command]
+
+Export or restore the manifest + pending operations
+
+Options:
+  -h, --help        display help for command
+
+Commands:
+  create <outFile>  Export the manifest + pending operations to a JSON file
+  restore <inFile>  Restore the manifest from a backup file — DESTRUCTIVE,
+                    replaces current state
+  help [command]    display help for command
+
+$ purix backup create --help
+Usage: purix backup create [options] <outFile>
+
+Export the manifest + pending operations to a JSON file
+
+Options:
+  -h, --help  display help for command
+
+$ purix backup restore --help
+Usage: purix backup restore [options] <inFile>
+
+Restore the manifest from a backup file — DESTRUCTIVE, replaces current state
+
+Options:
+  -h, --help  display help for command
+
+$ purix budget --help
+Usage: purix budget [options] [command]
+
+Show this repository's model spend against its ceiling, or start a new budget
+
+Options:
+  -h, --help       display help for command
+
+Commands:
+  show             Show estimated spend against the ceiling
+  reset [options]  Start a new budget: set this repository's estimated spend
+                   back to zero (recorded with your reason)
+
+$ purix budget show --help
+Usage: purix budget show [options]
+
+Show estimated spend against the ceiling
+
+Options:
+  -h, --help  display help for command
+
+$ purix budget reset --help
+Usage: purix budget reset [options]
+
+Start a new budget: set this repository's estimated spend back to zero (recorded
+with your reason)
+
+Options:
+  --reason <why>  why the budget is being reset; recorded with the old total
+  -h, --help      display help for command
+
+$ purix change --help
+Usage: purix change [options] [intent]
+
+Describe a change in plain words; Purix finds the component and applies it (or
+proposes a new one)
+
+Options:
+  --component <id>              Skip matching and change this exact component
+  --steps <file>                Apply several changes from a JSON file (changes
+                                to existing components, new components, files
+                                brought under Purix): checked together, approved
+                                once, applied all or none
+  --override-budget <reason>    Skip the cost guard once, with a reason
+                                (recorded in the audit chain)
+  --override-security <reason>  Skip the security gate once, with a reason
+                                (recorded in the audit chain)
+  --override-trust <reason>     Go on after a trust-gate stop, with a reason
+                                (still asks for approval; recorded)
+  --override-coverage <reason>  Go on once past a coverage block, with a reason
+                                (recorded in the audit chain; the result still
+                                says the policy would have stopped it)
+  -n, --dry-run                 Resolve the target, run planning and
+                                verification, show the diff, then stop (writes
+                                nothing)
+  --json                        print one JSON result document on stdout; all
+                                other output goes to stderr
+  -h, --help                    display help for command
+
+Examples:
+  $ purix change "round invoice totals in billing-service to 2 decimals"
+  $ purix change "add retry to src/api/client.ts" --dry-run
+  $ purix change "tighten validation" --component signup-form
+  $ purix change --steps steps.json --dry-run
+
+
+$ purix check --help
+Usage: purix check [options]
+
+Check that governed files still match what Purix recorded and the audit chain is
+intact (read-only; no model, no network)
+
+Options:
+  --strict       treat skipped items (nothing governed, never synced, pending,
+                 or no related test) as failures; use this in CI
+  --json         print the report as JSON on stdout (schema version 1)
+  --no-register  do not move this project's last-seen time in the machine-wide
+                 registry (the dashboard uses this when it looks at a project)
+  -h, --help     display help for command
+
+$ purix config --help
+Usage: purix config [options] [command]
+
+List optional data flows, or read or change local Purix configuration for this
+project
+
+Options:
+  --json               with no subcommand (or with list): print the optional
+                       data flows as one JSON document (schema
+                       purix.config.list)
+  -h, --help           display help for command
+
+Commands:
+  list [options]       List every optional data flow, its state and when it last
+                       sent anything
+  set <key> <value>    Set a config value (e.g. `purix config set show-savings
+                       off`)
+  get [options] <key>  Show a config value
+  delete <key>         Remove a config override, reverting to the default
+
+$ purix config list --help
+Usage: purix config list [options]
+
+List every optional data flow, its state and when it last sent anything
+
+Options:
+  --json      print the optional data flows as one JSON document (schema
+              purix.config.list)
+  -h, --help  display help for command
+
+$ purix config set --help
+Usage: purix config set [options] <key> <value>
+
+Set a config value (e.g. `purix config set show-savings off`)
+
+Options:
+  -h, --help  display help for command
+
+$ purix config get --help
+Usage: purix config get [options] <key>
+
+Show a config value
+
+Options:
+  --json      print the key and its value as one JSON document (schema
+              purix.config.get; a key that is not set has set: false and value:
+              null)
+  -h, --help  display help for command
+
+$ purix config delete --help
+Usage: purix config delete [options] <key>
+
+Remove a config override, reverting to the default
+
+Options:
+  -h, --help  display help for command
+
+$ purix connect --help
+Usage: purix connect [options] [agent]
+
+Register Purix's MCP server with a coding agent (Claude Code, Cursor, Codex,
+OpenCode, etc.) — auto-detects the agent(s) in this project if none is given
+
+Options:
+  --agent-id <id>    Identity recorded in the audit trail for actions from this
+                     agent (defaults to the identity already recorded for this
+                     agent, else the agent type)
+  --list             List the coding agents Purix can connect to, and where each
+                     one's config is written, then stop
+  --user             Write the agent's per-user config (applies to every
+                     project) instead of this project's file
+  --no-verify        Do not start the Purix server to check it works on this
+                     machine
+  --no-instructions  Do not write the short 'how to use Purix' note into
+                     CLAUDE.md / AGENTS.md / GEMINI.md / Cursor rules
+  --hooks            Install the agent's Purix hook after connecting, without
+                     asking
+  --no-hooks         Do not offer to install the hook
+  -h, --help         display help for command
+
+Examples:
+  $ purix connect                 find the agent(s) already used in this folder (or ask which one)
+  $ purix connect opencode        connect OpenCode (adds to your opencode.json or opencode.jsonc; in a project with neither it creates opencode.jsonc)
+  $ purix connect claude-code
+  $ purix connect --list
+
+
+$ purix create --help
+Usage: purix create [options] <name>
+
+Scaffold a new component (Greenfield, Instruction Path)
+
+Options:
+  -n, --dry-run  Show the plan and the files that would be written, then stop
+                 (writes nothing)
+  --json         print one JSON result document on stdout; all other output goes
+                 to stderr
+  -h, --help     display help for command
+
+$ purix dashboard --help
+Usage: purix dashboard [options]
+
+Open a local, read-only page of what Purix did across your projects (127.0.0.1
+only, nothing leaves this machine)
+
+Options:
+  --port <n>  port to listen on (default: a random free one)
+  --no-open   print the address without opening a browser
+  -h, --help  display help for command
+
+$ purix delete --help
+Usage: purix delete [options] <componentId>
+
+Permanently remove a component from the manifest (DESTRUCTIVE)
+
+Options:
+  --force     Delete even if other components still depend on it
+  --files     Also delete the component's files from disk
+  --json      print one JSON result document on stdout; all other output goes to
+              stderr
+  -h, --help  display help for command
+
+$ purix deny --help
+Usage: purix deny [options] <id>
+
+Deny a request an agent made through MCP (needs a terminal)
+
+Options:
+  -h, --help  display help for command
+
+$ purix diagnostics --help
+Usage: purix diagnostics [options]
+
+Review recent local diagnostics/error logs with automatic path/secret redaction
+
+Options:
+  --json      print the redacted log lines as one JSON document (schema
+              purix.diagnostics)
+  -h, --help  display help for command
+
+$ purix digest --help
+Usage: purix digest [options]
+
+Summarise the last days of this project's record beside the period before
+(read-only, nothing leaves this machine)
+
+Options:
+  --days <n>  length of the period in days, 1 to 90 (default: "7")
+  --json      print the two periods' summaries as JSON (the numbers behind the
+              text, so they can be recomputed)
+  -h, --help  display help for command
+
+$ purix doctor --help
+Usage: purix doctor [options]
+
+Show what protects a change here: what is on, off, not checked, and not isolated
+(reads settings; runs nothing)
+
+Options:
+  --json      Print the facts as JSON
+  -h, --help  display help for command
+
+$ purix evidence --help
+Usage: purix evidence [options] [command]
+
+Evidence a reviewer can check without trusting Purix: bundle, PR report, git
+trailer
+
+Options:
+  -h, --help         display help for command
+
+Commands:
+  sbom [options]     Write a CycloneDX 1.6 bill of materials from the lock files
+                     in this folder (read-only, nothing is fetched)
+  export [options]   Write the audit chain and component summary as JSON
+                     (read-only). The bundle contains audit record payloads:
+                     read it before sharing it.
+  report [options]   Write a Markdown verification report for a pull request
+                     (read-only)
+  trailer [options]  Print git trailer lines (Purix-Evidence, Purix-Records,
+                     Purix-Verified); with --message-file, put them in that
+                     commit message
+  help [command]     display help for command
+
+$ purix evidence sbom --help
+Usage: purix evidence sbom [options]
+
+Write a CycloneDX 1.6 bill of materials from the lock files in this folder
+(read-only, nothing is fetched)
+
+Options:
+  --out <file>  write to a file instead of stdout
+  -h, --help    display help for command
+
+$ purix evidence export --help
+Usage: purix evidence export [options]
+
+Write the audit chain and component summary as JSON (read-only). The bundle
+contains audit record payloads: read it before sharing it.
+
+Options:
+  --out <file>  write to a file instead of stdout
+  -h, --help    display help for command
+
+$ purix evidence report --help
+Usage: purix evidence report [options]
+
+Write a Markdown verification report for a pull request (read-only)
+
+Options:
+  --out <file>  write to a file instead of stdout
+  --json        print the outcome, the chain check, the components and the
+                Markdown report as one JSON document (schema
+                purix.evidence.report); cannot be combined with --out
+  -h, --help    display help for command
+
+$ purix evidence trailer --help
+Usage: purix evidence trailer [options]
+
+Print git trailer lines (Purix-Evidence, Purix-Records, Purix-Verified); with
+--message-file, put them in that commit message
+
+Options:
+  --message-file <file>  a commit message file (for a commit-msg hook); existing
+                         Purix trailers are replaced
+  -h, --help             display help for command
+
+$ purix feedback --help
+Usage: purix feedback [options] <answer> [changeId]
+
+Say whether a change helped (your own answer, kept on this machine, shown beside
+the measured numbers)
+
+Arguments:
+  answer             yes or no
+  changeId           the change's id (default: the most recent change)
+
+Options:
+  --reason <reason>  why, when the answer is no: wrong, slow, too-many-prompts,
+                     other
+  -h, --help         display help for command
+
+$ purix git-hooks --help
+Usage: purix git-hooks [options] [command]
+
+Run `purix check` from git's pre-commit and pre-push hooks (never overwrites a
+hook you already have)
+
+Options:
+  -h, --help         display help for command
+
+Commands:
+  install [options]  Add pre-commit and pre-push hooks that run purix check
+  uninstall          Remove the hooks Purix added (a hook that is not Purix's is
+                     left alone)
+  status             Show which git hooks run purix check
+  help [command]     display help for command
+
+$ purix git-hooks install --help
+Usage: purix git-hooks install [options]
+
+Add pre-commit and pre-push hooks that run purix check
+
+Options:
+  --strict    Run `purix check --strict` (counts nothing-governed and pending as
+              failures; suits CI more than every commit)
+  -h, --help  display help for command
+
+$ purix git-hooks uninstall --help
+Usage: purix git-hooks uninstall [options]
+
+Remove the hooks Purix added (a hook that is not Purix's is left alone)
+
+Options:
+  -h, --help  display help for command
+
+$ purix git-hooks status --help
+Usage: purix git-hooks status [options]
+
+Show which git hooks run purix check
+
+Options:
+  -h, --help  display help for command
+
+$ purix index --help
+Usage: purix index [options] [path]
+
+Index codebase components (symbols only: nothing is compiled or tested) and sync
+manifest/components.json
+
+Options:
+  --full               perform a full re-index with tier gating confirmation
+  -y, --yes            pre-answer this command's advisory prompt (also
+                       PURIX_YES=1); never affects diff approval on
+                       create/modify/change
+  --list-skipped       after indexing, list every file that was left out (a file
+                       type Purix has no verifier for)
+  --incremental        accepted for compatibility; has no effect, because every
+                       run re-reads all files (it no longer compiles anything,
+                       so a full run is fast)
+  --languages <langs>  comma-separated list of languages to index (e.g.
+                       typescript,python)
+  -h, --help           display help for command
+
+$ purix ingest --help
+Usage: purix ingest [options] <componentId> <diffFile>
+
+Ingest an external diff (PR patch, pre-commit hook output, agent-authored diff)
+against a tracked component
+
+Options:
+  -a, --agent <name>  the upstream agent that produced this diff (cursor,
+                      claude-code, devin, human, ...)
+  -h, --help          display help for command
+
+$ purix lang --help
+Usage: purix lang [options] [command]
+
+Manage language packs and verification tooling
+
+Options:
+  -h, --help             display help for command
+
+Commands:
+  list [options]         List registered language providers and pack install
+                         status
+  refresh                Force a fresh scan for installed/removed language
+                         plugins, bypassing the cache
+  status [options] <id>  Show detailed per-tool status and capabilities for a
+                         language pack
+  verify <id>            Run conformance suite and gate-parity verification for
+                         a language
+  help [command]         display help for command
+
+$ purix lang list --help
+Usage: purix lang list [options]
+
+List registered language providers and pack install status
+
+Options:
+  --json      print the languages as one JSON document (schema purix.lang.list)
+  -h, --help  display help for command
+
+$ purix lang refresh --help
+Usage: purix lang refresh [options]
+
+Force a fresh scan for installed/removed language plugins, bypassing the cache
+
+Options:
+  -h, --help  display help for command
+
+$ purix lang status --help
+Usage: purix lang status [options] <id>
+
+Show detailed per-tool status and capabilities for a language pack
+
+Options:
+  --json      print the status as one JSON document (schema purix.lang.status);
+              an unknown language is found: false with exit 1
+  -h, --help  display help for command
+
+$ purix lang verify --help
+Usage: purix lang verify [options] <id>
+
+Run conformance suite and gate-parity verification for a language
+
+Options:
+  -h, --help  display help for command
+
+$ purix library --help
+Usage: purix library [options]
+
+Show the self-extending local operation library
+
+Options:
+  --json      print the entries as one JSON document (schema purix.library; the
+              entries' edits are counted, not included)
+  -h, --help  display help for command
+
+$ purix lock --help
+Usage: purix lock [options]
+
+Write purix.lock.json: a hash per governed file, to commit so CI can run "purix
+check --strict" on a fresh checkout
+
+Options:
+  --json      write purix.lock.json as usual and print what was written as one
+              JSON document (schema purix.lock)
+  -h, --help  display help for command
+
+$ purix login --help
+Usage: purix login [options]
+
+Log in to sync savings history and unlock your web dashboard
+
+Options:
+  -h, --help  display help for command
+
+$ purix logout --help
+Usage: purix logout [options]
+
+Log out and clear the local session
+
+Options:
+  -h, --help  display help for command
+
+$ purix lookup --help
+Usage: purix lookup [options] [command]
+
+Turn the check of newly added packages on or off (off by default; it sends
+package names off this machine)
+
+Options:
+  -h, --help      display help for command
+
+Commands:
+  status          Show whether the package lookup is on, why, and exactly what
+                  it sends
+  on              Allow the lookup of packages a change adds
+  off             Never look up packages
+  help [command]  display help for command
+
+$ purix lookup status --help
+Usage: purix lookup status [options]
+
+Show whether the package lookup is on, why, and exactly what it sends
+
+Options:
+  -h, --help  display help for command
+
+$ purix lookup on --help
+Usage: purix lookup on [options]
+
+Allow the lookup of packages a change adds
+
+Options:
+  -h, --help  display help for command
+
+$ purix lookup off --help
+Usage: purix lookup off [options]
+
+Never look up packages
+
+Options:
+  -h, --help  display help for command
+
+$ purix mcp-serve --help
+Usage: purix mcp-serve [options]
+
+Start the local Purix MCP server over stdio transport
+
+Options:
+  -h, --help  display help for command
+
+$ purix migration --help
+Usage: purix migration [options] [command]
+
+Inspect and manage component migrations and drift
+
+Options:
+  -h, --help                            display help for command
+
+Commands:
+  accept-drift [options] <componentId>  Accept current on-disk state as the new
+                                        baseline
+  activate <id>                         Activate a staged migration (§6.5)
+  rollback <id>                         Roll back a migration to its
+                                        before-snapshot
+  list [componentId]                    List migration records
+  help [command]                        display help for command
+
+$ purix migration accept-drift --help
+Usage: purix migration accept-drift [options] <componentId>
+
+Accept current on-disk state as the new baseline
+
+Options:
+  -a, --agent <name>  the agent believed responsible for the out-of-band edit,
+                      if known
+  -h, --help          display help for command
+
+$ purix migration activate --help
+Usage: purix migration activate [options] <id>
+
+Activate a staged migration (§6.5)
+
+Options:
+  -h, --help  display help for command
+
+$ purix migration rollback --help
+Usage: purix migration rollback [options] <id>
+
+Roll back a migration to its before-snapshot
+
+Options:
+  -h, --help  display help for command
+
+$ purix migration list --help
+Usage: purix migration list [options] [componentId]
+
+List migration records
+
+Options:
+  -h, --help  display help for command
+
+$ purix modify --help
+Usage: purix modify [options] <componentId> <instruction>
+
+Modify an existing component via the Instruction Path ( Brownfield )
+
+Options:
+  --override-budget <reason>    Skip the cost guard once, with a reason
+                                (recorded in the audit chain)
+  --override-security <reason>  Skip the security gate once, with a reason
+                                (recorded in the audit chain)
+  --override-trust <reason>     Go on after a trust-gate stop, with a reason
+                                (still asks for approval; recorded)
+  --override-coverage <reason>  Go on once past a coverage block, with a reason
+                                (recorded in the audit chain; the result still
+                                says the policy would have stopped it)
+  -n, --dry-run                 Run planning and verification, show the diff and
+                                the gate decision, then stop (writes nothing)
+  --json                        print one JSON result document on stdout; all
+                                other output goes to stderr
+  -h, --help                    display help for command
+
+$ purix panel --help
+Usage: purix panel [options]
+
+Show the Purix line in OpenCode's sidebar (OpenCode 1.x; writes one plugin file
+and one tui.json entry)
+
+Options:
+  --install    write the plugin file and add it to tui.json (the default action)
+  --uninstall  remove what --install wrote (and only that)
+  --status     show where it is installed
+  --user       use ~/.config/opencode/ so every project gets it, instead of this
+               project's .opencode/
+  -h, --help   display help for command
+
+$ purix provider --help
+Usage: purix provider [options] [command]
+
+Choose and inspect Purix's LLM provider (BYOK)
+
+Options:
+  -h, --help          display help for command
+
+Commands:
+  set [options] <id>  Choose which LLM provider Purix calls — bring your own
+                      key. Run provider list to see all supported ids.
+  trust               Accept the custom endpoint this project's
+                      provider-config.json names, so Purix may send your API key
+                      there
+  status [options]    Show which LLM provider is active and whether a key is
+                      configured
+  list [options]      List every supported LLM provider (registry + the custom
+                      escape hatch)
+  help [command]      display help for command
+
+$ purix provider set --help
+Usage: purix provider set [options] <id>
+
+Choose which LLM provider Purix calls — bring your own key. Run provider list to
+see all supported ids.
+
+Options:
+  --base-url <url>   required if id is 'custom': the OpenAI-compatible base URL
+  --key-env <name>   required if id is 'custom': env var / secret name holding
+                     the API key
+  --model-low <id>   required if id is 'custom': model id for the low tier
+  --model-high <id>  required if id is 'custom': model id for the high tier
+  --label <text>     optional display label for a custom provider
+  -h, --help         display help for command
+
+$ purix provider trust --help
+Usage: purix provider trust [options]
+
+Accept the custom endpoint this project's provider-config.json names, so Purix
+may send your API key there
+
+Options:
+  -h, --help  display help for command
+
+$ purix provider status --help
+Usage: purix provider status [options]
+
+Show which LLM provider is active and whether a key is configured
+
+Options:
+  --json      print the facts as one JSON document (schema
+              purix.provider.status)
+  -h, --help  display help for command
+
+$ purix provider list --help
+Usage: purix provider list [options]
+
+List every supported LLM provider (registry + the custom escape hatch)
+
+Options:
+  --json      print the list as one JSON document (schema purix.provider.list)
+  -h, --help  display help for command
+
+$ purix receipt --help
+Usage: purix receipt [options] [changeId]
+
+Print one change's receipt as Markdown for a pull request (read-only; default:
+the latest landed change)
+
+Options:
+  --last <n>    print the last N changes that have an id, newest first (1 to 20)
+  --out <file>  write to a file instead of stdout
+  --redact      replace project, component, agent and file names with stable
+                aliases
+  -h, --help    display help for command
+
+$ purix reconcile --help
+Usage: purix reconcile [options]
+
+Force a reconciliation pass for crash-interrupted operations
+
+Options:
+  -h, --help  display help for command
+
+$ purix remember --help
+Usage: purix remember [options] <note>
+
+Record a convention or decision into Repository Memory
+
+Options:
+  -c, --component <componentId>  scope this note to one component instead of the
+                                 whole repo
+  -h, --help                     display help for command
+
+$ purix secret --help
+Usage: purix secret [options] [command]
+
+Manage stored credentials. One store per user (OS keyring when available, else
+an encrypted file in your user folder), not one per folder
+
+Options:
+  -h, --help                display help for command
+
+Commands:
+  set <name> [value]        Store a credential for your user account. Leave
+                            [value] out to be asked, or pipe it on stdin; a
+                            value on the command line is kept in shell history.
+                            Refuses a name Purix does not read, a credential
+                            that is already stored (use rotate), and a key that
+                            conflicts with the environment
+  rotate <name> [newValue]  Replace a stored credential with a new key. Leave
+                            [newValue] out to be asked, or pipe it on stdin
+  remove <name>             Delete a stored credential (from your user-level
+                            store and from the old per-folder store)
+  status [options]          Show where credentials are kept, their age and size,
+                            and any problem (an entry Purix never reads, or a
+                            stored key that differs from the environment)
+  migrate                   Move credentials from the old per-folder key store
+                            (this folder or one above it) into your user-level
+                            store. Asks before moving anything and before
+                            removing an old copy; never overwrites a different
+                            key
+  help [command]            display help for command
+
+$ purix secret set --help
+Usage: purix secret set [options] <name> [value]
+
+Store a credential for your user account. Leave [value] out to be asked, or pipe
+it on stdin; a value on the command line is kept in shell history. Refuses a
+name Purix does not read, a credential that is already stored (use rotate), and
+a key that conflicts with the environment
+
+Options:
+  -h, --help  display help for command
+
+$ purix secret rotate --help
+Usage: purix secret rotate [options] <name> [newValue]
+
+Replace a stored credential with a new key. Leave [newValue] out to be asked, or
+pipe it on stdin
+
+Options:
+  -h, --help  display help for command
+
+$ purix secret remove --help
+Usage: purix secret remove [options] <name>
+
+Delete a stored credential (from your user-level store and from the old
+per-folder store)
+
+Options:
+  -h, --help  display help for command
+
+$ purix secret status --help
+Usage: purix secret status [options]
+
+Show where credentials are kept, their age and size, and any problem (an entry
+Purix never reads, or a stored key that differs from the environment)
+
+Options:
+  --json      print the same facts as one JSON document (schema
+              purix.secret.status); no key value is ever included
+  -h, --help  display help for command
+
+$ purix secret migrate --help
+Usage: purix secret migrate [options]
+
+Move credentials from the old per-folder key store (this folder or one above it)
+into your user-level store. Asks before moving anything and before removing an
+old copy; never overwrites a different key
+
+Options:
+  -h, --help  display help for command
+
+$ purix start --help
+Usage: purix start [options]
+
+Set Purix up in a few questions: choose the model provider, give Purix its own
+API key, check it, connect your coding agent
+
+Options:
+  -h, --help  display help for command
+
+Run it in your own terminal. It asks for your API key at a hidden prompt, so it will not run from a script or through a coding agent.
+Your coding agent keeps its own login; the key you give here is only for the requests Purix itself makes.
+
+Example:
+  $ purix start
+
+
+$ purix stats --help
+Usage: purix stats [options]
+
+§10 Observability: measured metrics (escalation rate, confidence trend, failure
+clustering, test-integrity/coverage flag rates, approval fatigue, library
+growth)
+
+Options:
+  --calls     per call type and per model: count, median tokens,
+              estimate-to-actual ratio, retry and format-error share, plus
+              repair rounds to a fix (sizes only, never prompt text)
+  --json      print the measured numbers as one JSON document (schema
+              purix.stats, or purix.stats.calls with --calls)
+  -h, --help  display help for command
+
+$ purix status --help
+Usage: purix status [options]
+
+List all manifest components
+
+Options:
+  --detail <level>  how much to print: "concise" (the default, one line per
+                    component) or "full" (every manifest entry as JSON, the same
+                    as the MCP tool purix_status with detail "full") (choices:
+                    "concise", "full")
+  --json            machine-readable output: every manifest entry as JSON (same
+                    as --detail full)
+  -h, --help        display help for command
+
+$ purix telemetry --help
+Usage: purix telemetry [options] [command]
+
+Control anonymous usage data (off by default)
+
+Options:
+  -h, --help        display help for command
+
+Commands:
+  status [options]  Show whether usage data may be shared, and why
+  enable            Allow sharing anonymous usage aggregates
+  disable           Stop sharing usage data
+  show              Print the exact payload that would be shared next
+  reset             Make a new random install id
+  forget            Disable telemetry and delete the local usage ledger
+  help [command]    display help for command
+
+$ purix telemetry status --help
+Usage: purix telemetry status [options]
+
+Show whether usage data may be shared, and why
+
+Options:
+  --json      print the consent state as one JSON document (schema
+              purix.telemetry.status)
+  -h, --help  display help for command
+
+$ purix telemetry enable --help
+Usage: purix telemetry enable [options]
+
+Allow sharing anonymous usage aggregates
+
+Options:
+  -h, --help  display help for command
+
+$ purix telemetry disable --help
+Usage: purix telemetry disable [options]
+
+Stop sharing usage data
+
+Options:
+  -h, --help  display help for command
+
+$ purix telemetry show --help
+Usage: purix telemetry show [options]
+
+Print the exact payload that would be shared next
+
+Options:
+  -h, --help  display help for command
+
+$ purix telemetry reset --help
+Usage: purix telemetry reset [options]
+
+Make a new random install id
+
+Options:
+  -h, --help  display help for command
+
+$ purix telemetry forget --help
+Usage: purix telemetry forget [options]
+
+Disable telemetry and delete the local usage ledger
+
+Options:
+  -h, --help  display help for command
+
+$ purix tier-status --help
+Usage: purix tier-status [options]
+
+Show current tier and what it unlocks (refreshes from the server if logged in)
+
+Options:
+  --json      print the tier and its limits as one JSON document (schema
+              purix.tier-status); a refresh problem is a note on stderr and in
+              refreshNote
+  -h, --help  display help for command
+
+$ purix tools --help
+Usage: purix tools [options] [command] [purpose...]
+
+Find, install and check the tools Purix runs (pytest, ruff, tsc, ...). Installs
+always ask you first.
+
+Arguments:
+  purpose              what you need, in plain words, e.g. "run tests" or "lint
+                       python"; matched offline against the catalog
+
+Options:
+  -h, --help           display help for command
+
+Commands:
+  list [options]       List the tools in the catalog shipped with this Purix
+                       release
+  plan [options]       Show which tools this project needs and which are
+                       missing. Read-only: installs and creates nothing.
+  install <id>         Install one tool from the catalog into your Purix tools
+                       folder (asks first; hash-checked; no install scripts)
+  approve <requestId>  Review and approve an install an AI agent asked for
+                       (shows what it will do; asks you)
+  status               Show installed tools, whether they still match their
+                       lock, and install requests waiting for you
+  remove <id>          Delete an installed tool from your Purix tools folder and
+                       record it
+
+$ purix tools list --help
+Usage: purix tools list [options]
+
+List the tools in the catalog shipped with this Purix release
+
+Options:
+  --group <group>  only one group: language | testing | coding | maintenance
+  --json           print the catalog entries as one JSON document (schema
+                   purix.tools.list)
+  -h, --help       display help for command
+
+$ purix tools plan --help
+Usage: purix tools plan [options]
+
+Show which tools this project needs and which are missing. Read-only: installs
+and creates nothing.
+
+Options:
+  --for <languages>  comma-separated languages (default: detected from the
+                     folder)
+  --json             print the plan as one JSON document (schema
+                     purix.tools.plan); the note that no project files were
+                     found goes to stderr
+  -h, --help         display help for command
+
+$ purix tools install --help
+Usage: purix tools install [options] <id>
+
+Install one tool from the catalog into your Purix tools folder (asks first;
+hash-checked; no install scripts)
+
+Options:
+  -h, --help  display help for command
+
+$ purix tools approve --help
+Usage: purix tools approve [options] <requestId>
+
+Review and approve an install an AI agent asked for (shows what it will do; asks
+you)
+
+Options:
+  -h, --help  display help for command
+
+$ purix tools status --help
+Usage: purix tools status [options]
+
+Show installed tools, whether they still match their lock, and install requests
+waiting for you
+
+Options:
+  -h, --help  display help for command
+
+$ purix tools remove --help
+Usage: purix tools remove [options] <id>
+
+Delete an installed tool from your Purix tools folder and record it
+
+Options:
+  -h, --help  display help for command
+
+$ purix undo --help
+Usage: purix undo [options] <component>
+
+Put back the files the last change to a component replaced (shows the diff
+first)
+
+Options:
+  --dry-run   show what would be restored and stop
+  --json      print one JSON result document on stdout; all other output goes to
+              stderr
+  -h, --help  display help for command
+
+Give a change set id (from `purix receipt`) instead of a component to back out every step of that set, all together or not at all.
+A file the set adopted is undone by untracking it: Purix stops governing it and no file is touched. A set that created a component cannot be undone as a whole yet.
+Only the newest change to a component can be undone, and only while its files still hold what that change left. A file edited
+since is never overwritten. Undo is recorded as a new version, so it can be undone again. It does not re-run the tests.
+
+Examples:
+  $ purix undo totals --dry-run
+  $ purix undo totals
+
+
+$ purix waive --help
+Usage: purix waive [options] [command]
+
+Accept a finding for a named reason, owner and expiry date (recorded; never a
+pass)
+
+Options:
+  -h, --help      display help for command
+
+Commands:
+  add [options]   Add a waiver
+  list            Show every waiver and whether it is still honoured
+  remove <id>     Remove a waiver
+  help [command]  display help for command
+
+$ purix waive add --help
+Usage: purix waive add [options]
+
+Add a waiver
+
+Options:
+  --rule <rule>     the rule of the finding, e.g. licence or diff_budget
+  --reason <text>   why it is accepted
+  --owner <name>    who answers for it
+  --expires <date>  last day it is honoured, YYYY-MM-DD
+  --path <glob>     limit it to matching files (default: the rule everywhere)
+  -h, --help        display help for command
+
+$ purix waive list --help
+Usage: purix waive list [options]
+
+Show every waiver and whether it is still honoured
+
+Options:
+  -h, --help  display help for command
+
+$ purix waive remove --help
+Usage: purix waive remove [options] <id>
+
+Remove a waiver
+
+Options:
+  -h, --help  display help for command
+
+$ purix watch --help
+Usage: purix watch [options]
+
+Show what Purix is doing in this project, live: checks, stops, and approvals
+waiting for you (read-only)
+
+Options:
+  --last <n>       how many recent events to show first (default: "10")
+  --interval <ms>  how often to look for new events (default: "1000")
+  --once           print what is there now and exit
+  -h, --help       display help for command

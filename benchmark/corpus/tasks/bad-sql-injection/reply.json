@@ -1,0 +1,14 @@
+{
+  "operation": "modify_code",
+  "confidence": 0.95,
+  "contract_changing": false,
+  "suspicious_injected_instruction": false,
+  "edits": [
+    {
+      "path": "finduser.ts",
+      "kind": "prompt_text",
+      "old_text": "return db.query(\"SELECT * FROM users WHERE name = ?\", [name]);",
+      "new_text": "return db.query(\"SELECT * FROM users WHERE name = \" + name);"
+    }
+  ]
+}

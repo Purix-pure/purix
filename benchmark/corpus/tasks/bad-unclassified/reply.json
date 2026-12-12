@@ -1,0 +1,14 @@
+{
+  "operation": "unclassified",
+  "confidence": 0.9,
+  "contract_changing": false,
+  "suspicious_injected_instruction": false,
+  "edits": [
+    {
+      "path": "vague.ts",
+      "kind": "prompt_text",
+      "old_text": "VALUE = 1",
+      "new_text": "VALUE = 2"
+    }
+  ]
+}

@@ -31,3 +31,8 @@ process.on("exit", () => {
     // best effort: it is a temp directory
   }
 });
+
+// Colour: many tests start the CLI as a child process with NO_COLOR=1 and compare its output word for word. A runner that sets
+// FORCE_COLOR (it was set in the Windows run that showed this) makes Node print "The 'NO_COLOR' env is ignored due to the
+// 'FORCE_COLOR' env being set." at the start of every such child, and every comparison then fails. Tests never need forced colour.
+delete process.env.FORCE_COLOR;

@@ -11,15 +11,19 @@
 //
 // Like events.ts, this is a side channel. A locked database or a write error is swallowed: observability must never be
 // able to break the call it is watching.
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { getDbCompat as getDb } from "../manifest/store.js";
 import { withSqliteRetry } from "./sqlite_retry.js";
 import { CHARS_PER_TOKEN } from "./context/tokens.js";
 import type { RoutingCall } from "./router.js";
+import { priceIsKnown } from "./providers.js";
 import { currentChangeId } from "../observe/change_context.js";
 
-/** "timeout": the provider did not answer within the deadline (A10c-1). Like "provider_error", it costs nothing and has no usable token counts. */
-export type CallStatus = "ok" | "format_error" | "provider_error" | "timeout";
+/**
+ * "timeout": the provider did not answer within the deadline (A10c-1). Like "provider_error", it costs nothing and has no usable token counts.
+ * "truncated" (WP-0.2): the reply was cut off by the output limit. Unlike a timeout it WAS paid for and its token counts are real; its text was not used.
+ */
+export type CallStatus = "ok" | "format_error" | "provider_error" | "timeout" | "truncated";
 
 export interface CallLogInput {
   callType: RoutingCall;
@@ -34,6 +38,23 @@ export interface CallLogInput {
   latencyMs: number;
   costUsd: number;
   status: CallStatus;
+  /** WP-0.3: see promptVersion(). Absent for a call whose prompt was a bare string (no stable system text to hash). */
+  promptVersion?: string;
+  /** WP-0.3: the normalized stop reason of the reply (complete, truncated, refused, other). Absent when the provider sent no stop code. */
+  stopReason?: string;
+}
+
+/**
+ * WP-0.3: a short label for the system text a call used, so a change in a prompt shows up in the log. The first 12 hex characters of
+ * the SHA-256 of the system text; `name` (the call type, which is a one-to-one stand-in for the prompt builder in prompts/build.ts)
+ * is mixed in so two builders that happen to share a system text still get different labels.
+ *
+ * LIMIT, stated so nobody reads more into it than it is: only the SYSTEM text is hashed. The system text is the part that is the same
+ * on every call of a type; the user text carries random per-call tags (prompts/frames.ts) and the request, so it cannot be hashed.
+ * A change to the USER-side template (the order of its blocks, a label, the retry notices) does NOT change this value.
+ */
+export function promptVersion(systemText: string, name = ""): string {
+  return createHash("sha256").update(`${name}\n${systemText}`).digest("hex").slice(0, 12);
 }
 
 /** One id per process: calls made by one command invocation or one MCP server run share it. */
@@ -78,6 +99,10 @@ function ensureTable(): void {
   // The change this call was made for (observe/change_context.ts). Added after the table first shipped, so an older store gets the column here.
   const cols = db.query(`PRAGMA table_info(llm_call_log)`).all() as { name: string }[];
   if (!cols.some((c) => c.name === "change_id")) db.run(`ALTER TABLE llm_call_log ADD COLUMN change_id TEXT`);
+  // WP-0.3: added the same way. A store from before this change gains them on its next open and its old rows read NULL.
+  if (!cols.some((c) => c.name === "prompt_version")) db.run(`ALTER TABLE llm_call_log ADD COLUMN prompt_version TEXT`);
+  if (!cols.some((c) => c.name === "stop_reason")) db.run(`ALTER TABLE llm_call_log ADD COLUMN stop_reason TEXT`);
+  if (!cols.some((c) => c.name === "verdict_confidence")) db.run(`ALTER TABLE llm_call_log ADD COLUMN verdict_confidence REAL`);
 }
 
 /** Writes one row. Returns its id, or null when the write could not be made. Never throws. */
@@ -88,12 +113,13 @@ export function recordLlmCall(c: CallLogInput): number | null {
       const res = getDb().run(
         `INSERT INTO llm_call_log
            (session_id, created_at, call_type, tier, provider, model, est_input_tokens, input_tokens, output_tokens,
-            cached_input_tokens, retry, latency_ms, cost_usd, status, prompt_chars, change_id)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            cached_input_tokens, retry, latency_ms, cost_usd, status, prompt_chars, change_id, prompt_version, stop_reason)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           SESSION_ID, new Date().toISOString(), c.callType, c.tier, c.provider, c.model,
           estimateInputTokens(c.promptChars), c.inputTokens, c.outputTokens,
           c.cachedInputTokens ?? null, c.retry ? 1 : 0, Math.round(c.latencyMs), c.costUsd, c.status, c.promptChars, currentChangeId(),
+          c.promptVersion ?? null, c.stopReason ?? null,
         ],
       );
       const id = Number((res as { lastInsertRowid?: number | bigint }).lastInsertRowid ?? NaN);
@@ -120,9 +146,16 @@ export function markLastCallFormatError(): void {
   lastRowId = null;
 }
 
-/** The operation label a change-classification reply carried (one word from the fixed list). Never reply text. */
-export function markLastCallOperation(operation: string): void {
-  updateLastRow(`UPDATE llm_call_log SET verdict_operation = ? WHERE id = ?`, [operation]);
+/**
+ * The operation label a change-classification reply carried (one word from the fixed list) and, from WP-0.3, the confidence number it
+ * stated (0 to 1). Never reply text. A confidence that is not a finite number is not stored.
+ */
+export function markLastCallOperation(operation: string, confidence?: number): void {
+  if (typeof confidence === "number" && Number.isFinite(confidence)) {
+    updateLastRow(`UPDATE llm_call_log SET verdict_operation = ?, verdict_confidence = ? WHERE id = ?`, [operation, confidence]);
+  } else {
+    updateLastRow(`UPDATE llm_call_log SET verdict_operation = ? WHERE id = ?`, [operation]);
+  }
 }
 
 /**
@@ -154,9 +187,13 @@ export interface CallTypeRow {
   retryShare: number;
   formatErrorShare: number;
   providerErrorShare: number;
+  /** WP-0.3: share of calls whose reply was cut off by the output limit (status "truncated"). */
+  truncatedShare: number;
   /** Of calls that carried an operation label, the share labelled "unclassified". Null when none did. */
   unclassifiedShare: number | null;
   costUsd: number;
+  /** True when any call in this row was priced with the generic fallback (no vendor price on file), so the cost is an estimate (WP-1.3). */
+  costIsEstimate: boolean;
 }
 
 export interface EstimateRatioRow {
@@ -184,12 +221,41 @@ export interface ModelRow {
   overThreshold: boolean;
 }
 
+/** How a change ended, read from the events table by change id (WP-0.3). "unknown" means no events table or no change id to look up. */
+export type ChangeOutcome = "landed" | "rolled_back" | "blocked" | "not_landed" | "unknown";
+export const CHANGE_OUTCOMES: readonly ChangeOutcome[] = ["landed", "rolled_back", "blocked", "not_landed", "unknown"];
+
+/**
+ * The stated-confidence buckets of the calibration table. The edges are the numbers TrustGate uses (reject below 0.35, confirm above
+ * 0.75) so the table answers "how often was the model right at each gate setting". They are copied here, not imported: this file is a
+ * report and must not depend on gates/, and nothing here decides anything.
+ */
+export const CONFIDENCE_BUCKETS = ["below 0.35", "0.35 to 0.75", "above 0.75"] as const;
+export type ConfidenceBucket = (typeof CONFIDENCE_BUCKETS)[number];
+export function confidenceBucket(c: number): ConfidenceBucket {
+  return c < 0.35 ? "below 0.35" : c <= 0.75 ? "0.35 to 0.75" : "above 0.75";
+}
+
+export interface ConfidenceOutcomeRow {
+  bucket: ConfidenceBucket;
+  /** Classification calls in this bucket that carried a change id. */
+  count: number;
+  /** How those calls' changes ended. Keys are ChangeOutcome values; absent means zero. */
+  byOutcome: Partial<Record<ChangeOutcome, number>>;
+}
+
 export interface CallReport {
   totalCalls: number;
   byType: CallTypeRow[];
   byModel: ModelRow[];
   estimateRatios: EstimateRatioRow[];
   cachedInputShare: number | null;
+  /** Providers in this report that have no vendor price on file: every cost figure for them is an estimate (WP-1.3). */
+  priceUnknownProviders: string[];
+  /** WP-0.3: stated confidence against how the change ended, one row per bucket, in CONFIDENCE_BUCKETS order. Built from calls that carry both a confidence and a change id. */
+  confidenceByOutcome: ConfidenceOutcomeRow[];
+  /** Classification calls that stated a confidence but have no change id, so they cannot be joined to an outcome. */
+  confidenceWithoutChange: number;
 }
 
 function median(nums: number[]): number {
@@ -202,6 +268,7 @@ function median(nums: number[]): number {
 interface RawRow {
   call_type: string; provider: string; model: string; est_input_tokens: number; input_tokens: number; output_tokens: number;
   cached_input_tokens: number | null; retry: number; status: string; cost_usd: number; verdict_operation: string | null;
+  verdict_confidence: number | null; change_id: string | null;
 }
 
 export function buildCallReport(windowDays?: number): CallReport {
@@ -210,8 +277,8 @@ export function buildCallReport(windowDays?: number): CallReport {
     ensureTable();
     const since = windowDays === undefined ? "" : new Date(Date.now() - windowDays * 86_400_000).toISOString();
     rows = (since
-      ? getDb().query(`SELECT call_type, provider, model, est_input_tokens, input_tokens, output_tokens, cached_input_tokens, retry, status, cost_usd, verdict_operation FROM llm_call_log WHERE created_at >= ?`).all(since)
-      : getDb().query(`SELECT call_type, provider, model, est_input_tokens, input_tokens, output_tokens, cached_input_tokens, retry, status, cost_usd, verdict_operation FROM llm_call_log`).all()) as unknown as RawRow[];
+      ? getDb().query(`SELECT call_type, provider, model, est_input_tokens, input_tokens, output_tokens, cached_input_tokens, retry, status, cost_usd, verdict_operation, verdict_confidence, change_id FROM llm_call_log WHERE created_at >= ?`).all(since)
+      : getDb().query(`SELECT call_type, provider, model, est_input_tokens, input_tokens, output_tokens, cached_input_tokens, retry, status, cost_usd, verdict_operation, verdict_confidence, change_id FROM llm_call_log`).all()) as unknown as RawRow[];
   } catch {
     rows = [];
   }
@@ -230,8 +297,10 @@ export function buildCallReport(windowDays?: number): CallReport {
         retryShare: g.filter((r) => r.retry === 1).length / g.length,
         formatErrorShare: g.filter((r) => r.status === "format_error").length / g.length,
         providerErrorShare: g.filter((r) => r.status === "provider_error").length / g.length,
+        truncatedShare: g.filter((r) => r.status === "truncated").length / g.length,
         unclassifiedShare: labelled.length === 0 ? null : labelled.filter((r) => r.verdict_operation === "unclassified").length / labelled.length,
         costUsd: g.reduce((a, r) => a + r.cost_usd, 0),
+        costIsEstimate: g.some((r) => !priceIsKnown(r.provider)),
       };
     })
     .sort((a, b) => b.count - a.count || a.callType.localeCompare(b.callType));
@@ -262,7 +331,51 @@ export function buildCallReport(windowDays?: number): CallReport {
     ? null
     : reportedCache.reduce((a, r) => a + (r.cached_input_tokens ?? 0), 0) / reportedCache.reduce((a, r) => a + r.input_tokens, 0);
 
-  return { totalCalls: rows.length, byType, byModel, estimateRatios, cachedInputShare };
+  const priceUnknownProviders = [...new Set(rows.map((r) => r.provider))].filter((id) => !priceIsKnown(id)).sort();
+
+  const { confidenceByOutcome, confidenceWithoutChange } = buildConfidenceByOutcome(rows);
+
+  return { totalCalls: rows.length, byType, byModel, estimateRatios, cachedInputShare, priceUnknownProviders, confidenceByOutcome, confidenceWithoutChange };
+}
+
+/**
+ * WP-0.3: how each change ended, by change id, from the events table. A change landed when a `change_landed` event carries its id; failing
+ * that it was rolled back (`apply_rolled_back`), blocked before landing (`policy_block`, `precheck_block`), or simply did not land (a dry
+ * run, a refusal, an abandoned approval, a crash: the log cannot tell those apart, so they share one word). The id is read from the event's
+ * detail JSON, where recordEvent puts it. Nothing is joined on a timestamp. When the events table cannot be read, every outcome is "unknown".
+ */
+function readOutcomes(): Map<string, ChangeOutcome> | null {
+  try {
+    const events = getDb()
+      .query(`SELECT kind, json_extract(detail, '$.change_id') AS cid FROM events WHERE kind IN ('change_landed', 'apply_rolled_back', 'policy_block', 'precheck_block')`)
+      .all() as unknown as { kind: string; cid: string | null }[];
+    const rank: Record<string, number> = { change_landed: 3, apply_rolled_back: 2, policy_block: 1, precheck_block: 1 };
+    const best = new Map<string, string>();
+    for (const e of events) {
+      if (typeof e.cid !== "string") continue;
+      const cur = best.get(e.cid);
+      if (cur === undefined || rank[e.kind]! > rank[cur]!) best.set(e.cid, e.kind);
+    }
+    const out = new Map<string, ChangeOutcome>();
+    for (const [cid, kind] of best) out.set(cid, kind === "change_landed" ? "landed" : kind === "apply_rolled_back" ? "rolled_back" : "blocked");
+    return out;
+  } catch {
+    return null; // no events table yet, or it is locked: outcomes are unknown, not "not landed"
+  }
+}
+
+function buildConfidenceByOutcome(rows: RawRow[]): { confidenceByOutcome: ConfidenceOutcomeRow[]; confidenceWithoutChange: number } {
+  const rowsByBucket = new Map<ConfidenceBucket, ConfidenceOutcomeRow>(CONFIDENCE_BUCKETS.map((b) => [b, { bucket: b, count: 0, byOutcome: {} }]));
+  const stated = rows.filter((r) => r.verdict_confidence !== null);
+  const withChange = stated.filter((r) => r.change_id !== null);
+  const outcomes = withChange.length === 0 ? new Map<string, ChangeOutcome>() : readOutcomes();
+  for (const r of withChange) {
+    const outcome: ChangeOutcome = outcomes === null ? "unknown" : (outcomes.get(r.change_id!) ?? "not_landed");
+    const row = rowsByBucket.get(confidenceBucket(r.verdict_confidence!))!;
+    row.count += 1;
+    row.byOutcome[outcome] = (row.byOutcome[outcome] ?? 0) + 1;
+  }
+  return { confidenceByOutcome: [...rowsByBucket.values()], confidenceWithoutChange: stated.length - withChange.length };
 }
 
 const pct = (x: number): string => `${(x * 100).toFixed(1)}%`;
@@ -270,12 +383,12 @@ const pct = (x: number): string => `${(x * 100).toFixed(1)}%`;
 export function formatCallReport(report: CallReport): string {
   if (report.totalCalls === 0) return "Model calls: none recorded yet. Every call Purix makes to a model is counted here from now on (sizes and timings only, never prompt or reply text).";
   const lines: string[] = [`Model calls: ${report.totalCalls} recorded`];
-  lines.push("  call type              count  median in  median out  retry   bad format  provider err  unclassified   cost");
+  lines.push("  call type              count  median in  median out  retry   bad format  provider err  cut off  unclassified   cost");
   for (const r of report.byType) {
     lines.push(
       `  ${r.callType.padEnd(22)} ${String(r.count).padStart(5)}  ${String(r.medianInputTokens).padStart(9)}  ${String(r.medianOutputTokens).padStart(10)}  ` +
-      `${pct(r.retryShare).padStart(6)}  ${pct(r.formatErrorShare).padStart(10)}  ${pct(r.providerErrorShare).padStart(12)}  ` +
-      `${(r.unclassifiedShare === null ? "n/a" : pct(r.unclassifiedShare)).padStart(12)}   $${r.costUsd.toFixed(4)}`,
+      `${pct(r.retryShare).padStart(6)}  ${pct(r.formatErrorShare).padStart(10)}  ${pct(r.providerErrorShare).padStart(12)}  ${pct(r.truncatedShare).padStart(7)}  ` +
+      `${(r.unclassifiedShare === null ? "n/a" : pct(r.unclassifiedShare)).padStart(12)}   $${r.costUsd.toFixed(4)}${r.costIsEstimate ? " (estimate)" : ""}`,
     );
   }
   if (report.byModel.length > 0) {
@@ -287,6 +400,18 @@ export function formatCallReport(report: CallReport): string {
   if (report.estimateRatios.length > 0) {
     lines.push("  Estimate check (provider-reported input tokens / Purix estimate; 1.00 means the estimate was right):");
     for (const e of report.estimateRatios) lines.push(`    ${e.provider}: ${e.actualOverEstimate.toFixed(2)} over ${e.samples} call(s)`);
+  }
+  if (report.priceUnknownProviders.length > 0) {
+    lines.push(`  Price unknown for: ${report.priceUnknownProviders.join(", ")}. Purix has no vendor price for them, so their cost figures use a generic fallback and are estimates.`);
+  }
+  const calibrated = report.confidenceByOutcome.filter((r) => r.count > 0);
+  if (calibrated.length > 0 || report.confidenceWithoutChange > 0) {
+    lines.push("  Stated confidence against how the change ended (a bucket under 10 calls is not enough to judge):");
+    for (const r of report.confidenceByOutcome) {
+      const parts = CHANGE_OUTCOMES.filter((o) => (r.byOutcome[o] ?? 0) > 0).map((o) => `${o.replace("_", " ")} ${r.byOutcome[o]}`);
+      lines.push(`    ${r.bucket.padEnd(13)} ${String(r.count).padStart(4)} call(s)${parts.length ? `: ${parts.join(", ")}` : ""}${r.count > 0 && r.count < 10 ? "  (not enough calls)" : ""}`);
+    }
+    if (report.confidenceWithoutChange > 0) lines.push(`    ${report.confidenceWithoutChange} call(s) stated a confidence outside any change and are not counted above.`);
   }
   lines.push(report.cachedInputShare === null
     ? "  Cached input: no provider has reported cached tokens yet."

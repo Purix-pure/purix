@@ -41,6 +41,7 @@ import { purixDir } from "../platform/layout.js";
 import { userDir } from "../platform/user_dir.js";
 import { createHash } from "node:crypto";
 import { userStateDir } from "../usage/consent.js";
+import { anthropicStop, geminiStop, openAiStop, type StopReason } from "./stop_reason.js";
 
 /**
  * H3: the first 500 characters of a provider's error body, with key fragments, known tokens and machine paths removed.
@@ -72,6 +73,9 @@ function cachedField(value: unknown): { cachedInputTokens?: number } {
 // H1: a provider's reply is data from outside, so nothing below assumes its shape. Each reader returns an empty value for a wrong type
 // (the same thing a missing field already gave), never throws, and never lets a non-number reach the usage figures.
 /** A token count: a finite number of at least 0, else 0 (a string, an object or a negative number must not reach the cost figures). */
+/** Providers whose own reference names `max_completion_tokens` and marks `max_tokens` deprecated (docs/MODEL_CANDIDATES-2026-12-09-ADDENDUM.md section 7). Must agree with PROVIDER_OUTPUT_LIMIT_FIELD. */
+const MAX_COMPLETION_TOKENS_PROVIDERS: ReadonlySet<string> = new Set(["openai", "xai", "groq", "moonshot", "openrouter"]);
+
 function tokenCount(v: unknown): number {
   return typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : 0;
 }
@@ -97,7 +101,23 @@ function transientCheck(err: unknown): boolean {
 export interface ProviderResult {
   text: string;
   usage: ProviderUsage;
+  /**
+   * WP-0.2: why the model stopped, in one word the same for every provider (see stop_reason.ts). Absent when the provider sent no
+   * stop code at all; a caller treats absent like "complete".
+   */
+  stopReason?: StopReason;
+  /** The provider's own short code behind `stopReason` (an enum word such as "max_tokens" or "STOP"), for the call log. Never text. */
+  stopCode?: string;
 }
+
+/** Per-call request settings. Today only the output limit; absent fields leave the request exactly as it always was. */
+export interface GenerateOptions {
+  /** Upper bound on the reply's length in tokens. Absent: the adapter's default (Anthropic 4096; the others send no limit). */
+  maxOutputTokens?: number;
+}
+
+/** The output limit the Anthropic adapter has always sent. Kept as the default for every call type until WP-2.6 sets limits per call type. */
+export const ANTHROPIC_DEFAULT_MAX_OUTPUT_TOKENS = 4096;
 
 export interface LlmProvider {
   id: string;
@@ -109,13 +129,35 @@ export interface LlmProvider {
    * rank above user-turn text, which is where untrusted repository content
    * goes. When omitted the request is exactly what it always was.
    */
-  generate(prompt: string, tier: ModelTier, system?: string): Promise<ProviderResult>;
+  generate(prompt: string, tier: ModelTier, system?: string, options?: GenerateOptions): Promise<ProviderResult>;
+  /** The output limit this adapter applies when a call does not set one, if it sends one at all (WP-0.2). Anthropic: 4096; the others: none. */
+  readonly defaultMaxOutputTokens?: number;
   isTransientError(err: unknown): boolean;
 }
 
+/** Price of one tier, in USD per million tokens. */
+interface TierPrice {
+  input: number;
+  output: number;
+  /**
+   * Price per million CACHED input tokens (WP-1.3). Filled only where the vendor's own pricing page states one. Absent means the
+   * cached tokens are charged at the full `input` price, which over-counts and is the safe side for a spend ceiling.
+   */
+  cachedInput?: number;
+}
+
 interface PriceTable {
-  low: { input: number; output: number };
-  high: { input: number; output: number };
+  low: TierPrice;
+  high: TierPrice;
+  /** The date the figures were read from `source` (YYYY-MM-DD). Absent on an entry nobody has re-checked. */
+  asOf?: string;
+  /** The vendor page the figures came from. */
+  source?: string;
+  /**
+   * WP-1.2: set INSTEAD of `asOf` + `source` when the figures could not be confirmed against a current vendor page. The text says why.
+   * An entry has either `asOf` and `source`, or this; providers_price_provenance.test.ts fails on an entry with neither.
+   */
+  unverified?: string;
 }
 
 // Fallback guardrail pricing for any registry entry that doesn't specify
@@ -154,7 +196,12 @@ const REGISTRY: ProviderDefinition[] = [
     kind: "gemini",
     keyEnvVar: "GEMINI_API_KEY",
     models: { low: "gemini-3.5-flash-lite", high: "gemini-3.6-flash" },
-    price: { low: { input: 0.10, output: 0.40 }, high: { input: 1.25, output: 5.00 } },
+    // Gemini list prices, read 2026-12-05 from ai.google.dev/gemini-api/docs/whats-new-gemini-3.6 (3.5 Flash-Lite $0.30/$2.50, 3.6 Flash
+    // $1.50/$7.50). Cached input not set: the pricing page copy that could be read predates these models.
+    // Re-read 2026-12-06 (WP-1.2): the Gemini API's own page for gemini-3.6-flash says "$0.75 through December 31, 2026. $1.50 starting
+    // January 1, 2027" for input and "$3.75 ... $7.50" for output (context caching "$0.075 ... $0.15"). The high tier is therefore priced at
+    // the 2027 list price, which OVER-counts by half until 2026-12-31 (the safe side for a spend ceiling) and is right after it.
+    price: { low: { input: 0.30, output: 2.50 }, high: { input: 1.50, output: 7.50 }, asOf: "2026-12-05", source: "https://ai.google.dev/gemini-api/docs/whats-new-gemini-3.6" },
   },
   {
     id: "anthropic",
@@ -162,7 +209,10 @@ const REGISTRY: ProviderDefinition[] = [
     kind: "anthropic",
     keyEnvVar: "ANTHROPIC_API_KEY",
     models: { low: "claude-haiku-4-5-20251001", high: "claude-sonnet-5" },
-    price: { low: { input: 0.80, output: 4.00 }, high: { input: 3.00, output: 15.00 } },
+    // Read 2026-12-05 from platform.claude.com/docs/en/about-claude/pricing: Haiku 4.5 $1/$5, cache hit $0.10; Sonnet 5 $2/$10, cache hit $0.20.
+    // Re-read 2026-12-06 on the caching page's price table: Haiku 4.5 $1 / 5m write $1.25 / hit $0.10 / $5; Sonnet 5 $2 / $2.50 / $0.20 / $10.
+    // Cache-WRITE tokens are not priced (WP-1.3, "not settled"). The write price is a fact recorded in docs/MODEL_CANDIDATES-2026-12-06.md.
+    price: { low: { input: 1.00, output: 5.00, cachedInput: 0.10 }, high: { input: 2.00, output: 10.00, cachedInput: 0.20 }, asOf: "2026-12-05", source: "https://platform.claude.com/docs/en/about-claude/pricing" },
   },
   {
     id: "openai",
@@ -170,8 +220,13 @@ const REGISTRY: ProviderDefinition[] = [
     kind: "openai_compat",
     baseUrl: "https://api.openai.com/v1",
     keyEnvVar: "OPENAI_API_KEY",
-    models: { low: "gpt-4.1-mini", high: "gpt-4.1" },
-    price: { low: { input: 0.15, output: 0.60 }, high: { input: 2.50, output: 10.00 } },
+    models: { low: "gpt-6-luna", high: "gpt-6.2-sol" },
+    // 2026-12-10 (PD-12): gpt-4.1 and gpt-4.1-mini are Deprecated with a shutdown date of 2027-01-14; OpenAI's deprecation page names gpt-6-luna
+    // as the replacement for both, and gpt-6.2-sol as its "go-to model for everyday work". Prices read 2026-12-09/10: luna $0.10 / cached $0.01 / $0.50
+    // (model page); sol $2.00 / cached $0.10 / $10.00 (pricing page). Cache WRITES on these models cost 1.25x input and are not priced here (same gap
+    // as Anthropic, see docs/SESSION-2026-12-10-DECISIONS.md section 2). Purix sends only model, messages and max_completion_tokens, so no
+    // sampling, reasoning-effort or function-calling parameter is involved. Not yet proved by a real call: run it in the WP-0.4 live run.
+    price: { low: { input: 0.10, output: 0.50, cachedInput: 0.01 }, high: { input: 2.00, output: 10.00, cachedInput: 0.10 }, asOf: "2026-12-10", source: "https://developers.openai.com/api/docs/models/gpt-6-luna" },
   },
   {
     id: "deepseek",
@@ -180,7 +235,13 @@ const REGISTRY: ProviderDefinition[] = [
     baseUrl: "https://api.deepseek.com/v1",
     keyEnvVar: "DEEPSEEK_API_KEY",
     models: { low: "deepseek-chat", high: "deepseek-reasoner" },
-    price: { low: { input: 0.07, output: 0.28 }, high: { input: 0.14, output: 0.55 } },
+    // WP-1.2: NOT confirmed. The official pricing page read 2026-12-06 lists deepseek-flash and deepseek-v4-pro, not these model ids; the
+    // older page that names them lists $0.27 in / $1.10 out (chat) and $0.55 / $2.19 (reasoner), with 0.07 and 0.14 as the CACHE-HIT
+    // input prices. Left as it was until someone decides which page is current for these ids; the figures carry no date on purpose.
+    price: {
+      low: { input: 0.07, output: 0.28 }, high: { input: 0.14, output: 0.55 },
+      unverified: "No current vendor page names deepseek-chat or deepseek-reasoner; see the comment above and docs/MODEL_CANDIDATES-2026-12-06.md.",
+    },
   },
   {
     id: "qwen",
@@ -358,16 +419,22 @@ function openAiCompatibleAdapter(def: ProviderDefinition): LlmProvider {
     id: def.id,
     modelFor: (tier) => modelOverride(def, tier),
     isTransientError: transientCheck,
-    async generate(prompt, tier, system) {
+    async generate(prompt, tier, system, options) {
       const key = resolveKey(def.keyEnvVar, def.label);
       const model = modelOverride(def, tier);
       const messages = system
         ? [{ role: "system", content: system }, { role: "user", content: prompt }]
         : [{ role: "user", content: prompt }];
+      // WP-0.2: a limit is sent only when the caller sets one (a retry after a cut-off reply), so a plain call's body is unchanged.
+      // OpenAI's own page marks `max_tokens` "Deprecated ... not compatible with o-series models" and `max_completion_tokens` as the
+      // replacement, so the `openai` entry uses that name. The other registry entries were not checked one by one; they get the
+      // older name, which OpenAI-compatible servers broadly accept.
+      const limit = options?.maxOutputTokens;
+      const limitField = limit === undefined ? {} : MAX_COMPLETION_TOKENS_PROVIDERS.has(def.id) ? { max_completion_tokens: limit } : { max_tokens: limit };
       const res = await netFetch("llm-provider", `${def.baseUrl!.replace(/\/$/, "")}/chat/completions`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-        body: JSON.stringify({ model, messages }),
+        body: JSON.stringify({ model, messages, ...limitField }),
       });
       if (!res.ok) {
         const body = await res.text().catch(() => "");
@@ -375,13 +442,15 @@ function openAiCompatibleAdapter(def: ProviderDefinition): LlmProvider {
       }
       const data = asObject(await res.json());
       const usage = asObject(data.usage);
+      const choice = asObject(asArray(data.choices)[0]);
       return {
-        text: textOfContent(asObject(asObject(asArray(data.choices)[0]).message).content),
+        text: textOfContent(asObject(choice.message).content),
         usage: {
           inputTokens: tokenCount(usage.prompt_tokens),
           outputTokens: tokenCount(usage.completion_tokens),
           ...cachedField(asObject(usage.prompt_tokens_details).cached_tokens),
         },
+        ...openAiStop(choice.finish_reason),
       };
     },
   };
@@ -398,15 +467,19 @@ function geminiAdapter(def: ProviderDefinition): LlmProvider {
     id: def.id,
     modelFor: (tier) => modelOverride(def, tier),
     isTransientError: transientCheck,
-    async generate(prompt, tier, system) {
+    async generate(prompt, tier, system, options) {
       const key = resolveKey(def.keyEnvVar, def.label);
       const model = modelOverride(def, tier);
+      // WP-0.2: `generationConfig.maxOutputTokens` ("The maximum number of tokens to include in a response candidate", Gemini API
+      // reference) is sent only when the caller sets a limit; a plain call's body is unchanged.
+      const limit = options?.maxOutputTokens;
       const res = await netFetch("llm-provider", `${GEMINI_ENDPOINT}/${encodeURIComponent(model)}:generateContent`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": key },
         body: JSON.stringify({
           contents: [{ role: "user", parts: [{ text: prompt }] }],
           ...(system ? { systemInstruction: { parts: [{ text: system }] } } : {}),
+          ...(limit === undefined ? {} : { generationConfig: { maxOutputTokens: limit } }),
         }),
       });
       if (!res.ok) {
@@ -415,7 +488,8 @@ function geminiAdapter(def: ProviderDefinition): LlmProvider {
       }
       const data = asObject(await res.json());
       const meta = asObject(data.usageMetadata);
-      const text = asArray(asObject(asObject(asArray(data.candidates)[0]).content).parts)
+      const candidate = asObject(asArray(data.candidates)[0]);
+      const text = asArray(asObject(candidate.content).parts)
         .map(asObject)
         .filter((p) => typeof p.text === "string" && !p.thought)
         .map((p) => p.text as string)
@@ -424,9 +498,12 @@ function geminiAdapter(def: ProviderDefinition): LlmProvider {
         text,
         usage: {
           inputTokens: tokenCount(meta.promptTokenCount),
-          outputTokens: tokenCount(meta.candidatesTokenCount),
+          // Google's pricing page: the output price includes thinking tokens, and the SDK reports them in `thoughtsTokenCount`, apart from
+          // `candidatesTokenCount` (totalTokenCount is the sum of both). Counting both can only over-count, which is the safe side for the spend cap.
+          outputTokens: tokenCount(meta.candidatesTokenCount) + tokenCount(meta.thoughtsTokenCount),
           ...cachedField(meta.cachedContentTokenCount),
         },
+        ...geminiStop(candidate.finishReason),
       };
     },
   };
@@ -440,7 +517,8 @@ function anthropicAdapter(def: ProviderDefinition): LlmProvider {
     id: def.id,
     modelFor: (tier) => modelOverride(def, tier),
     isTransientError: transientCheck,
-    async generate(prompt, tier, system) {
+    defaultMaxOutputTokens: ANTHROPIC_DEFAULT_MAX_OUTPUT_TOKENS,
+    async generate(prompt, tier, system, options) {
       const key = resolveKey(def.keyEnvVar, def.label);
       const model = modelOverride(def, tier);
       const res = await netFetch("llm-provider", "https://api.anthropic.com/v1/messages", {
@@ -448,7 +526,7 @@ function anthropicAdapter(def: ProviderDefinition): LlmProvider {
         headers: { "Content-Type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
         body: JSON.stringify({
           model,
-          max_tokens: 4096,
+          max_tokens: options?.maxOutputTokens ?? ANTHROPIC_DEFAULT_MAX_OUTPUT_TOKENS,
           ...(system ? { system } : {}),
           messages: [{ role: "user", content: prompt }],
         }),
@@ -471,6 +549,7 @@ function anthropicAdapter(def: ProviderDefinition): LlmProvider {
           outputTokens: tokenCount(usage.output_tokens),
           ...cachedField(usage.cache_read_input_tokens),
         },
+        ...anthropicStop(data.stop_reason),
       };
     },
   };
@@ -487,9 +566,47 @@ function buildAdapter(def: ProviderDefinition): LlmProvider {
   }
 }
 
-export function priceFor(providerId: string, tier: ModelTier) {
+export function priceFor(providerId: string, tier: ModelTier): TierPrice {
   const def = REGISTRY_BY_ID.get(providerId);
   return def?.price?.[tier] ?? DEFAULT_PRICE[tier];
+}
+
+/** True when Purix has a vendor-stated price for this provider; false when every cost figure for it comes from `DEFAULT_PRICE`. */
+export function priceIsKnown(providerId: string): boolean {
+  return REGISTRY_BY_ID.get(providerId)?.price !== undefined;
+}
+
+/** Where a provider's price came from and when it was read, for the registry check and the candidates file. Undefined for the fallback. */
+export function priceProvenance(providerId: string): { asOf?: string; source?: string; unverified?: string } | undefined {
+  const t = REGISTRY_BY_ID.get(providerId)?.price;
+  return t ? { ...(t.asOf ? { asOf: t.asOf } : {}), ...(t.source ? { source: t.source } : {}), ...(t.unverified ? { unverified: t.unverified } : {}) } : undefined;
+}
+
+/**
+ * WP-1.1 / WP-1.2: the registry as read-only data, for the capability and price tests and the candidates document. Model ids are the
+ * defaults in this file, before any PURIX_<ID>_MODEL_* override. Returns copies, so a caller cannot change the registry.
+ */
+export function registryEntries(): { id: string; kind: ProviderKind; models: { low: string; high: string }; price: PriceTable | undefined }[] {
+  return REGISTRY.map((d) => ({ id: d.id, kind: d.kind, models: { ...d.models }, price: d.price ? structuredClone(d.price) : undefined }));
+}
+
+/**
+ * Cost in USD of one call (WP-1.3). Cached input is charged at the entry's cached price when it has one, else at the full input
+ * price (over-counts, safe). Anthropic reports cache reads separately from `inputTokens`; OpenAI-compatible and Gemini count them
+ * inside it, so there the cached part is taken out of the full-price part first. `known` is false when the figure is an estimate.
+ */
+export function costOfUsage(
+  providerId: string,
+  tier: ModelTier,
+  usage: { inputTokens: number; outputTokens: number; cachedInputTokens?: number },
+): { costUsd: number; known: boolean } {
+  const p = priceFor(providerId, tier);
+  const cached = typeof usage.cachedInputTokens === "number" && usage.cachedInputTokens > 0 ? usage.cachedInputTokens : 0;
+  const cachedRate = p.cachedInput ?? p.input;
+  const separate = REGISTRY_BY_ID.get(providerId)?.kind === "anthropic";
+  const fullPriceInput = separate ? usage.inputTokens : Math.max(0, usage.inputTokens - cached);
+  const costUsd = (fullPriceInput * p.input + cached * cachedRate + usage.outputTokens * p.output) / 1_000_000;
+  return { costUsd, known: priceIsKnown(providerId) };
 }
 
 // ---------------------------------------------------------------------------
@@ -557,7 +674,7 @@ export function assertCustomEndpointTransport(baseUrl: string): void {
   try {
     u = new URL(baseUrl);
   } catch {
-    throw new Error(`The custom provider address "${baseUrl}" is not a valid URL.`);
+    throw new Error(`The custom provider address "${baseUrl}" is not a valid URL. Use an address like https://api.example.ai/v1.`);
   }
   if (u.protocol === "https:" || (u.protocol === "http:" && isLoopbackHost(u.hostname))) return;
   throw new Error(`The custom provider address ${baseUrl} would send your API key without encryption. Use an https address (plain http is only allowed for this machine).`);

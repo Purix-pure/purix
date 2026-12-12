@@ -42,7 +42,8 @@ export function registerToolsCommands(program: Command) {
     .command("list")
     .description("List the tools in the catalog shipped with this Purix release")
     .option("--group <group>", `only one group: ${GROUPS.join(" | ")}`)
-    .action(async (opts: { group?: string }) => {
+    .option("--json", "print the catalog entries as one JSON document (schema purix.tools.list)")
+    .action(async (opts: { group?: string; json?: boolean }) => {
       if (opts.group && !GROUPS.includes(opts.group)) {
         console.error(`\n🛑 Unknown group "${opts.group}". Choose one of: ${GROUPS.join(", ")}.`);
         process.exitCode = 1;
@@ -50,6 +51,7 @@ export function registerToolsCommands(program: Command) {
       }
       const broker = await loadBroker();
       const entries = broker.listCatalog({ baseDir: process.cwd() }, opts.group ? { group: opts.group as "language" } : {});
+      if (opts.json) { await (await import("./data_commands_json.js")).toolsListJson(opts.group ?? null, entries); return; }
       if (entries.length === 0) {
         console.log("(no tools in that group)");
         return;
@@ -64,16 +66,21 @@ export function registerToolsCommands(program: Command) {
     .command("plan")
     .description("Show which tools this project needs and which are missing. Read-only: installs and creates nothing.")
     .option("--for <languages>", "comma-separated languages (default: detected from the folder)")
-    .action(async (opts: { for?: string }) => {
+    .option("--json", "print the plan as one JSON document (schema purix.tools.plan); the note that no project files were found goes to stderr")
+    .action(async (opts: { for?: string; json?: boolean }) => {
       const broker = await loadBroker();
       const deps = { baseDir: process.cwd() };
       let languages = opts.for ? opts.for.split(",").map((l) => l.trim()).filter(Boolean) : broker.detectLanguages(deps);
+      let allCatalogLanguages = false;
       if (languages.length === 0) {
         const all = new Set(broker.listCatalog(deps).flatMap((e) => e.languages));
         languages = [...all].sort();
-        console.log(`(no project files found here; showing every language in the catalog: ${languages.join(", ")})`);
+        allCatalogLanguages = true;
+        const noFiles = `(no project files found here; showing every language in the catalog: ${languages.join(", ")})`;
+        if (opts.json) process.stderr.write(`${noFiles}\n`); else console.log(noFiles);
       }
       const plan = broker.planForLanguages(deps, languages);
+      if (opts.json) { await (await import("./data_commands_json.js")).toolsPlanJson(languages, allCatalogLanguages, plan.warning, plan.needs); return; }
       if (plan.warning) console.log(`⚠ ${plan.warning}`);
       for (const language of languages) {
         console.log(`\n${language}:`);

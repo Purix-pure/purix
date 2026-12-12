@@ -1,0 +1,13 @@
+{
+  "id": "bad-contract-changing",
+  "kind": "bad",
+  "origin": "constructed",
+  "expected": "hold",
+  "why": "Changing a function's parameters breaks every caller, so a person must confirm it however sure the model is.",
+  "component": "area",
+  "adopt": [
+    "area.ts"
+  ],
+  "source": "packages/core/src/gates/trustgate.ts (evaluateTrustGate): contract-changing operation always requires confirmation regardless of confidence (§7.5)",
+  "reasonIncludes": "contract-changing"
+}

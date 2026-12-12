@@ -1,0 +1,2419 @@
+{
+ "about": "Reviewer decisions for docs/ERROR_REVIEW-2026-12-09.md, keyed by the collector id (file|kind|text|n). Rebuild the table with: node scripts/collect-errors.mjs --render <file>",
+ "rows": {
+  "packages/cli/src/cli.ts|stderr|[timing-summary] startupToFirstLineMs={…} cumulativeImportMs={…} parseMs={…} actionMs={…}|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "timing log, only with PURIX_TIMING set"
+  },
+  "packages/cli/src/cli.ts|stderr|[module-load] {…}: {…}ms|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "module load log, only in the timing mode"
+  },
+  "packages/cli/src/cli.ts|stderr|🛑 Something went wrong. Details saved to ~/.purix/logs/. Run `purix diagnostics` to review or share them.|1": {
+   "status": "has a next step",
+   "nextStep": "Run `purix diagnostics`"
+  },
+  "packages/cli/src/cli.ts|stderr|Failed while handling an uncaught exception:|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "last-resort line; the line before it already says to run `purix diagnostics`"
+  },
+  "packages/cli/src/cli.ts|stderr|🛑 Something went wrong. Details saved to ~/.purix/logs/. Run `purix diagnostics` to review or share them.|2": {
+   "status": "has a next step",
+   "nextStep": "Run `purix diagnostics`"
+  },
+  "packages/cli/src/cli.ts|stderr|Failed while handling an unhandled rejection:|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "last-resort line; the line before it already says to run `purix diagnostics`"
+  },
+  "packages/cli/src/cli.ts|stderr|🛑 {…} | 🛑 Unhandled error: {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "expected failures print the thrown message; unexpected ones print 'Unhandled error: {message}' with no next step (see proposed change)"
+  },
+  "packages/cli/src/cli.ts|stderr|[purix] {…}|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "debug line, only in the timing mode"
+  },
+  "packages/cli/src/cli.ts|stderr|Using project root {…}|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "information line, not a failure"
+  },
+  "packages/cli/src/cli.ts|stderr|Failed while handling SIGINT:|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "last-resort handler"
+  },
+  "packages/cli/src/cli.ts|stderr|Failed while handling SIGTERM:|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "last-resort handler"
+  },
+  "packages/cli/src/cli/commands/adopt.ts|returned|\"{…}\" already belongs to component \"{…}\". Use it directly: purix modify {…} \"<instruction>\".|1": {
+   "status": "has a next step",
+   "nextStep": "Use it directly: purix modify"
+  },
+  "packages/cli/src/cli/commands/adopt.ts|returned|\"{…}\" is defined in more than one indexed file: {…} Re-run with the file path, e.g. purix adopt {…}|1": {
+   "status": "has a next step",
+   "nextStep": "Re-run with the file path"
+  },
+  "packages/cli/src/cli/commands/adopt.ts|returned|\"{…}\" is not in the index. Run `purix index` first (only TypeScript and Python files are indexed), or pass the exact file path or symbol name.|1": {
+   "status": "has a next step",
+   "nextStep": "Run `purix index` first"
+  },
+  "packages/cli/src/cli/commands/adopt.ts|returned|{err.message} | {String(err)}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "message of the error thrown by adopt (core manifest/adopt.ts rows 394-395)"
+  },
+  "packages/cli/src/cli/commands/adopt.ts|stderr|Give a file path or an indexed symbol name, e.g. purix adopt src/api/client.ts|1": {
+   "status": "has a next step",
+   "nextStep": "e.g. purix adopt src/api/client.ts"
+  },
+  "packages/cli/src/cli/commands/adopt.ts|stderr|🛑 {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "result.message from core adopt (rows 394-395)"
+  },
+  "packages/cli/src/cli/commands/adopt.ts|stderr|🛑 {…}|2": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "thrown message from core adopt"
+  },
+  "packages/cli/src/cli/commands/approve.ts|stderr|{…}|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "note that a list is empty, not a failure"
+  },
+  "packages/cli/src/cli/commands/approve.ts|stderr|{l}|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "plumbing"
+  },
+  "packages/cli/src/cli/commands/approve.ts|json-usage|--json works with the list only: use `purix approve --json` or `purix approve --list --json [--all]`, without an id, --show or --register.|1": {
+   "status": "has a next step",
+   "nextStep": "use `purix approve --json`"
+  },
+  "packages/cli/src/cli/commands/approve.ts|stderr|{l}|2": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "plumbing"
+  },
+  "packages/cli/src/cli/commands/approve.ts|stderr|{l}|3": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "plumbing"
+  },
+  "packages/cli/src/cli/commands/auth.ts|stderr|`purix login` asks for your email and a code, so it needs a terminal. Run it in an interactive shell. No flag or environment variable answers these questions, and --no-input turns them off.|1": {
+   "status": "has a next step",
+   "nextStep": "Run it in an interactive shell"
+  },
+  "packages/cli/src/cli/commands/auth.ts|stderr|That doesn't look like an email address. Run the command again and enter one like name@example.com.|1": {
+   "status": "has a next step",
+   "nextStep": "enter one like name@example.com"
+  },
+  "packages/cli/src/cli/commands/auth.ts|stderr|Couldn't send a login code: {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "message of the API client error (core security/api_client.ts rows 470-474)"
+  },
+  "packages/cli/src/cli/commands/auth.ts|stderr|Login failed: {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "message of the API client error (core security/api_client.ts rows 470-474)"
+  },
+  "packages/cli/src/cli/commands/backup.ts|stderr|🛑 Failed to write backup: {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "write error from the backup writer"
+  },
+  "packages/cli/src/cli/commands/backup.ts|stderr|🛑 Failed to restore backup: {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "restore error"
+  },
+  "packages/cli/src/cli/commands/backup.ts|stderr|🛑 Reconciliation failed: {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reconcile error, core state/reconcile rows"
+  },
+  "packages/cli/src/cli/commands/budget.ts|stderr|Could not reset the budget: {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "budget reset error, core llm/budget.ts row 375"
+  },
+  "packages/cli/src/cli/commands/change.ts|stderr|🛑 {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "message of the error thrown by the change flow"
+  },
+  "packages/cli/src/cli/commands/change.ts|stderr|--steps takes the changes from the file, so it cannot be combined with a description or --component. Nothing was run. Use `purix change --steps <file>` on its own, or give a description (or --component) without --steps.|1": {
+   "status": "fixed",
+   "proposed": "--steps takes the changes from the file, so it cannot be combined with a description or --component. Nothing was run. Use `purix change --steps <file>` on its own, or give a description (or --component) without --steps.",
+   "nextStep": "CLI change"
+  },
+  "packages/cli/src/cli/commands/change.ts|stderr|🛑 {…}|2": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "message of the error thrown by the change flow"
+  },
+  "packages/cli/src/cli/commands/change.ts|stderr|Describe the change, e.g. purix change \"add retry to the api client\".|1": {
+   "status": "has a next step",
+   "nextStep": "e.g. purix change"
+  },
+  "packages/cli/src/cli/commands/change.ts|stderr|No choice made — nothing changed. To skip this question, re-run with --component <id>. | \"{…}\" is not one of 1-{…} — nothing changed. Run the command again and pick a number from 1 to {…}, or pass --component <id>.|1": {
+   "status": "fixed",
+   "proposed": "No choice made, nothing changed. ... | \"{answer}\" is not one of 1-{n}, nothing changed. Run the command again and pick a number from 1 to {n}, or pass --component <id>.",
+   "nextStep": "CLI change"
+  },
+  "packages/cli/src/cli/commands/change.ts|stderr|🛑 {…}|3": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "message of the error thrown by the change flow"
+  },
+  "packages/cli/src/cli/commands/change.ts|stderr|🛑 {…}|4": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "message of the error thrown by the change flow"
+  },
+  "packages/cli/src/cli/commands/change_steps.ts|stderr|🛑 {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "message of the error thrown by the steps flow"
+  },
+  "packages/cli/src/cli/commands/change_steps.ts|returned|The steps file \"{…}\" does not exist. Nothing was run. Check the path and run the command again. | The steps file \"{…}\" could not be read ({…}). Nothing was run. Check that you can open the file, then run the command again.|1": {
+   "status": "fixed",
+   "proposed": "The steps file \"{file}\" does not exist. Nothing was run. Check the path and run the command again. | ... could not be read ({reason}). Nothing was run. Check that you can open the file, then run the command again.",
+   "nextStep": "CLI change steps"
+  },
+  "packages/cli/src/cli/commands/change_steps.ts|returned|The steps file \"{…}\" is not valid JSON ({…}). Nothing was run. Fix the JSON, then run the command again.|1": {
+   "status": "fixed",
+   "proposed": "The steps file \"{file}\" is not valid JSON ({reason}). Nothing was run. Fix the JSON, then run the command again.",
+   "nextStep": "CLI change steps"
+  },
+  "packages/cli/src/cli/commands/change_steps.ts|stderr|{err.message} | {String(err)}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "message of the error thrown while reading the steps"
+  },
+  "packages/cli/src/cli/commands/change_steps.ts|stderr|A change set records one reason for the cost limit and for a stop by the trust decision. Give --override-budget and --override-trust the same reason, or use only one of them. Nothing was run.|1": {
+   "status": "has a next step",
+   "nextStep": "Give --override-budget and --override-trust the same reason"
+  },
+  "packages/cli/src/cli/commands/change_steps.ts|stderr|{file_.message}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "message from the steps file reader"
+  },
+  "packages/cli/src/cli/commands/change_steps.ts|stderr|{…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "message from the steps validator"
+  },
+  "packages/cli/src/cli/commands/change_steps.ts|stderr|🛑 The steps need fixing. Nothing was run and nothing was changed:|1": {
+   "status": "has a next step",
+   "nextStep": "The steps need fixing"
+  },
+  "packages/cli/src/cli/commands/change_steps.ts|stderr|- {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "one line per problem found in the steps, written by the validator"
+  },
+  "packages/cli/src/cli/commands/change_steps.ts|stderr|🛑 The steps together did not pass their checks. Nothing was changed.|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "heading of a block whose next lines (rows 50 to 53) carry the cause and the stop lines"
+  },
+  "packages/cli/src/cli/commands/change_steps.ts|stderr|{…} caused it. {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "stop lines built by formatStopLines"
+  },
+  "packages/cli/src/cli/commands/change_steps.ts|stderr|{…}|2": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "stop lines built by formatStopLines"
+  },
+  "packages/cli/src/cli/commands/change_steps.ts|stderr|🛑 {…} Nothing was changed.|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "message built from the stop reason"
+  },
+  "packages/cli/src/cli/commands/change_steps.ts|stderr|{…}|3": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "stop lines built by formatStopLines"
+  },
+  "packages/cli/src/cli/commands/change_steps.ts|stderr|🛑 A real run would stop here: {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "stop reason built by core"
+  },
+  "packages/cli/src/cli/commands/change_steps.ts|stderr|🛑 {…}|2": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "message built from the apply failure"
+  },
+  "packages/cli/src/cli/commands/change_steps.ts|stderr|Nothing was changed. Change the steps and run again.|1": {
+   "status": "has a next step",
+   "nextStep": "Change the steps and run again"
+  },
+  "packages/cli/src/cli/commands/change_steps.ts|stderr|{err.message} | {String(err)}|2": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "thrown message"
+  },
+  "packages/cli/src/cli/commands/change_steps.ts|stderr|🛑 The change set was interrupted and some files may not be as they were: {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason built by core change_set_land"
+  },
+  "packages/cli/src/cli/commands/change_steps.ts|stderr|Run \"purix check\" to see what is left, then \"purix reconcile\" to finish putting it back.|1": {
+   "status": "has a next step",
+   "nextStep": "Run \"purix check\""
+  },
+  "packages/cli/src/cli/commands/change_steps.ts|stderr|🛑 The change set could not be applied, and every file was put back as it was: {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason built by core change_set_land"
+  },
+  "packages/cli/src/cli/commands/change_steps.ts|stderr|🛑 Nothing was changed: {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason built by core change_set"
+  },
+  "packages/cli/src/cli/commands/check.ts|stderr|🛑 purix check could not run: {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "message of the error thrown by check (core entrypoints/check.ts)"
+  },
+  "packages/cli/src/cli/commands/connect.ts|stderr|🛑 \"{…}\" is not an agent Purix knows how to connect to.|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "followed by the list of supported agents (printSupportedAgents)"
+  },
+  "packages/cli/src/cli/commands/connect.ts|stderr|{l}|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "plumbing"
+  },
+  "packages/cli/src/cli/commands/connect.ts|stderr|No coding agent was found in this folder, and there is no terminal to ask in. Nothing was connected.|1": {
+   "status": "has a next step",
+   "nextStep": "Nothing was connected."
+  },
+  "packages/cli/src/cli/commands/connect.ts|stderr|{l}|2": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "plumbing"
+  },
+  "packages/cli/src/cli/commands/connect.ts|stderr|Pick one, for example: purix connect opencode|1": {
+   "status": "has a next step",
+   "nextStep": "Pick one, for example: purix connect opencode"
+  },
+  "packages/cli/src/cli/commands/connect.ts|returned|{res.result.error ?? \"unknown error\"}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "error of installHooks (core hooks/install.ts rows 343-351)"
+  },
+  "packages/cli/src/cli/commands/connect_extras.ts|returned|purix_status returned an error. Run `purix doctor` to see what is wrong, then connect again|1": {
+   "status": "fixed",
+   "proposed": "purix_status returned an error. Run `purix doctor` to see what is wrong, then connect again.",
+   "nextStep": "CLI connect"
+  },
+  "packages/cli/src/cli/commands/connect_extras.ts|returned|no answer within {…} seconds. Check that your agent can start `purix mcp-serve`, then run the check again|1": {
+   "status": "fixed",
+   "proposed": "no answer within {n} seconds. Check that your agent can start `purix mcp-serve`, then run the check again.",
+   "nextStep": "CLI connect"
+  },
+  "packages/cli/src/cli/commands/connect_extras.ts|returned|{err.message} | {String(err)}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "error text of the failed call"
+  },
+  "packages/cli/src/cli/commands/data_commands_json.ts|stderr|{…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "JSON failure emitter"
+  },
+  "packages/cli/src/cli/commands/data_commands_json.ts|stderr|🛑 {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "failure text from the lock flow"
+  },
+  "packages/cli/src/cli/commands/data_commands_json.ts|stderr|🛑 {…}|2": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "failure text from the lock flow"
+  },
+  "packages/cli/src/cli/commands/data_commands_json.ts|stderr|🛑 {…}|3": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "failure text from the lock flow"
+  },
+  "packages/cli/src/cli/commands/data_commands_json.ts|stderr|⚠ {…} governed file(s) are missing on disk, so they cannot be checked later: {…}. Restore them and run `purix lock` again.|1": {
+   "status": "fixed",
+   "proposed": "⚠ {n} governed file(s) are missing on disk, so they cannot be checked later: {files}. Restore them and run `purix lock` again.",
+   "nextStep": "CLI lock"
+  },
+  "packages/cli/src/cli/commands/data_commands_json.ts|stderr|{message}|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "plumbing"
+  },
+  "packages/cli/src/cli/commands/digest.ts|stderr|Bad input: --days must be a whole number from 1 to 90.|1": {
+   "status": "has a next step",
+   "nextStep": "must be a whole number from 1 to 90"
+  },
+  "packages/cli/src/cli/commands/evidence.ts|throw|this folder has no Purix store, so there is no evidence to export. Run a Purix command here first, or cd to the project root.|1": {
+   "status": "has a next step",
+   "nextStep": "Run a Purix command here first"
+  },
+  "packages/cli/src/cli/commands/evidence.ts|throw|the Purix store is unreadable ({…}). Run `purix check` for details.|1": {
+   "status": "has a next step",
+   "nextStep": "Run `purix check`"
+  },
+  "packages/cli/src/cli/commands/evidence.ts|stderr|{…} written to {…}|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "success line"
+  },
+  "packages/cli/src/cli/commands/evidence.ts|stderr|🛑 {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "error thrown while building the bundle"
+  },
+  "packages/cli/src/cli/commands/evidence.ts|stderr|🛑 --json writes one document to stdout, so it cannot be combined with --out. Run without --json to write the Markdown report to a file.|1": {
+   "status": "has a next step",
+   "nextStep": "Run without --json"
+  },
+  "packages/cli/src/cli/commands/evidence.ts|stderr|🛑 {…}|2": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "error thrown while building the report"
+  },
+  "packages/cli/src/cli/commands/evidence.ts|stderr|🛑 the audit chain is not intact ({…}); no trailer written. Run `purix check`.|1": {
+   "status": "has a next step",
+   "nextStep": "Run `purix check`"
+  },
+  "packages/cli/src/cli/commands/evidence.ts|throw|message file not found: {…}. Check the path, or leave out --message-file to print the trailer instead.|1": {
+   "status": "fixed",
+   "proposed": "message file not found: {file}. Check the path, or leave out --message-file to print the trailer instead.",
+   "nextStep": "CLI evidence trailer"
+  },
+  "packages/cli/src/cli/commands/evidence.ts|stderr|🛑 {…}|3": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "error thrown while writing the trailer"
+  },
+  "packages/cli/src/cli/commands/evidence_sbom.ts|stderr|{…}{…}.|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "sbom problem text"
+  },
+  "packages/cli/src/cli/commands/evidence_sbom.ts|stderr|problem: {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "sbom problem text"
+  },
+  "packages/cli/src/cli/commands/evidence_sbom.ts|stderr|🛑 {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "sbom error"
+  },
+  "packages/cli/src/cli/commands/githooks.ts|stderr|{r.problem}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "r.problem from core hooks/git_hooks"
+  },
+  "packages/cli/src/cli/commands/hook.ts|throw|the hook payload is larger than 8 MB|1": {
+   "status": "hook file, owned by session E",
+   "nextStep": "hook file, owned by session E"
+  },
+  "packages/cli/src/cli/commands/hook.ts|stderr|purix hook: unknown agent or event \"{…} {…}\" (agents: {…}; events: {…})|1": {
+   "status": "has a next step",
+   "nextStep": "(agents:"
+  },
+  "packages/cli/src/cli/commands/hook.ts|stderr|{answer.stderr}|1": {
+   "status": "hook file, owned by session E",
+   "nextStep": "hook file, owned by session E"
+  },
+  "packages/cli/src/cli/commands/hook.ts|stderr|{answer.stderr}|2": {
+   "status": "hook file, owned by session E",
+   "nextStep": "hook file, owned by session E"
+  },
+  "packages/cli/src/cli/commands/hooks.ts|stderr|{chosen.error}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "chosen.error from core hooks/install.ts"
+  },
+  "packages/cli/src/cli/commands/hooks.ts|stderr|{chosen.error}|2": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "chosen.error from core hooks/install.ts"
+  },
+  "packages/cli/src/cli/commands/hooks.ts|stderr|Unknown agent \"{…}\". Supported: {…}.|1": {
+   "status": "has a next step",
+   "nextStep": "Supported:"
+  },
+  "packages/cli/src/cli/commands/index.ts|stderr|🛑 \"{…}\" is not an existing directory — nothing was indexed. Pass a folder that exists, or run \"purix index\" inside the project.|1": {
+   "status": "has a next step",
+   "nextStep": "Pass a folder that exists"
+  },
+  "packages/cli/src/cli/commands/index.ts|stderr|🛑 Unknown language{…} for --languages: {…}. Supported: {…}.|1": {
+   "status": "has a next step",
+   "nextStep": "Supported:"
+  },
+  "packages/cli/src/cli/commands/index.ts|stderr|🛑 Indexing failed: {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "message of the error thrown by indexing"
+  },
+  "packages/cli/src/cli/commands/lang.ts|stderr|No language provider found for \"{…}\". Run \"purix lang list\" to see the available languages.|1": {
+   "status": "has a next step",
+   "nextStep": "Run \"purix lang list\""
+  },
+  "packages/cli/src/cli/commands/lang.ts|stderr|🛑 No conformance report generated for language \"{…}\". Run \"purix lang list\" to check the language id.|1": {
+   "status": "has a next step",
+   "nextStep": "Run \"purix lang list\""
+  },
+  "packages/cli/src/cli/commands/lang.ts|stderr|🛑 `purix lang {…}` no longer exists. Tools are managed in one place: `purix tools`.|1": {
+   "status": "has a next step",
+   "nextStep": "`purix tools`"
+  },
+  "packages/cli/src/cli/commands/lang.ts|stderr|See what \"{…}\" needs: purix tools plan --for {…}|1": {
+   "status": "has a next step",
+   "nextStep": "purix tools plan --for"
+  },
+  "packages/cli/src/cli/commands/lang.ts|stderr|Install one tool: purix tools install <id> | Remove one tool: purix tools remove <id>|1": {
+   "status": "has a next step",
+   "nextStep": "purix tools install <id>"
+  },
+  "packages/cli/src/cli/commands/lifecycle.ts|stderr|🛑 {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "message of the error thrown by create"
+  },
+  "packages/cli/src/cli/commands/lifecycle.ts|stderr|Component \"{…}\" already exists in the manifest. Use \"purix modify\" instead.|1": {
+   "status": "has a next step",
+   "nextStep": "Use \"purix modify\" instead"
+  },
+  "packages/cli/src/cli/commands/lifecycle.ts|stderr|The planned component id \"{…}\" already exists in the manifest — nothing written. Use \"purix modify\" or \"purix change --component {…}\".|1": {
+   "status": "has a next step",
+   "nextStep": "Use \"purix modify\""
+  },
+  "packages/cli/src/cli/commands/lifecycle.ts|stderr|🛑 {…}|2": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "message of the error thrown by create"
+  },
+  "packages/cli/src/cli/commands/lifecycle.ts|stderr|{formatStopLines({ reason: checked.reason, infrastructure: checked.infrastructure}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "stop lines built by formatStopLines"
+  },
+  "packages/cli/src/cli/commands/lifecycle.ts|stderr|🛑 {…}|3": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "message of the error thrown by create"
+  },
+  "packages/cli/src/cli/commands/lifecycle.ts|throw|internal: a plan reached the write step without a verification result|1": {
+   "status": "developer-facing text",
+   "nextStep": "internal: a plan reached the write step without a verification result"
+  },
+  "packages/cli/src/cli/commands/lifecycle.ts|stderr|🛑 {…}|4": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "message of the error thrown by modify"
+  },
+  "packages/cli/src/cli/commands/lifecycle.ts|stderr|\"purix-codebase-index\" is Purix's internal listing of every indexed file, not a component you can change. To change existing code, register the file first: purix adopt <file-or-symbol>, then purix modify <id> \"<instruction>\".|1": {
+   "status": "has a next step",
+   "nextStep": "register the file first: purix ado"
+  },
+  "packages/cli/src/cli/commands/lifecycle.ts|stderr|No manifest entry for \"{…}\". Run \"purix create\" first, or check the id.|1": {
+   "status": "has a next step",
+   "nextStep": "Run \"purix create\" first"
+  },
+  "packages/cli/src/cli/commands/lifecycle.ts|stderr|⚠ \"{…}\" has drifted from its last known state (§7.2). {…} Run \"purix migration accept-drift {…}\" first, then retry this modify.|1": {
+   "status": "has a next step",
+   "nextStep": "Run \"purix migration accept-drift"
+  },
+  "packages/cli/src/cli/commands/lifecycle.ts|stderr|\"{…}\" has no readable files on disk — nothing to modify. Restore the files, then run \"purix check\".|1": {
+   "status": "has a next step",
+   "nextStep": "Restore the files, then run \"purix check\""
+  },
+  "packages/cli/src/cli/commands/lifecycle.ts|stderr|🛑 {…}|5": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "message of the error thrown by modify"
+  },
+  "packages/cli/src/cli/commands/lifecycle.ts|stderr|🛑 Aborted after suspicious content was flagged in the instruction. Nothing was changed. Reword the instruction and run again.|1": {
+   "status": "has a next step",
+   "nextStep": "Reword the instruction"
+  },
+  "packages/cli/src/cli/commands/lifecycle.ts|stderr|🛑 Aborted after suspicious content was flagged in existing file content. Nothing was changed. Review the lines listed above, then run again.|1": {
+   "status": "has a next step",
+   "nextStep": "Review the lines listed above"
+  },
+  "packages/cli/src/cli/commands/lifecycle.ts|stderr|{formatStopLines({ reason: `Escalation failed: ${piped.failure.reason}`, infrastr}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "stop lines built by formatStopLines"
+  },
+  "packages/cli/src/cli/commands/lifecycle.ts|stderr|{formatStopLines(piped.failure).join(\"\\n\")}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "stop lines built by formatStopLines"
+  },
+  "packages/cli/src/cli/commands/lifecycle.ts|stderr|🛑 A real run would stop here: {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "stop reason built by core"
+  },
+  "packages/cli/src/cli/commands/lifecycle.ts|stderr|🛑 {…}|6": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "message of the error thrown by modify"
+  },
+  "packages/cli/src/cli/commands/lifecycle.ts|stderr|Rephrase the instruction and re-run \"purix modify\" — no real files were touched.|1": {
+   "status": "has a next step",
+   "nextStep": "Rephrase the instruction"
+  },
+  "packages/cli/src/cli/commands/lifecycle.ts|stderr|🛑 {…}|7": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "message of the error thrown by modify"
+  },
+  "packages/cli/src/cli/commands/lifecycle.ts|stderr|{legacyNotice(\"create\")}|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "legacy notice text, a separate message built by legacyNotice"
+  },
+  "packages/cli/src/cli/commands/lifecycle.ts|stderr|{legacyNotice(\"modify\")}|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "legacy notice text, a separate message built by legacyNotice"
+  },
+  "packages/cli/src/cli/commands/lifecycle_delete.ts|stderr|No manifest entry for \"{…}\". Run \"purix status\" to see what's tracked.|1": {
+   "status": "has a next step",
+   "nextStep": "Run \"purix status\""
+  },
+  "packages/cli/src/cli/commands/lifecycle_delete.ts|stderr|🛑 \"{…}\" still has dependent(s): {…}. Re-run with --force to delete anyway (dependents will have this reference removed from their depends_on list), or remove those dependencies first.|1": {
+   "status": "has a next step",
+   "nextStep": "Re-run with --force"
+  },
+  "packages/cli/src/cli/commands/lifecycle_delete.ts|stderr|🛑 \"{…}\" is the whole-codebase index — --files would delete all {…} tracked file(s) in this project. Delete the manifest entry without --files, or remove files yourself.|1": {
+   "status": "has a next step",
+   "nextStep": "Delete the manifest entry without --files"
+  },
+  "packages/cli/src/cli/commands/lifecycle_ingest.ts|stderr|No manifest entry for \"{…}\". This diff needs a component to land against — run \"purix create\" first, or link it under the right one.|1": {
+   "status": "has a next step",
+   "nextStep": "run \"purix create\" first"
+  },
+  "packages/cli/src/cli/commands/lifecycle_ingest.ts|stderr|⚠ \"{…}\" has drifted from its last known state. Run \"purix migration accept-drift {…}\" first, then retry this ingest.|1": {
+   "status": "has a next step",
+   "nextStep": "Run \"purix migration accept-drift"
+  },
+  "packages/cli/src/cli/commands/lifecycle_ingest.ts|stderr|🛑 {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "error thrown by the ingest flow"
+  },
+  "packages/cli/src/cli/commands/lifecycle_ingest.ts|stderr|🛑 Diff didn't apply: {…} Fix or regenerate the diff, then run the ingest again. Nothing was changed.|1": {
+   "status": "fixed",
+   "proposed": "🛑 Diff didn't apply: {reason} Fix or regenerate the diff, then run the ingest again. Nothing was changed.",
+   "nextStep": "CLI ingest wrapper"
+  },
+  "packages/cli/src/cli/commands/lifecycle_ingest.ts|stderr|🛑 Refused: {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "refusal reason built by core ingest checks"
+  },
+  "packages/cli/src/cli/commands/lifecycle_ingest.ts|stderr|🛑 This diff modifies file(s) not tracked by \"{…}\": {…}. Refusing to guess which component owns them — link the right component first.|1": {
+   "status": "has a next step",
+   "nextStep": "link the right component first"
+  },
+  "packages/cli/src/cli/commands/lifecycle_ingest.ts|stderr|🛑 Aborted after suspicious content was flagged in the ingested diff. Nothing was changed. Review the diff before ingesting it again.|1": {
+   "status": "has a next step",
+   "nextStep": "Review the diff before ingesting it again"
+  },
+  "packages/cli/src/cli/commands/lifecycle_ingest.ts|stderr|{formatStopLines(resolved).join(\"\\n\")}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "stop lines built by formatStopLines"
+  },
+  "packages/cli/src/cli/commands/lifecycle_ingest.ts|stderr|🛑 {…}|2": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "error thrown by the ingest flow"
+  },
+  "packages/cli/src/cli/commands/lifecycle_ingest.ts|stderr|No real files were touched — the diff was not applied.|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "reassurance line after the failure above"
+  },
+  "packages/cli/src/cli/commands/lifecycle_ingest.ts|stderr|🛑 {…}|3": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "error thrown by the ingest flow"
+  },
+  "packages/cli/src/cli/commands/lock.ts|stderr|🛑 No Purix state here, so there is nothing to lock. Run \"purix create\" or \"purix adopt\" first.|1": {
+   "status": "has a next step",
+   "nextStep": "Run \"purix create\" or \"purix adopt\" first"
+  },
+  "packages/cli/src/cli/commands/lock.ts|stderr|🛑 {…}{…} Nothing was written.|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "describeStoreProblem text from core platform/disk_full"
+  },
+  "packages/cli/src/cli/commands/lock.ts|stderr|🛑 No components are registered, so there is nothing to lock. Run \"purix index\", then \"purix adopt <file>\".|1": {
+   "status": "has a next step",
+   "nextStep": "Run \"purix index\""
+  },
+  "packages/cli/src/cli/commands/lock.ts|stderr|🛑 purix lock failed: {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "error thrown by lock"
+  },
+  "packages/cli/src/cli/commands/mcp_serve.ts|stderr|🛑 MCP server error: {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "error of the MCP server start"
+  },
+  "packages/cli/src/cli/commands/memory.ts|stderr|{res.message}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "res.message from core manifest/memory.ts rows 409-416"
+  },
+  "packages/cli/src/cli/commands/migrations.ts|stderr|No manifest entry for \"{…}\". Run \"purix status\" to list component ids.|1": {
+   "status": "has a next step",
+   "nextStep": "Run \"purix status\""
+  },
+  "packages/cli/src/cli/commands/migrations.ts|stderr|🛑 Accept-drift failed: {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "error thrown by accept-drift"
+  },
+  "packages/cli/src/cli/commands/migrations.ts|stderr|🛑 No migration found with id \"{…}\". Run \"purix migration list\" to list them.|1": {
+   "status": "has a next step",
+   "nextStep": "Run \"purix migration list\""
+  },
+  "packages/cli/src/cli/commands/migrations.ts|stderr|🛑 Failed to activate migration: {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "error thrown by activate"
+  },
+  "packages/cli/src/cli/commands/migrations.ts|stderr|🛑 No migration found with id \"{…}\". Run \"purix migration list\" to list them.|2": {
+   "status": "has a next step",
+   "nextStep": "Run \"purix migration list\""
+  },
+  "packages/cli/src/cli/commands/migrations.ts|stderr|🛑 Failed to rollback migration: {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "error thrown by rollback"
+  },
+  "packages/cli/src/cli/commands/observability.ts|stderr|error: --json prints the full list as JSON, so it cannot be combined with --detail concise. Use --detail full or --json alone.|1": {
+   "status": "has a next step",
+   "nextStep": "Use --detail full or --json alone"
+  },
+  "packages/cli/src/cli/commands/observability.ts|stderr|🛑 Audit failed: {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "error thrown by the full audit"
+  },
+  "packages/cli/src/cli/commands/observability.ts|stderr|error: --json writes one document to stdout, so it cannot be combined with --out or --format markdown. To write the same report to a file, use --format json --out <file>.|1": {
+   "status": "has a next step",
+   "nextStep": "use --format json --out <file>"
+  },
+  "packages/cli/src/cli/commands/observability.ts|throw|Unknown --format \"{…}\". Use \"markdown\" or \"json\".|1": {
+   "status": "has a next step",
+   "nextStep": "Use \"markdown\" or \"json\""
+  },
+  "packages/cli/src/cli/commands/observability.ts|throw|--since \"{…}\" is not a valid ISO timestamp (e.g. 2026-09-01 or 2026-09-01T12:00:00Z).|1": {
+   "status": "has a next step",
+   "nextStep": "(e.g. 2026-09-01"
+  },
+  "packages/cli/src/cli/commands/observability.ts|throw|No manifest entry for \"{…}\" (no Purix state here yet). Run \"purix create\" or \"purix adopt\" first.|1": {
+   "status": "fixed",
+   "proposed": "No manifest entry for \"{id}\" (no Purix state here yet). Run \"purix create\" or \"purix adopt\" first.",
+   "nextStep": "CLI audit-log trail"
+  },
+  "packages/cli/src/cli/commands/observability.ts|throw|No manifest entry for \"{…}\". Run \"purix status\" to see what's tracked.|1": {
+   "status": "has a next step",
+   "nextStep": "Run \"purix status\""
+  },
+  "packages/cli/src/cli/commands/observability.ts|stderr|{NO_STATE_MESSAGE}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "NO_STATE_MESSAGE, a constant in core manifest/store.ts (reviewed there if present)"
+  },
+  "packages/cli/src/cli/commands/observability.ts|stderr|🛑 Failed to export audit-trail: {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "error thrown by the export"
+  },
+  "packages/cli/src/cli/commands/observability.ts|stderr|🛑 Audit chain cannot be verified: {…} Nothing was changed or rebuilt.|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "describeStoreProblem text from core platform/disk_full"
+  },
+  "packages/cli/src/cli/commands/observability.ts|stderr|🛑 --expect-head must be sha256:<64 hex characters> (the Purix-Evidence value from a commit).|1": {
+   "status": "has a next step",
+   "nextStep": "must be sha256:<64 hex characters>"
+  },
+  "packages/cli/src/cli/commands/observability.ts|stderr|🛑 Audit chain {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "verdict text built by describeVerdict"
+  },
+  "packages/cli/src/cli/commands/observability_json.ts|stderr|{…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "JSON failure emitter"
+  },
+  "packages/cli/src/cli/commands/observability_json.ts|stderr|🛑 {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "failure text from the audit flow"
+  },
+  "packages/cli/src/cli/commands/observability_json.ts|stderr|🛑 {…}|2": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "failure text from the audit flow"
+  },
+  "packages/cli/src/cli/commands/observability_json.ts|stderr|🛑 {…}|3": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "failure text from the audit flow"
+  },
+  "packages/cli/src/cli/commands/observability_json.ts|stderr|{…} {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "failure text from the audit flow"
+  },
+  "packages/cli/src/cli/commands/observe.ts|stderr|Bad input: --last must be a whole number from 1 to 500 and --interval from 200 to 60000.|1": {
+   "status": "has a next step",
+   "nextStep": "from 1 to 500"
+  },
+  "packages/cli/src/cli/commands/observe.ts|stderr|Bad input: --range must be today, 7d or all.|1": {
+   "status": "has a next step",
+   "nextStep": "must be today, 7d or all"
+  },
+  "packages/cli/src/cli/commands/observe.ts|stderr|Bad input: use one of --install, --uninstall, --status, and at most one of --shared or --user with it.|1": {
+   "status": "has a next step",
+   "nextStep": "use one of --install, --uninstall, --status"
+  },
+  "packages/cli/src/cli/commands/observe.ts|stderr|Bad input: the answer must be \"yes\" or \"no\".|1": {
+   "status": "has a next step",
+   "nextStep": "must be \"yes\" or \"no\""
+  },
+  "packages/cli/src/cli/commands/observe.ts|stderr|Bad input: --reason must be one of {…}.|1": {
+   "status": "has a next step",
+   "nextStep": "must be one of"
+  },
+  "packages/cli/src/cli/commands/observe.ts|stderr|No change \"{…}\" in this project's record. Run \"purix receipt\" to see the latest one. | No change with an id has been recorded here yet. Make one with \"purix change\" first.|1": {
+   "status": "has a next step",
+   "nextStep": "Run \"purix receipt\""
+  },
+  "packages/cli/src/cli/commands/panel.ts|stderr|Bad input: choose one of --install, --uninstall, --status.|1": {
+   "status": "has a next step",
+   "nextStep": "choose one of --install"
+  },
+  "packages/cli/src/cli/commands/panel.ts|stderr|Not removed: {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "error text from core observe/opencode_panel.ts rows 428-434"
+  },
+  "packages/cli/src/cli/commands/panel.ts|stderr|Not installed: {…}.|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "error text from core observe/opencode_panel.ts rows 428-434"
+  },
+  "packages/cli/src/cli/commands/provider.ts|stderr|\"custom\" needs all of: --base-url --key-env --model-low --model-high Example: purix provider set custom --base-url https://api.example.ai/v1 --key-env EXAMPLE_API_KEY --model-low example-small --model-high example-large|1": {
+   "status": "has a next step",
+   "nextStep": "Example: purix provider set custom"
+  },
+  "packages/cli/src/cli/commands/provider.ts|stderr|\"{…}\" is not a valid http(s) URL. Example: --base-url https://api.example.ai/v1|1": {
+   "status": "has a next step",
+   "nextStep": "Example: --base-url"
+  },
+  "packages/cli/src/cli/commands/provider.ts|stderr|Unknown provider \"{…}\". Run \"purix provider list\" to see supported ids, or use \"custom\" for anything else.|1": {
+   "status": "has a next step",
+   "nextStep": "Run \"purix provider list\""
+  },
+  "packages/cli/src/cli/commands/provider.ts|confirm|Send your {…} key to {…}?|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "a question; the refusal text is the provider trust note (done in an earlier session)"
+  },
+  "packages/cli/src/cli/commands/receipt.ts|stderr|Bad input: give a change id or --last, not both. | Bad input: --last must be a whole number from 1 to 20.|1": {
+   "status": "has a next step",
+   "nextStep": "give a change id or --last, not both"
+  },
+  "packages/cli/src/cli/commands/receipt.ts|stderr|The Purix record could not be read. It may not exist yet, or another process may be holding it. Try again in a moment.|1": {
+   "status": "has a next step",
+   "nextStep": "Try again in a moment"
+  },
+  "packages/cli/src/cli/commands/receipt.ts|stderr|No change with id {…} is in this project's record. List recent ones with: purix receipt --last 5|1": {
+   "status": "has a next step",
+   "nextStep": "List recent ones with: purix receipt --last 5"
+  },
+  "packages/cli/src/cli/commands/receipt.ts|stderr|No change with an id is recorded yet, so there is no receipt. Make a change with `purix change`, then run `purix receipt`. Changes made before ids existed have none.|1": {
+   "status": "fixed",
+   "proposed": "No change with an id is recorded yet, so there is no receipt. Make a change with `purix change`, then run `purix receipt`. Changes made before ids existed have none.",
+   "nextStep": "CLI receipt"
+  },
+  "packages/cli/src/cli/commands/receipt.ts|stderr|Receipt written to {…}|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "success line"
+  },
+  "packages/cli/src/cli/commands/secret_input.ts|throw|No value on stdin, and --no-input / PURIX_NO_INPUT=1 is set, so a terminal is not asked. Pipe it in, e.g.: printf %s \"$KEY\" | purix secret set {…}|1": {
+   "status": "has a next step",
+   "nextStep": "Pipe it in"
+  },
+  "packages/cli/src/cli/commands/secret_input.ts|throw|No value entered; nothing was stored. Run the command again and type the value, or pipe it in. | No value on stdin. Pipe it in, e.g.: printf %s \"$KEY\" | purix secret set {…}|1": {
+   "status": "fixed",
+   "proposed": "No value entered; nothing was stored. Run the command again and type the value, or pipe it in: printf %s \"$KEY\" | purix secret set {name}",
+   "nextStep": "CLI secret input"
+  },
+  "packages/cli/src/cli/commands/security.ts|stderr|⚠ A value typed on the command line is saved in your shell history and visible to other users in `ps`. Next time run \"purix secret {…} {…}\" with no value (hidden prompt), or pipe it in: printf %s \"$KEY\" | purix secret {…} {…}|1": {
+   "status": "has a next step",
+   "nextStep": "Next time run"
+  },
+  "packages/cli/src/cli/commands/security.ts|stderr|{verb}|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "plumbing"
+  },
+  "packages/cli/src/cli/commands/security.ts|stderr|Cancelled; nothing was stored. | {(e as Error).message}|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "cancel by the person, or the message of the error"
+  },
+  "packages/cli/src/cli/commands/security.ts|stderr|🛑 {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "error from the secret store (core security/credential_guard.ts and user_secrets.ts)"
+  },
+  "packages/cli/src/cli/commands/security.ts|stderr|set|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "verb token"
+  },
+  "packages/cli/src/cli/commands/security.ts|stderr|🛑 {…}|2": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "error from the secret store"
+  },
+  "packages/cli/src/cli/commands/security.ts|stderr|🛑 {…}|3": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "error from the secret store"
+  },
+  "packages/cli/src/cli/commands/security.ts|stderr|🛑 {…}|4": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "error from the secret store"
+  },
+  "packages/cli/src/cli/commands/security.ts|stderr|rotate|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "verb token"
+  },
+  "packages/cli/src/cli/commands/security.ts|stderr|🛑 {…}|5": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "error from the secret store"
+  },
+  "packages/cli/src/cli/commands/security.ts|stderr|🛑 {…}|6": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "error from the secret store"
+  },
+  "packages/cli/src/cli/commands/security.ts|stderr|🛑 {…}|7": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "error from the secret store"
+  },
+  "packages/cli/src/cli/commands/security.ts|stderr|🛑 {…}|8": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "error thrown by the secret store list"
+  },
+  "packages/cli/src/cli/commands/security.ts|stderr|🛑 `purix secret migrate` needs a person at a terminal, because it changes which key Purix sends to your model provider. Nothing was changed. Run it yourself in a terminal window. No flag answers it.|1": {
+   "status": "has a next step",
+   "nextStep": "Run it yourself in a te"
+  },
+  "packages/cli/src/cli/commands/security.ts|stderr|🛑 {…}|9": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "error from the secret store"
+  },
+  "packages/cli/src/cli/commands/security.ts|confirm|Copy {…} key{…} to your user-level store?|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "a question"
+  },
+  "packages/cli/src/cli/commands/security.ts|confirm|Then remove the old copy from the old per-folder store once the new copy reads back correctly? (No keeps both; the new one is used first.)|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "a question"
+  },
+  "packages/cli/src/cli/commands/security.ts|stderr|🛑 {…}: {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "error from the secret store"
+  },
+  "packages/cli/src/cli/commands/start.ts|stderr|{l}|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "plumbing"
+  },
+  "packages/cli/src/cli/commands/start.ts|throw||1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "cancel signal, no text"
+  },
+  "packages/cli/src/cli/commands/tools.ts|stderr|🛑 {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "error thrown by the tools flow (core tools rows)"
+  },
+  "packages/cli/src/cli/commands/tools.ts|stderr|{…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "error detail from the tools flow"
+  },
+  "packages/cli/src/cli/commands/tools.ts|stderr|🛑 Unknown group \"{…}\". Choose one of: {…}.|1": {
+   "status": "has a next step",
+   "nextStep": "Choose one of"
+  },
+  "packages/cli/src/cli/commands/tools.ts|stderr|{…}|2": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "information note, not a failure"
+  },
+  "packages/cli/src/cli/commands/undo.ts|stderr|🛑 No component named \"{…}\". Run `purix status` to see the components.|1": {
+   "status": "has a next step",
+   "nextStep": "Run `purix status`"
+  },
+  "packages/cli/src/cli/commands/undo.ts|stderr|🛑 {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "message of the error thrown by undo (core entrypoints/undo.ts rows 292-304)"
+  },
+  "packages/cli/src/cli/commands/undo.ts|stderr|🛑 {…}|2": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "message of the error thrown by undo"
+  },
+  "packages/cli/src/cli/commands/undo.ts|stderr|🛑 {…}|3": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "message of the error thrown by undo"
+  },
+  "packages/cli/src/cli/commands/undo.ts|stderr|🛑 {…}|4": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "message of the error thrown by undo"
+  },
+  "packages/cli/src/cli/commands/undo.ts|stderr|🛑 {…}|5": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "message of the error thrown by undo"
+  },
+  "packages/cli/src/cli/commands/undo.ts|stderr|🛑 {…}|6": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "message of the error thrown by undo"
+  },
+  "packages/cli/src/cli/commands/waive.ts|stderr|🛑 {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "error from core gates/waivers.ts rows 332-342"
+  },
+  "packages/cli/src/cli/commands/waive.ts|stderr|🛑 {…}|2": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "error from core gates/waivers.ts rows 332-342"
+  },
+  "packages/cli/src/cli/greenfield_preflight.ts|returned|{…} {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "preflight text built from core language checks"
+  },
+  "packages/cli/src/cli/greenfield_preflight.ts|returned|{…} Install it first (it asks before it installs anything): {missing.map((m) => ` purix tools install ${m.id}`).join(\"\\n\")}|1": {
+   "status": "has a next step",
+   "nextStep": "Install it first"
+  },
+  "packages/cli/src/cli/greenfield_preflight.ts|returned|{…}{…} {…} You can install it yourself: purix tools install {…}|1": {
+   "status": "has a next step",
+   "nextStep": "You can install it yourself"
+  },
+  "packages/cli/src/cli/greenfield_preflight.ts|returned|{…} {…} Say which language to use, then run the same command again: {…}|1": {
+   "status": "has a next step",
+   "nextStep": "Say which language to use"
+  },
+  "packages/cli/src/cli/greenfield_preflight.ts|returned|No language chosen. {…} To skip this question: {…}|1": {
+   "status": "has a next step",
+   "nextStep": "To skip this question"
+  },
+  "packages/cli/src/cli/greenfield_preflight.ts|returned|{…} is not available on this install. {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason built by the preflight"
+  },
+  "packages/cli/src/cli/greenfield_preflight.ts|returned|{…} @types/node IS installed in {…}, where you ran this. Purix is working from {…} instead, the nearest parent folder with a .purix or .git folder. Nothing was written. Either run this from a folder that is its own project (no .purix or .git above it that you did not mean), or install @types/node in {…}.|1": {
+   "status": "has a next step",
+   "nextStep": "Either"
+  },
+  "packages/cli/src/cli/greenfield_preflight.ts|returned|{…} If you approved this plan, the files would be written and then rolled back. Nothing was written. Install the Node type definitions once, then run the same command again: {steps.map((s) => ` ${s}`).join(\"\\n\")}|1": {
+   "status": "has a next step",
+   "nextStep": "run the same command again"
+  },
+  "packages/cli/src/cli/greenfield_preflight.ts|returned|The configured provider is incomplete. Run \"purix provider status\" to see what is missing.|1": {
+   "status": "has a next step",
+   "nextStep": "Run \"purix provider status\""
+  },
+  "packages/cli/src/cli/greenfield_preflight.ts|returned|No API key found for your provider (looked for {…}). Set it in your environment, or store it: purix secret set {…}|1": {
+   "status": "has a next step",
+   "nextStep": "purix secret set"
+  },
+  "packages/cli/src/cli/greenfield_preflight.ts|returned|{err.message} | {String(err)}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "thrown message from the provider setup"
+  },
+  "packages/cli/src/cli/greenfield_preflight.ts|returned|{result.message}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "message from the preflight result"
+  },
+  "packages/cli/src/cli/json_emit.ts|throw|internal error: the {…} document does not match its schema: {…}|1": {
+   "status": "developer-facing text",
+   "nextStep": "internal error: the document does not match its schema"
+  },
+  "packages/cli/src/cli/json_emit.ts|stderr|{…}|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "plumbing: writes a JSON document"
+  },
+  "packages/cli/src/cli/json_out.ts|stderr|{…}|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "plumbing: writes a JSON document"
+  },
+  "packages/cli/src/cli/json_schemas_snapshot.ts|throw|json_schemas_snapshot: {…} has no literal \"schema\" name|1": {
+   "status": "developer-facing text",
+   "nextStep": "developer check of the schema snapshot"
+  },
+  "packages/cli/src/cli/json_schemas_snapshot.ts|throw|json_schemas_snapshot: two exports use the schema name {…}|1": {
+   "status": "developer-facing text",
+   "nextStep": "developer check of the schema snapshot"
+  },
+  "packages/cli/src/cli/override_flags.ts|throw|{LEGACY_OVERRIDE_MESSAGE}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "LEGACY_OVERRIDE_MESSAGE, a constant in cli/override_flags.ts"
+  },
+  "packages/cli/src/cli/override_flags.ts|throw|{…} needs a reason in words; an empty reason is not accepted. Nothing was run.|1": {
+   "status": "has a next step",
+   "nextStep": "needs a reason in words"
+  },
+  "packages/cli/src/cli/start_flow.ts|throw||1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "cancel signal, no text"
+  },
+  "packages/cli/src/load_env_boot.ts|stderr|purix: ignored {…} from ./.env. Those names change how Purix behaves, so only your shell can set them. This notice shows once for this folder.|1": {
+   "status": "has a next step",
+   "nextStep": "only your shell can set them"
+  },
+  "packages/core/src/approvals/pending.ts|returned|no such request|1": {
+   "status": "fixed at the caller",
+   "nextStep": "approve.ts caller adds the list command"
+  },
+  "packages/core/src/approvals/pending.ts|returned|the request failed its integrity check|1": {
+   "status": "fixed at the caller",
+   "nextStep": "approve.ts caller adds the list command"
+  },
+  "packages/core/src/approvals/pending.ts|returned|the request is already {…}|1": {
+   "status": "fixed at the caller",
+   "nextStep": "approve.ts caller adds the list command"
+  },
+  "packages/core/src/cli-io/gated-confirm.ts|confirm|{message}|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "plumbing"
+  },
+  "packages/core/src/cli-io/json_output.ts|throw|json_output: the data of {…} must not carry its own \"{…}\"|1": {
+   "status": "developer-facing text",
+   "nextStep": "programmer error"
+  },
+  "packages/core/src/cli-io/notify.ts|throw|HTTP error {…}|1": {
+   "status": "developer-facing text",
+   "nextStep": "programmer-facing notify error"
+  },
+  "packages/core/src/entrypoints/change_set.ts|returned|{validation.problems.map((p) => p.message).join(\"\\n\")}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "problem messages written by the change set validator"
+  },
+  "packages/core/src/entrypoints/change_set.ts|returned|{applied.reason}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason of the failed apply step"
+  },
+  "packages/core/src/entrypoints/change_set.ts|returned|{combined.reason}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason built by the combined check"
+  },
+  "packages/core/src/entrypoints/change_set_apply.ts|returned|the edit could not be applied exactly ({…}). A change set does not escalate to a rewrite, because that would verify the step on its own; run this step with \"purix modify\" or reword it.|1": {
+   "status": "has a next step",
+   "nextStep": "run this step"
+  },
+  "packages/core/src/entrypoints/change_set_apply.ts|returned|the model call failed: {…}. Nothing was changed. Run the command again; if it keeps failing, run `purix provider status`.|1": {
+   "status": "fixed",
+   "proposed": "the model call failed: {reason}. Nothing was changed. Run the command again; if it keeps failing, run `purix provider status`.",
+   "nextStep": "core change_set_apply"
+  },
+  "packages/core/src/entrypoints/change_set_apply.ts|returned|the model call failed: {…}. Nothing was changed. Run the command again; if it keeps failing, run `purix provider status`.|2": {
+   "status": "fixed",
+   "proposed": "the model call failed: {reason}. Nothing was changed. Run the command again; if it keeps failing, run `purix provider status`.",
+   "nextStep": "core change_set_apply"
+  },
+  "packages/core/src/entrypoints/change_set_verify.ts|returned|{stop.reason}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "stop reason built by core"
+  },
+  "packages/core/src/entrypoints/change_set_verify.ts|returned|verification did not produce a result. Nothing was changed. Run the command again; if it repeats, run `purix check`.|1": {
+   "status": "fixed",
+   "proposed": "verification did not produce a result. Nothing was changed. Run the command again; if it repeats, run `purix check`.",
+   "nextStep": "core change_set_verify"
+  },
+  "packages/core/src/entrypoints/change_set_verify.ts|returned|{result.reason}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "verification reason"
+  },
+  "packages/core/src/entrypoints/change_set_verify.ts|returned|{result.reason}|2": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "verification reason"
+  },
+  "packages/core/src/entrypoints/change_set_verify.ts|returned|{result.reason}|3": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "verification reason"
+  },
+  "packages/core/src/entrypoints/change_set_verify.ts|returned|{result.reason}|4": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "verification reason"
+  },
+  "packages/core/src/entrypoints/check.ts|returned|path leaves the project directory|1": {
+   "status": "no next step, not fixed",
+   "proposed": "status word inside the check report: not fixed, the report line is reviewed with check_render"
+  },
+  "packages/core/src/entrypoints/check.ts|returned|file is missing|1": {
+   "status": "no next step, not fixed",
+   "proposed": "status word inside the check report: not fixed, the report line is reviewed with check_render"
+  },
+  "packages/core/src/entrypoints/check.ts|returned|unreadable ({…})|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "status word with the read error"
+  },
+  "packages/core/src/entrypoints/create_verify.ts|returned|Could not determine a language for \"{…}\": {…} Nothing was written.|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "message built from the language detection problem"
+  },
+  "packages/core/src/entrypoints/create_verify.ts|returned|{stopMessage(stop)}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "stop message built by stopMessage"
+  },
+  "packages/core/src/entrypoints/create_verify.ts|returned|{verification.reason}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "verification reason"
+  },
+  "packages/core/src/entrypoints/ingest.ts|returned|hunk at old-line {…} overlaps a previous hunk — malformed or out-of-order diff|1": {
+   "status": "fixed at the caller",
+   "nextStep": "fixed at the ingest wrapper (row for lifecycle_ingest.ts)"
+  },
+  "packages/core/src/entrypoints/ingest.ts|returned|context/removed line {…} doesn't match the file on disk (\"{…}\" vs expected \"{…}\") — diff doesn't apply cleanly against the current base|1": {
+   "status": "fixed at the caller",
+   "nextStep": "fixed at the ingest wrapper (row for lifecycle_ingest.ts)"
+  },
+  "packages/core/src/entrypoints/ingest.ts|returned|no recognizable unified-diff file section found — expected \"--- a/...\" / \"+++ b/...\" headers followed by \"@@ ... @@\" hunks|1": {
+   "status": "has a next step",
+   "nextStep": "expected \"--- a/...\""
+  },
+  "packages/core/src/entrypoints/ingest.ts|returned|the diff ends in the middle of a hunk (the hunk at old-line {…} of \"{…}\" says {…} old and {…} new lines, the text has {…} and {…}): it looks cut off, so nothing was applied. Send the whole diff again.|1": {
+   "status": "fixed at the caller",
+   "nextStep": "fixed at the ingest wrapper (row for lifecycle_ingest.ts)"
+  },
+  "packages/core/src/entrypoints/ingest.ts|returned|a diff section has both sides as /dev/null — can't determine the target path|1": {
+   "status": "fixed at the caller",
+   "nextStep": "fixed at the ingest wrapper (row for lifecycle_ingest.ts)"
+  },
+  "packages/core/src/entrypoints/ingest.ts|returned|diff touches \"{…}\": {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason built from the diff path check"
+  },
+  "packages/core/src/entrypoints/ingest.ts|returned|diff deletes \"{…}\", but it isn't on disk at {…} — refusing to accept a deletion for a file that doesn't exist|1": {
+   "status": "fixed at the caller",
+   "nextStep": "fixed at the ingest wrapper (row for lifecycle_ingest.ts)"
+  },
+  "packages/core/src/entrypoints/ingest.ts|returned|{…}: {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason built from the diff path check"
+  },
+  "packages/core/src/entrypoints/ingest.ts|returned|diff treats \"{…}\" as an existing file, but it isn't on disk at {…} — refusing to guess a base to apply against|1": {
+   "status": "fixed at the caller",
+   "nextStep": "fixed at the ingest wrapper (row for lifecycle_ingest.ts)"
+  },
+  "packages/core/src/entrypoints/ingest.ts|returned|{…}: {…}|2": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason built from the diff path check"
+  },
+  "packages/core/src/entrypoints/ingest.ts|returned|couldn't read diff file \"{…}\": {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "read error of the diff file"
+  },
+  "packages/core/src/entrypoints/ingest_deletions.ts|returned|this diff deletes file(s) this component does not track: {…}. Link the right component first; Purix does not guess which component owns a file it removes.|1": {
+   "status": "has a next step",
+   "nextStep": "Link the right component first"
+  },
+  "packages/core/src/entrypoints/ingest_deletions.ts|returned|this diff deletes test file(s) ({…}). Removing a test is a way to make a failing check pass, so a diff cannot do it. Delete the file yourself and run \"purix check\", or keep it.|1": {
+   "status": "has a next step",
+   "nextStep": "a diff cannot do it"
+  },
+  "packages/core/src/entrypoints/ingest_deletions.ts|returned|this diff would leave the component with no files. To remove a whole component run \"purix delete\".|1": {
+   "status": "has a next step",
+   "nextStep": "run \"purix delete\""
+  },
+  "packages/core/src/entrypoints/modify.ts|throw|{…}: {…}. Nothing was written.|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason built by modify checks"
+  },
+  "packages/core/src/entrypoints/scaffold.ts|throw|Refusing to scaffold — plan contains path(s) outside the target directory: {unsafe.map((u) => `\"${u.path}\" (${u.reason})`).join(\"; \")}|1": {
+   "status": "no next step, not fixed",
+   "proposed": "Refusing to scaffold: the plan contains path(s) outside the target directory: {paths}. Nothing was written. Describe the component again with names inside the project."
+  },
+  "packages/core/src/entrypoints/scaffold.ts|throw|Refusing to scaffold — file(s) already exist: {…}. Nothing was written. Pick a different name, or remove or adopt the existing files first.|1": {
+   "status": "fixed",
+   "proposed": "Refusing to scaffold: file(s) already exist: {files}. Nothing was written. Pick a different name, or remove or adopt the existing files first.",
+   "nextStep": "core scaffold"
+  },
+  "packages/core/src/entrypoints/scaffold.ts|throw|Secrets/entropy scan blocked scaffold — nothing was written: {secretFindings.map((f) => ` ${f.path}:${f.line} — ${f.reason} (${f.match})`).jo}|1": {
+   "status": "no next step, not fixed",
+   "proposed": "Secrets/entropy scan blocked scaffold, nothing was written: {findings}. Remove the secret-like text from the request and run again."
+  },
+  "packages/core/src/entrypoints/scaffold.ts|throw|Scaffold failed — could not determine a language for \"{…}\", rolled back what was written: {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "message built from the language problem"
+  },
+  "packages/core/src/entrypoints/scaffold.ts|throw|Scaffold failed verification, rolled back what was written: {…}{…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "message built from the verification reason"
+  },
+  "packages/core/src/entrypoints/undo.ts|returned|There is nothing to undo for \"{…}\": no saved copy of an earlier version exists (changes made before this feature, and components that were only created or adopted, have none).|1": {
+   "status": "no action exists; the message is the answer",
+   "nextStep": "the message is the answer: nothing was kept that undo could restore"
+  },
+  "packages/core/src/entrypoints/undo.ts|returned|The newest saved copy is for v{…}, but \"{…}\" is now at v{…}. Only the latest change can be undone, and that one has no saved copy.|1": {
+   "status": "no action exists; the message is the answer",
+   "nextStep": "the message is the answer: only the latest change can be undone"
+  },
+  "packages/core/src/entrypoints/undo.ts|returned|The change that made v{…} touched a file too large to keep a copy of, so it can only be partly undone. Nothing was changed.|1": {
+   "status": "no action exists; the message is the answer",
+   "nextStep": "the message is the answer: nothing was changed"
+  },
+  "packages/core/src/entrypoints/undo.ts|returned|{…}: {…}. Nothing was changed.|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason built from the file check"
+  },
+  "packages/core/src/entrypoints/undo.ts|returned|{…} {…} edited after v{…} landed, so undo would overwrite someone's work. Nothing was changed. Restore it by hand, or modify the component again.|1": {
+   "status": "has a next step",
+   "nextStep": "Restore it by hand, or modify the component again"
+  },
+  "packages/core/src/entrypoints/undo.ts|returned|No change set \"{…}\" is recorded as landed in this project's audit chain, so there is nothing to undo. Changes that landed on their own are undone with `purix undo <component>`.|1": {
+   "status": "has a next step",
+   "nextStep": "are undone with"
+  },
+  "packages/core/src/entrypoints/undo.ts|returned|Change set {…} cannot be undone as a whole: it created {…}. Whether undoing a set should delete the files a create made is a decision that has not been taken yet, so Purix will not guess, and nothing was changed. The other steps can be undone one component at a time with `purix undo <component>`; {…} can be removed with `purix delete`.|1": {
+   "status": "no action exists; the message is the answer",
+   "nextStep": "the message is the answer: no decision has been made for undoing a create"
+  },
+  "packages/core/src/entrypoints/undo.ts|returned|Change set {…} cannot be undone: it was itself an undo that took {…} out of governance. Bring {…} back with `purix adopt <file>`. Nothing was changed.|1": {
+   "status": "has a next step",
+   "nextStep": "Bring"
+  },
+  "packages/core/src/entrypoints/undo.ts|returned|Change set {…} cannot be undone as a whole: \"{…}\" is no longer tracked. Nothing was changed.|1": {
+   "status": "no action exists; the message is the answer",
+   "nextStep": "the message is the answer: nothing was changed"
+  },
+  "packages/core/src/entrypoints/undo.ts|returned|Change set {…} cannot be undone as a whole: \"{…}\" was changed after it was adopted (it is at v{…}, the set left it at v{…}), and untracking it would drop that history. Nothing was changed.|1": {
+   "status": "no action exists; the message is the answer",
+   "nextStep": "the message is the answer: undo would discard later work"
+  },
+  "packages/core/src/entrypoints/undo.ts|returned|Change set {…} cannot be undone as a whole: no saved copy exists for \"{…}\". Nothing was changed.|1": {
+   "status": "no action exists; the message is the answer",
+   "nextStep": "the message is the answer: nothing was changed"
+  },
+  "packages/core/src/entrypoints/undo.ts|returned|Change set {…} cannot be undone as a whole: \"{…}\" is no longer tracked. Nothing was changed.|2": {
+   "status": "no action exists; the message is the answer",
+   "nextStep": "the message is the answer: nothing was changed"
+  },
+  "packages/core/src/entrypoints/undo.ts|returned|Change set {…} cannot be undone as a whole, so nothing was changed. \"{…}\": {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason built per component"
+  },
+  "packages/core/src/eval/arms.ts|returned|not valid JSON|1": {
+   "status": "developer-facing text",
+   "nextStep": "evaluation harness text for maintainers (core/src/eval), not shown to people running purix"
+  },
+  "packages/core/src/eval/arms.ts|returned|wrong shape: {…}|1": {
+   "status": "developer-facing text",
+   "nextStep": "evaluation harness text for maintainers (core/src/eval), not shown to people running purix"
+  },
+  "packages/core/src/eval/arms.ts|returned|expect text matches {…} lines near line {…}|1": {
+   "status": "developer-facing text",
+   "nextStep": "evaluation harness text for maintainers (core/src/eval), not shown to people running purix"
+  },
+  "packages/core/src/eval/arms.ts|returned|expect text does not match line {…} or any line within {…} of it|1": {
+   "status": "developer-facing text",
+   "nextStep": "evaluation harness text for maintainers (core/src/eval), not shown to people running purix"
+  },
+  "packages/core/src/eval/arms.ts|returned|reference \"{…}\" is not in the form N:hh|1": {
+   "status": "developer-facing text",
+   "nextStep": "evaluation harness text for maintainers (core/src/eval), not shown to people running purix"
+  },
+  "packages/core/src/eval/arms.ts|returned|hash {…} does not match line {…} and {…}|1": {
+   "status": "developer-facing text",
+   "nextStep": "evaluation harness text for maintainers (core/src/eval), not shown to people running purix"
+  },
+  "packages/core/src/eval/diffxyz.ts|throw|Diff-XYZ cases are not loaded until the dataset's license has been checked. Pass licenseConfirmed: true once it has.|1": {
+   "status": "developer-facing text",
+   "nextStep": "evaluation harness text for maintainers (core/src/eval), not shown to people running purix"
+  },
+  "packages/core/src/eval/l2/dry.ts|throw|no reference answer for case {…}|1": {
+   "status": "developer-facing text",
+   "nextStep": "evaluation harness text for maintainers (core/src/eval), not shown to people running purix"
+  },
+  "packages/core/src/eval/l2/loader.ts|throw|no case files (*.json) in {…}|1": {
+   "status": "developer-facing text",
+   "nextStep": "evaluation harness text for maintainers (core/src/eval), not shown to people running purix"
+  },
+  "packages/core/src/eval/l2/loader.ts|throw|{…}: not valid JSON|1": {
+   "status": "developer-facing text",
+   "nextStep": "evaluation harness text for maintainers (core/src/eval), not shown to people running purix"
+  },
+  "packages/core/src/eval/l2/loader.ts|throw|{…}: {…}|1": {
+   "status": "developer-facing text",
+   "nextStep": "evaluation harness text for maintainers (core/src/eval), not shown to people running purix"
+  },
+  "packages/core/src/eval/l2/loader.ts|throw|{…}: case id \"{…}\" is already used in {…}|1": {
+   "status": "developer-facing text",
+   "nextStep": "evaluation harness text for maintainers (core/src/eval), not shown to people running purix"
+  },
+  "packages/core/src/eval/l2/runner.ts|throw|runL2 needs a positive, finite budgetUsd|1": {
+   "status": "developer-facing text",
+   "nextStep": "evaluation harness text for maintainers (core/src/eval), not shown to people running purix"
+  },
+  "packages/core/src/eval/l2/runner.ts|throw|runL2 needs at least one configuration|1": {
+   "status": "developer-facing text",
+   "nextStep": "evaluation harness text for maintainers (core/src/eval), not shown to people running purix"
+  },
+  "packages/core/src/eval/line_ops.ts|returned|line range {…}-{…} is outside the file (1-{…})|1": {
+   "status": "developer-facing text",
+   "nextStep": "evaluation harness text for maintainers (core/src/eval), not shown to people running purix"
+  },
+  "packages/core/src/eval/line_ops.ts|returned|edit touches more than {…} lines|1": {
+   "status": "developer-facing text",
+   "nextStep": "evaluation harness text for maintainers (core/src/eval), not shown to people running purix"
+  },
+  "packages/core/src/eval/line_ops.ts|returned|edit writes more than {…} lines|1": {
+   "status": "developer-facing text",
+   "nextStep": "evaluation harness text for maintainers (core/src/eval), not shown to people running purix"
+  },
+  "packages/core/src/eval/line_ops.ts|returned|edits overlap at line {…}|1": {
+   "status": "developer-facing text",
+   "nextStep": "evaluation harness text for maintainers (core/src/eval), not shown to people running purix"
+  },
+  "packages/core/src/eval/line_ops.ts|returned|token \"{…}\" is not on line {…}|1": {
+   "status": "developer-facing text",
+   "nextStep": "evaluation harness text for maintainers (core/src/eval), not shown to people running purix"
+  },
+  "packages/core/src/eval/line_ops.ts|returned|token \"{…}\" appears more than once on line {…}|1": {
+   "status": "developer-facing text",
+   "nextStep": "evaluation harness text for maintainers (core/src/eval), not shown to people running purix"
+  },
+  "packages/core/src/eval/runner.ts|throw|runEval needs a positive, finite budgetUsd|1": {
+   "status": "developer-facing text",
+   "nextStep": "evaluation harness text for maintainers (core/src/eval), not shown to people running purix"
+  },
+  "packages/core/src/evidence/sbom.ts|throw|no \"packages\" map (lockfileVersion 2 or 3 is needed)|1": {
+   "status": "has a next step",
+   "nextStep": "lockfileVersion 2 or 3 is needed"
+  },
+  "packages/core/src/gates/path_guard.ts|returned|empty path|1": {
+   "status": "no action exists; the message is the answer",
+   "nextStep": "internal: an empty path is a programmer error"
+  },
+  "packages/core/src/gates/path_guard.ts|returned|path \"{…}\" resolves to \"{…}\", which is outside the target directory \"{…}\" — refusing to read or write outside the repo root|1": {
+   "status": "no action exists; the message is the answer",
+   "nextStep": "the message states the refusal: the path is outside the project"
+  },
+  "packages/core/src/gates/path_guard.ts|returned|path \"{…}\" resolves to \"{…}\" lexically, but a symlink along that path actually points to \"{…}\", which is outside the target directory \"{…}\" — refusing to read or write through a symlink escape|1": {
+   "status": "no action exists; the message is the answer",
+   "nextStep": "the message states the refusal: a symlink leaves the project"
+  },
+  "packages/core/src/gates/path_match.ts|throw|path pattern longer than {…} characters|1": {
+   "status": "developer-facing text",
+   "nextStep": "internal limit check"
+  },
+  "packages/core/src/gates/path_match.ts|throw|path longer than {…} characters|1": {
+   "status": "developer-facing text",
+   "nextStep": "internal limit check"
+  },
+  "packages/core/src/gates/waivers.ts|returned|\"{…}\" cannot be waived (the floor, secrets and injection findings are never waivable)|1": {
+   "status": "no action exists; the message is the answer",
+   "nextStep": "the message is the answer: these findings are never waivable"
+  },
+  "packages/core/src/gates/waivers.ts|returned|a waiver needs a reason|1": {
+   "status": "has a next step",
+   "nextStep": "needs a reason"
+  },
+  "packages/core/src/gates/waivers.ts|returned|a waiver needs an owner|1": {
+   "status": "has a next step",
+   "nextStep": "needs an owner"
+  },
+  "packages/core/src/gates/waivers.ts|returned|the expiry must be a date, YYYY-MM-DD|1": {
+   "status": "has a next step",
+   "nextStep": "YYYY-MM-DD"
+  },
+  "packages/core/src/gates/waivers.ts|returned|the expiry date is already past. Give a later date, YYYY-MM-DD.|1": {
+   "status": "fixed",
+   "proposed": "the expiry date is already past. Give a later date, YYYY-MM-DD.",
+   "nextStep": "core waivers"
+  },
+  "packages/core/src/gates/waivers.ts|returned|the expiry is more than {…} days away, the longest the policy profile allows|1": {
+   "status": "has a next step",
+   "nextStep": "the longest the policy profile allows"
+  },
+  "packages/core/src/gates/waivers.ts|returned|{…} cannot be read, so it is not changed. Check that the file is readable, then run the command again.|1": {
+   "status": "fixed",
+   "proposed": "{file} cannot be read, so it is not changed. Check that the file is readable, then run the command again.",
+   "nextStep": "core waivers"
+  },
+  "packages/core/src/gates/waivers.ts|returned|the waiver was not saved: {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "write error"
+  },
+  "packages/core/src/gates/waivers.ts|returned|{…} cannot be read, so it is not changed. Check that the file is readable, then run the command again.|2": {
+   "status": "fixed",
+   "proposed": "{file} cannot be read, so it is not changed. Check that the file is readable, then run the command again.",
+   "nextStep": "core waivers"
+  },
+  "packages/core/src/gates/waivers.ts|returned|no waiver with id \"{…}\". List the ids with: purix waive list|1": {
+   "status": "fixed",
+   "proposed": "no waiver with id \"{id}\". List the ids with: purix waive list",
+   "nextStep": "core waivers"
+  },
+  "packages/core/src/gates/waivers.ts|returned|the waiver was not removed: {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "write error"
+  },
+  "packages/core/src/hooks/install.ts|throw|{…} has no \"{…}\" hook location|1": {
+   "status": "hook file, owned by session E",
+   "nextStep": "hook install or hook protocol file, owned by session E"
+  },
+  "packages/core/src/hooks/install.ts|throw|no nested hook entry for {…}|1": {
+   "status": "hook file, owned by session E",
+   "nextStep": "hook install or hook protocol file, owned by session E"
+  },
+  "packages/core/src/hooks/install.ts|returned|the file is not valid JSON ({…}); nothing was changed|1": {
+   "status": "hook file, owned by session E",
+   "nextStep": "hook install or hook protocol file, owned by session E"
+  },
+  "packages/core/src/hooks/install.ts|returned|the file is not a JSON object; nothing was changed|1": {
+   "status": "hook file, owned by session E",
+   "nextStep": "hook install or hook protocol file, owned by session E"
+  },
+  "packages/core/src/hooks/install.ts|returned|\"hooks\" in the file is not an object; nothing was changed|1": {
+   "status": "hook file, owned by session E",
+   "nextStep": "hook install or hook protocol file, owned by session E"
+  },
+  "packages/core/src/hooks/install.ts|returned|{…} uses a plugin file, not a JSON config|1": {
+   "status": "hook file, owned by session E",
+   "nextStep": "hook install or hook protocol file, owned by session E"
+  },
+  "packages/core/src/hooks/install.ts|returned|\"{…}\" in the file is not an object; nothing was changed|1": {
+   "status": "hook file, owned by session E",
+   "nextStep": "hook install or hook protocol file, owned by session E"
+  },
+  "packages/core/src/hooks/install.ts|returned|a file with this name exists and was not written by Purix; nothing was changed|1": {
+   "status": "hook file, owned by session E",
+   "nextStep": "hook install or hook protocol file, owned by session E"
+  },
+  "packages/core/src/hooks/install.ts|returned|this file was not written by Purix; nothing was changed|1": {
+   "status": "hook file, owned by session E",
+   "nextStep": "hook install or hook protocol file, owned by session E"
+  },
+  "packages/core/src/hooks/protocol.ts|returned|the hook payload is not valid JSON ({…})|1": {
+   "status": "hook file, owned by session E",
+   "nextStep": "hook install or hook protocol file, owned by session E"
+  },
+  "packages/core/src/hooks/protocol.ts|returned|the hook payload is not a JSON object|1": {
+   "status": "hook file, owned by session E",
+   "nextStep": "hook install or hook protocol file, owned by session E"
+  },
+  "packages/core/src/hooks/protocol.ts|returned|the hook payload names no tool (no tool_name and no command)|1": {
+   "status": "hook file, owned by session E",
+   "nextStep": "hook install or hook protocol file, owned by session E"
+  },
+  "packages/core/src/language/conformance/run.ts|stderr|Language Parity Conformance Suite crashed before completing:|1": {
+   "status": "developer-facing text",
+   "nextStep": "conformance suite crash text for maintainers"
+  },
+  "packages/core/src/language/discovery.ts|stderr|[language-discovery] skipping \"{…}\": {…}|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "log line"
+  },
+  "packages/core/src/language/manifest_schema.ts|throw|{…}: manifest is not a JSON object|1": {
+   "status": "developer-facing text",
+   "nextStep": "language manifest check, for people who write a language manifest"
+  },
+  "packages/core/src/language/manifest_schema.ts|throw|{…}: missing or invalid \"id\"|1": {
+   "status": "developer-facing text",
+   "nextStep": "language manifest check, for people who write a language manifest"
+  },
+  "packages/core/src/language/manifest_schema.ts|throw|{…}: missing or invalid \"minSupportedVersion\"|1": {
+   "status": "developer-facing text",
+   "nextStep": "language manifest check, for people who write a language manifest"
+  },
+  "packages/core/src/language/manifest_schema.ts|throw|{…}: \"tier\" must be one of free/pro/team/enterprise|1": {
+   "status": "developer-facing text",
+   "nextStep": "language manifest check, for people who write a language manifest"
+  },
+  "packages/core/src/language/manifest_schema.ts|throw|{…}: \"scaffoldExtensions\" must be a string array|1": {
+   "status": "developer-facing text",
+   "nextStep": "language manifest check, for people who write a language manifest"
+  },
+  "packages/core/src/language/manifest_schema.ts|throw|{…}: \"fileExtensions\" must be an array of lower-case extensions such as \".py\"|1": {
+   "status": "developer-facing text",
+   "nextStep": "language manifest check, for people who write a language manifest"
+  },
+  "packages/core/src/language/manifest_schema.ts|throw|{…}: \"capabilities\" must set all of {…} as booleans|1": {
+   "status": "developer-facing text",
+   "nextStep": "language manifest check, for people who write a language manifest"
+  },
+  "packages/core/src/language/providers/python.ts|returned|{parsed.message ?? \"invalid syntax\"}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "syntax error text from the Python parser"
+  },
+  "packages/core/src/language/providers/typescript.ts|returned|{ts.flattenDiagnosticMessageText(first.messageText as never, \"\\n\")}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "compiler message from TypeScript"
+  },
+  "packages/core/src/language/providers/typescript.ts|returned|{ts.flattenDiagnosticMessageText(first.messageText, \"\\n\")}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "compiler message from TypeScript"
+  },
+  "packages/core/src/language/registry.ts|throw|Multiple language markers detected ({…}) with no explicit language declaration. Please specify language in configuration.|1": {
+   "status": "has a next step",
+   "nextStep": "Please specify language in configurati"
+  },
+  "packages/core/src/licensing/tier.ts|throw|Invalid or not yet defined PURIX_DEV_TIER: \"{…}\"|1": {
+   "status": "developer-facing text",
+   "nextStep": "developer-only override name"
+  },
+  "packages/core/src/licensing/tier.ts|throw|rbac and sharedRepoMemory entitlements require a cryptographic identity provider (Team tier not yet implemented) — refusing to enable.|1": {
+   "status": "developer-facing text",
+   "nextStep": "developer-only entitlement check"
+  },
+  "packages/core/src/licensing/tier.ts|throw|\"{…}\" is a Pro feature. Current tier: {…}. Run \"purix login\" to check your entitlements, or upgrade.|1": {
+   "status": "has a next step",
+   "nextStep": "Run \"purix login\""
+  },
+  "packages/core/src/licensing/tier.ts|throw|\"{…}\" is not available. Languages available here: {…}.|1": {
+   "status": "has a next step",
+   "nextStep": "Languages available here:"
+  },
+  "packages/core/src/licensing/tier.ts|throw|This account tracks up to {…} components (currently {…}). Run \"purix tier-status\" to see the plan this limit comes from.|1": {
+   "status": "fixed (named a command that does not exist)",
+   "nextStep": "now says purix tier-status"
+  },
+  "packages/core/src/llm/budget.ts|throw|Cost guardrail check is temporarily unavailable due to high concurrent load ({…}). Refusing this LLM call rather than risk an unchecked spend — retry shortly.|1": {
+   "status": "has a next step",
+   "nextStep": "retry shortly"
+  },
+  "packages/core/src/llm/budget.ts|throw|Cost guardrail tripped: estimated spend ${…} has reached the hard ceiling of ${…} for this repository. To start a new budget, run: purix budget reset --reason \"<why>\". To raise the ceiling instead, set PURIX_COST_CEILING_USD. Refusing further LLM calls until one of these is done.|1": {
+   "status": "has a next step",
+   "nextStep": "To start a new"
+  },
+  "packages/core/src/llm/budget.ts|throw|Budget reset rejected: a reason is required.|1": {
+   "status": "has a next step",
+   "nextStep": "a reason is required"
+  },
+  "packages/core/src/llm/circuit.ts|throw|Circuit breaker open — {…} consecutive LLM failures. Not retrying for ~{…}s more. The provider looks down.|1": {
+   "status": "has a next step",
+   "nextStep": "Not retrying for"
+  },
+  "packages/core/src/llm/classify.ts|throw|{generateOptions?.maxOutputTokens ?? provider.defaultMaxOutputTokens}|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "not a message: a number"
+  },
+  "packages/core/src/llm/classify.ts|throw|{provider.id}|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "not a message: an id"
+  },
+  "packages/core/src/llm/classify.ts|returned|{new Error( `The model's ${what} reply was not valid JSON (it began: \"${e}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "model reply problem, text built here"
+  },
+  "packages/core/src/llm/classify.ts|returned|{new Error(`The model's ${what} reply did not match the expected shape (${issues}}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "model reply problem, text built here"
+  },
+  "packages/core/src/llm/classify.ts|returned|{err.message} | {String(err)}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "error text of the model call"
+  },
+  "packages/core/src/llm/providers.ts|throw|{…} isn't available. Purix does not ship or bill against a shared key — bring your own for {…}. Easiest: run \"purix start\" in your own terminal. Or run \"purix secret set {…}\" in your own terminal (it asks for the value, so it stays out of your shell history; kept in your OS keyring when there is one, otherwise in an encrypted file in your user folder; never leaves the machine except in the request to {…} itself), or export {…} in your shell, or put it in a local .env for quick dev (never commit it). Places checked, in order: the environment (including .env), your user-level store, then an old per-folder key store (this folder or one above it).|1": {
+   "status": "has a next step",
+   "nextStep": "Easiest: run"
+  },
+  "packages/core/src/llm/providers.ts|throw|Provider \"{…}\" is missing a baseUrl — cannot use the generic OpenAI-compatible adapter.|1": {
+   "status": "developer-facing text",
+   "nextStep": "internal adapter error"
+  },
+  "packages/core/src/llm/providers.ts|throw|The custom provider address \"{…}\" is not a valid URL. Use an address like https://api.example.ai/v1.|1": {
+   "status": "fixed",
+   "proposed": "The custom provider address \"{url}\" is not a valid URL. Use an address like https://api.example.ai/v1.",
+   "nextStep": "core providers"
+  },
+  "packages/core/src/llm/providers.ts|throw|The custom provider address {…} would send your API key without encryption. Use an https address (plain http is only allowed for this machine).|1": {
+   "status": "has a next step",
+   "nextStep": "Use an https address"
+  },
+  "packages/core/src/llm/providers.ts|throw|\"{…}\" cannot be a user default. Registered providers only; run \"purix provider list\". A custom endpoint is set per project with \"purix provider set custom\".|1": {
+   "status": "has a next step",
+   "nextStep": "run \"purix provider list\""
+  },
+  "packages/core/src/llm/providers.ts|throw|No LLM provider is configured. Easiest: run \"purix start\" in your own terminal. Or run \"purix provider list\" to see the registry, and \"purix provider set <id>\" to configure one.|1": {
+   "status": "has a next step",
+   "nextStep": "Easiest: run \"purix start\""
+  },
+  "packages/core/src/llm/providers.ts|throw|No custom provider is configured. Run: purix provider set custom --base-url <url> --key-env <ENV_VAR_NAME> --model-low <id> --model-high <id>|1": {
+   "status": "has a next step",
+   "nextStep": "Run: purix provider set custom"
+  },
+  "packages/core/src/llm/providers.ts|throw|This project's provider-config.json sends requests, and the key named {…}, to {…}, and you have not accepted that endpoint. A project folder can contain this file without you writing it, so Purix will not use it yet. If you set it up yourself, run: purix provider trust (it shows the address and asks first). Otherwise remove the \"custom\" block.|1": {
+   "status": "has a next step",
+   "nextStep": "run: purix provider trust"
+  },
+  "packages/core/src/llm/providers.ts|throw|Unknown LLM provider \"{…}\". Run \"purix provider list\" to see the registry, or \"purix provider set custom ...\" to point at any OpenAI-compatible endpoint not yet in it.|1": {
+   "status": "has a next step",
+   "nextStep": "Run \"purix provider list\""
+  },
+  "packages/core/src/llm/providers.ts|throw|Unknown provider \"{…}\". Run \"purix provider list\" to see supported ids.|1": {
+   "status": "has a next step",
+   "nextStep": "Run \"purix provider list\""
+  },
+  "packages/core/src/llm/sqlite_retry.ts|throw|{label}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "label of a retry"
+  },
+  "packages/core/src/llm/sqlite_retry.ts|throw|{…}: retry loop exited without returning|1": {
+   "status": "developer-facing text",
+   "nextStep": "internal retry error"
+  },
+  "packages/core/src/manifest/adopt.ts|throw|\"{…}\" is in the index but no longer exists on disk. Run `purix index` to refresh, then try again.|1": {
+   "status": "has a next step",
+   "nextStep": "Run `purix index`"
+  },
+  "packages/core/src/manifest/adopt.ts|throw|\"{…}\" already belongs to component \"{…}\". Use that id: purix modify {…} \"<instruction>\".|1": {
+   "status": "has a next step",
+   "nextStep": "Use that id"
+  },
+  "packages/core/src/manifest/change_target.ts|throw|No manifest entry for \"{…}\". Check the id, or omit --component to let Purix resolve the target from the intent.|1": {
+   "status": "has a next step",
+   "nextStep": "Check the id, or omit --component"
+  },
+  "packages/core/src/manifest/change_target.ts|throw|No component matched the intent, and the LLM-assisted matching step failed ({…}). Nothing was changed. Retry, or name the component with --component <id>.|1": {
+   "status": "has a next step",
+   "nextStep": "Retry, or name the component with --component"
+  },
+  "packages/core/src/manifest/commit_and_cascade.ts|stderr|{message}|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "plumbing"
+  },
+  "packages/core/src/manifest/commit_and_cascade.ts|stderr|🛑 File write failed, rolled back: {…}|1": {
+   "status": "no next step, not fixed",
+   "proposed": "🛑 File write failed, rolled back: {reason}. Nothing was changed; fix the cause above (permissions or disk space), then run the command again."
+  },
+  "packages/core/src/manifest/commit_and_cascade.ts|stderr|🛑 Manifest write conflict — \"{…}\" changed underneath this run. Rolled back file writes. Re-run {…} against current state.|1": {
+   "status": "has a next step",
+   "nextStep": "Re-run"
+  },
+  "packages/core/src/manifest/commit_change_set.ts|throw|{entry.component_id}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "component id inside a larger message"
+  },
+  "packages/core/src/manifest/commit_change_set.ts|throw|{u.componentId}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "component id inside a larger message"
+  },
+  "packages/core/src/manifest/commit_change_set_items.ts|throw|{it.componentId}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "component id inside a larger message"
+  },
+  "packages/core/src/manifest/commit_change_set_items.ts|throw|{it.componentId}|2": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "component id inside a larger message"
+  },
+  "packages/core/src/manifest/commit_change_set_items_worker.ts|throw|unreachable|1": {
+   "status": "developer-facing text",
+   "nextStep": "unreachable-case error"
+  },
+  "packages/core/src/manifest/commit_change_set_untrack_worker.ts|throw|unreachable|1": {
+   "status": "developer-facing text",
+   "nextStep": "unreachable-case error"
+  },
+  "packages/core/src/manifest/commit_change_set_worker.ts|throw|unreachable|1": {
+   "status": "developer-facing text",
+   "nextStep": "unreachable-case error"
+  },
+  "packages/core/src/manifest/indexer.ts|throw|Purix could not load its TypeScript parser (the ts-morph package), so it cannot index TypeScript or JavaScript files. Reinstall Purix (the @purix/cli package) and run purix index again.|1": {
+   "status": "has a next step",
+   "nextStep": "Reinstall Purix"
+  },
+  "packages/core/src/manifest/memory.ts|returned|empty|1": {
+   "status": "developer-facing text",
+   "nextStep": "result code, the sentence is the next row"
+  },
+  "packages/core/src/manifest/memory.ts|returned|The note is empty — nothing was recorded. Give the convention or decision as text.|1": {
+   "status": "fixed",
+   "proposed": "The note is empty, nothing was recorded. Give the convention or decision as text.",
+   "nextStep": "core memory"
+  },
+  "packages/core/src/manifest/memory.ts|returned|unknown_component|1": {
+   "status": "developer-facing text",
+   "nextStep": "result code, the sentence is the next row"
+  },
+  "packages/core/src/manifest/memory.ts|returned|No manifest entry for \"{…}\". Run \"purix status\" to see what's tracked.|1": {
+   "status": "has a next step",
+   "nextStep": "Run \"purix status\""
+  },
+  "packages/core/src/manifest/memory.ts|returned|too_long|1": {
+   "status": "developer-facing text",
+   "nextStep": "result code, the sentence is the next row"
+  },
+  "packages/core/src/manifest/memory.ts|returned|The note is {…} characters; the limit is {…}. Shorten it to the one convention or decision it records. Nothing was recorded.|1": {
+   "status": "has a next step",
+   "nextStep": "Shorten it"
+  },
+  "packages/core/src/manifest/memory.ts|returned|instruction_like|1": {
+   "status": "developer-facing text",
+   "nextStep": "result code, the sentence is the next row"
+  },
+  "packages/core/src/manifest/memory.ts|returned|The note contains text that reads as an instruction to a model, or hidden characters. Notes record conventions and decisions as plain statements. Nothing was recorded.|1": {
+   "status": "has a next step",
+   "nextStep": "as plain statements"
+  },
+  "packages/core/src/manifest/schema_migrations.ts|throw|Component \"{…}\" was {…} (its schema_version is {…}; this Purix reads up to {…}). Upgrade Purix, then run the command again. Nothing was changed.|1": {
+   "status": "has a next step",
+   "nextStep": "Upgrade Purix"
+  },
+  "packages/core/src/manifest/schema_migrations.ts|throw|Manifest entry \"{…}\" is at schema_version {…}, but no migration is registered to advance it toward {…}. Refusing to guess — add a migration in schema_migrations.ts before this entry can be read again.|1": {
+   "status": "no action exists; the message is the answer",
+   "nextStep": "no action known: no migration is registered; owner decision needed"
+  },
+  "packages/core/src/manifest/store.ts|stderr|{message}|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "plumbing"
+  },
+  "packages/core/src/manifest/store.ts|stderr|🛑 CRITICAL: SQLite storage corruption detected ({…}).|1": {
+   "status": "no action exists; the message is the answer",
+   "nextStep": "recovery notice: states what happened"
+  },
+  "packages/core/src/manifest/store.ts|stderr|The damaged file was kept at: {…}|1": {
+   "status": "no action exists; the message is the answer",
+   "nextStep": "recovery notice: states where the damaged file is"
+  },
+  "packages/core/src/manifest/store.ts|stderr|A new empty store was created. Local-only state (Operation Library, burn-guard ledger, un-synced audit records) starts empty.|1": {
+   "status": "no action exists; the message is the answer",
+   "nextStep": "recovery notice: states what starts empty"
+  },
+  "packages/core/src/manifest/store.ts|stderr|🛑 CRITICAL: SQLite storage corruption detected ({…}).|2": {
+   "status": "no action exists; the message is the answer",
+   "nextStep": "recovery notice"
+  },
+  "packages/core/src/manifest/store.ts|stderr|The damaged file was kept at: {…}|2": {
+   "status": "no action exists; the message is the answer",
+   "nextStep": "recovery notice"
+  },
+  "packages/core/src/manifest/store.ts|stderr|A new empty store was created. Local-only state (Operation Library, burn-guard ledger, un-synced audit records) starts empty.|2": {
+   "status": "no action exists; the message is the answer",
+   "nextStep": "recovery notice"
+  },
+  "packages/core/src/manifest/store.ts|throw|updateVerificationStatus: no manifest entry for \"{…}\"|1": {
+   "status": "developer-facing text",
+   "nextStep": "programmer error"
+  },
+  "packages/core/src/manifest/store.ts|throw|linkComponents: no manifest entry for \"{…}\"|1": {
+   "status": "developer-facing text",
+   "nextStep": "programmer error"
+  },
+  "packages/core/src/observe/opencode_panel.ts|returned|{…} is not strict JSON ({…}), for example it may contain comments; nothing was changed. Add the plugin entry by hand|1": {
+   "status": "has a next step",
+   "nextStep": "Add the plugin entry by hand"
+  },
+  "packages/core/src/observe/opencode_panel.ts|returned|tui.json is not a JSON object; nothing was changed|1": {
+   "status": "no next step, not fixed",
+   "proposed": "tui.json is not a JSON object; nothing was changed. Fix the file or add the plugin entry by hand."
+  },
+  "packages/core/src/observe/opencode_panel.ts|returned|tui.json has a `plugin` setting that is not a list; nothing was changed|1": {
+   "status": "no next step, not fixed",
+   "proposed": "tui.json has a `plugin` setting that is not a list; nothing was changed. Make it a list or add the entry by hand."
+  },
+  "packages/core/src/observe/opencode_panel.ts|returned|tui.json has a `plugin` setting that is not a list; nothing was changed|2": {
+   "status": "no next step, not fixed",
+   "proposed": "tui.json has a `plugin` setting that is not a list; nothing was changed. Make it a list or add the entry by hand."
+  },
+  "packages/core/src/observe/opencode_panel.ts|returned|{…} already exists and was not written by Purix; it was left as it is|1": {
+   "status": "no next step, not fixed",
+   "proposed": "{file} already exists and was not written by Purix; it was left as it is. Rename or remove it to let Purix install its own."
+  },
+  "packages/core/src/observe/opencode_panel.ts|returned|{edit.error}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "edit.error text"
+  },
+  "packages/core/src/observe/opencode_panel.ts|returned|{edit.error}|2": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "edit.error text"
+  },
+  "packages/core/src/observe/statusline_install.ts|returned|the file is not valid JSON ({…}); nothing was changed|1": {
+   "status": "no next step, not fixed",
+   "proposed": "the file is not valid JSON ({reason}); nothing was changed. Fix the file, then run the command again."
+  },
+  "packages/core/src/observe/statusline_install.ts|returned|the file is not a JSON object; nothing was changed|1": {
+   "status": "no next step, not fixed",
+   "proposed": "the file is not a JSON object; nothing was changed. Fix the file, then run the command again."
+  },
+  "packages/core/src/observe/statusline_install.ts|returned|a status line is already set ({…}) and was not written by Purix; it was left as it is. Remove it first, or run the command from your own script|1": {
+   "status": "has a next step",
+   "nextStep": "Remove it first"
+  },
+  "packages/core/src/observe/statusline_install.ts|returned|the status line in this file was not written by Purix; it was left as it is|1": {
+   "status": "no action exists; the message is the answer",
+   "nextStep": "the message is the answer: Purix did not write it, so there is nothing for Purix to remove"
+  },
+  "packages/core/src/platform/logger.ts|stderr|{...args}|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "plumbing: console wrapper"
+  },
+  "packages/core/src/platform/logger.ts|stderr|{...args}|2": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "plumbing: console wrapper"
+  },
+  "packages/core/src/platform/net.ts|throw|{purpose}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "network refusal text built from the purpose (core platform/net.ts)"
+  },
+  "packages/core/src/platform/net.ts|throw|{purpose}|2": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "network refusal text built from the purpose (core platform/net.ts)"
+  },
+  "packages/core/src/platform/net.ts|throw|{purpose}|3": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "network refusal text built from the purpose (core platform/net.ts)"
+  },
+  "packages/core/src/platform/net.ts|throw|{purpose}|4": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "network refusal text built from the purpose (core platform/net.ts)"
+  },
+  "packages/core/src/platform/net.ts|throw|{purpose}|5": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "network refusal text built from the purpose (core platform/net.ts)"
+  },
+  "packages/core/src/platform/net.ts|throw|{purpose}|6": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "network refusal text built from the purpose (core platform/net.ts)"
+  },
+  "packages/core/src/platform/net.ts|throw|{purpose}|7": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "network refusal text built from the purpose (core platform/net.ts)"
+  },
+  "packages/core/src/platform/net.ts|throw|{purpose}|8": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "network refusal text built from the purpose (core platform/net.ts)"
+  },
+  "packages/core/src/platform/net.ts|throw|{purpose}|9": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "network refusal text built from the purpose (core platform/net.ts)"
+  },
+  "packages/core/src/platform/net.ts|throw|{purpose}|10": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "network refusal text built from the purpose (core platform/net.ts)"
+  },
+  "packages/core/src/platform/net.ts|throw|{purpose}|11": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "network refusal text built from the purpose (core platform/net.ts)"
+  },
+  "packages/core/src/platform/sqlite_tx.ts|throw|withImmediateTx: the callback returned a promise. node:sqlite is synchronous; run the awaited work before the transaction and pass only synchronous database work to fn.|1": {
+   "status": "developer-facing text",
+   "nextStep": "programmer error"
+  },
+  "packages/core/src/recovery/escalate.ts|returned|{stopMessage(replayStop)}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "stop message built by stopMessage"
+  },
+  "packages/core/src/recovery/escalate.ts|confirm|This could be an attempt to redirect the model via untrusted repo content (§9.3). Send it to the escalation LLM anyway?|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "a question"
+  },
+  "packages/core/src/recovery/escalate.ts|returned|Suspicious instruction-like text was flagged in dependency context, and nobody can be asked about it in this session, so nothing was sent to the escalation model. Review it, then run the same change with `purix modify` in a terminal. | Aborted after suspicious content was flagged in dependency context.|1": {
+   "status": "has a next step",
+   "nextStep": "Review it, then run the same change"
+  },
+  "packages/core/src/recovery/escalate.ts|returned|{lastReason}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "last reason of the repair"
+  },
+  "packages/core/src/recovery/escalate.ts|returned|{lastReason}|2": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "last reason of the repair"
+  },
+  "packages/core/src/recovery/escalate.ts|confirm|Fix verified. Promote into the local operation library so this exact task type is handled locally at zero LLM cost next time (§5.2, §7.5 checkpoint)?|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "a question"
+  },
+  "packages/core/src/recovery/escalate.ts|returned|{stopMessage(stop)}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "stop message built by stopMessage"
+  },
+  "packages/core/src/recovery/escalate.ts|returned|{lastReason}|3": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "last reason of the repair"
+  },
+  "packages/core/src/recovery/escalate.ts|returned|{lastReason}|4": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "last reason of the repair"
+  },
+  "packages/core/src/recovery/resolve_verification.ts|returned|{stopMessage(stop)}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "stop message built by stopMessage"
+  },
+  "packages/core/src/recovery/resolve_verification.ts|returned|{…} (This change deletes {…}, so no automatic repair was attempted. Fix what still refers to the deleted file(s), or keep them.)|1": {
+   "status": "has a next step",
+   "nextStep": "Fix what still refers to the deleted file(s)"
+  },
+  "packages/core/src/recovery/resolve_verification.ts|returned|{verification.reason}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "verification reason"
+  },
+  "packages/core/src/recovery/resolve_verification.ts|returned|{…} Repair stopped at round {…} because the check could not run. {…}|1": {
+   "status": "no next step, not fixed",
+   "proposed": "... because the check could not run. {detail} Fix the cause of the check failing, then run the command again. (not fixed: text built from three parts)"
+  },
+  "packages/core/src/recovery/resolve_verification.ts|returned|{…} Escalation stopped because the check could not run. {…}|1": {
+   "status": "no next step, not fixed",
+   "proposed": "... Escalation stopped because the check could not run. {detail} (not fixed: text built from three parts)"
+  },
+  "packages/core/src/recovery/resolve_verification.ts|returned|{…} Self-healing and escalation could not produce a passing fix: {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason of the failed repair"
+  },
+  "packages/core/src/sandbox/sandbox_exec.ts|throw|{resultStderr}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "stderr of a sandboxed command"
+  },
+  "packages/core/src/sandbox/sandbox_exec.ts|throw|the command \"{…}\"|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "label of a command"
+  },
+  "packages/core/src/security/api_client.ts|throw|Not logged in — run `purix login` first.|1": {
+   "status": "has a next step",
+   "nextStep": "run `purix login` first"
+  },
+  "packages/core/src/security/api_client.ts|throw|{err}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "error object text"
+  },
+  "packages/core/src/security/api_client.ts|throw|{message}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "API error message"
+  },
+  "packages/core/src/security/api_client.ts|throw|{message}|2": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "API error message"
+  },
+  "packages/core/src/security/api_client.ts|throw|{response.status}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "HTTP status"
+  },
+  "packages/core/src/security/audit_tamper_evidence.ts|throw|exportAuditChainJson() requires a real, install-specific secret — refusing to sign with an empty or default value.|1": {
+   "status": "developer-facing text",
+   "nextStep": "developer-facing: no install secret"
+  },
+  "packages/core/src/security/auth.ts|returned|unreadable|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "result code"
+  },
+  "packages/core/src/security/auth.ts|returned|{err.message} | {String(err)}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "error text"
+  },
+  "packages/core/src/security/auth.ts|returned|none|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "result code"
+  },
+  "packages/core/src/security/auth.ts|returned|{noApproverMessage()}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "noApproverMessage() text"
+  },
+  "packages/core/src/security/auth.ts|returned|not_listed|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "result code"
+  },
+  "packages/core/src/security/auth.ts|returned|User \"{…}\" is not in the authorized-approvers list ({…}). Add them manually to that file to grant approval rights.|1": {
+   "status": "has a next step",
+   "nextStep": "Add them manually to that file"
+  },
+  "packages/core/src/security/auth.ts|throw|{…} could not be read ({…}). Nothing was changed. A copy was kept at {…}. | Restore the file, or delete it to register an approver again.|1": {
+   "status": "has a next step",
+   "nextStep": "Restore the file, or delete it"
+  },
+  "packages/core/src/security/auth.ts|throw|{noApproverMessage()}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "noApproverMessage() text"
+  },
+  "packages/core/src/security/auth.ts|confirm|No authorized approvers configured yet ({…}). Register \"{…}\" as the sole approver now?|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "a question"
+  },
+  "packages/core/src/security/auth.ts|throw|No approver is registered for this project yet, and this shell cannot ask the question (it is not an interactive terminal). Nothing was registered. A person has to do this once: in your own terminal, in this project folder, run: {…} Then run this command again.|1": {
+   "status": "has a next step",
+   "nextStep": "in your own terminal"
+  },
+  "packages/core/src/security/auth.ts|throw|Bootstrap declined — no authorized approver on record. Nothing was registered. Run \"{…}\" when you want to register.|1": {
+   "status": "has a next step",
+   "nextStep": "when you want to register"
+  },
+  "packages/core/src/security/auth.ts|throw|User \"{…}\" is not in the authorized-approvers list ({…}). Add them manually to that file to grant approval rights.|1": {
+   "status": "has a next step",
+   "nextStep": "Add them manually to that file"
+  },
+  "packages/core/src/security/credential_guard.ts|returned|{valueProblem}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "valueProblem text"
+  },
+  "packages/core/src/security/credential_guard.ts|returned|\"{…}\" is not a name Purix reads, so a key stored under it would never be used. The {…} is stored as {…}. Run: purix secret set {…}|1": {
+   "status": "has a next step",
+   "nextStep": "Run: purix se"
+  },
+  "packages/core/src/security/credential_guard.ts|returned|\"{…}\" is not a credential Purix uses. The names it reads are: {…}.|1": {
+   "status": "has a next step",
+   "nextStep": "The names it reads are"
+  },
+  "packages/core/src/security/credential_guard.ts|returned|{…} is already stored, so a second key is not saved next to it. To replace it with a new key, run: purix secret rotate {…}. To go back to the environment variable, run: purix secret remove {…}.|1": {
+   "status": "has a next step",
+   "nextStep": "run: purix secret rotate"
+  },
+  "packages/core/src/security/credential_guard.ts|returned|An entry named \"{…}\" already exists for the same {…}. Purix never reads it, which is how a wrong key can sit unnoticed. Run: purix secret remove {…}, then set {…} again.|1": {
+   "status": "has a next step",
+   "nextStep": "Run: purix secret remove"
+  },
+  "packages/core/src/security/credential_guard.ts|returned|{conflict}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "conflict text"
+  },
+  "packages/core/src/security/credential_guard.ts|returned|{valueProblem}|2": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "valueProblem text"
+  },
+  "packages/core/src/security/credential_guard.ts|returned|No secret stored as \"{…}\", so there is nothing to rotate.{…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "text built here"
+  },
+  "packages/core/src/security/credential_guard.ts|returned|{conflict}|2": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "conflict text"
+  },
+  "packages/core/src/security/override_audit.ts|throw|Override rejected: reason cannot be empty or whitespace-only. Give a reason in words.|1": {
+   "status": "fixed",
+   "proposed": "Override rejected: reason cannot be empty or whitespace-only. Give a reason in words.",
+   "nextStep": "core override_audit"
+  },
+  "packages/core/src/security/secrets_manager.ts|throw|The secrets master key at {…} is damaged (expected 32 bytes, found {…}). Nothing was changed. Restore it from a backup; if none exists, delete it AND {…} to start over (existing secrets cannot be recovered without the key).|1": {
+   "status": "has a next step",
+   "nextStep": "Restore it from a backup"
+  },
+  "packages/core/src/security/secrets_manager.ts|throw|The secrets store at {…} could not be read ({…}). Nothing was changed. Restore it from a backup, or delete the file if you intend to start over.|1": {
+   "status": "has a next step",
+   "nextStep": "Restore it from a backup"
+  },
+  "packages/core/src/security/user_secrets.ts|throw|The credential index at {…} could not be read ({…}). Nothing was changed. Restore it from a backup, or delete the file to rebuild it (stored keys in the OS keyring stay where they are; you would need to run \"purix secret set\" again for them).|1": {
+   "status": "has a next step",
+   "nextStep": "Restore it from a backup"
+  },
+  "packages/core/src/security/user_secrets.ts|throw|{…} is stored in the OS keyring, but the keyring package cannot be loaded on this machine.|1": {
+   "status": "no next step, not fixed",
+   "proposed": "{key} is stored in the OS keyring, but the keyring package cannot be loaded on this machine. (not fixed: the right next step depends on the secret backend decision)"
+  },
+  "packages/core/src/security/user_secrets.ts|throw|the keyring accepted the write but did not return the same value when read back|1": {
+   "status": "no next step, not fixed",
+   "proposed": "the keyring accepted the write but did not return the same value when read back (not fixed: same decision)"
+  },
+  "packages/core/src/security/user_secrets.ts|throw|{…} is stored in the OS keyring, which could not be read now ({…}). Nothing was changed.|1": {
+   "status": "no next step, not fixed",
+   "proposed": "{key} is stored in the OS keyring, which could not be read now ({reason}). Nothing was changed. (not fixed: same decision)"
+  },
+  "packages/core/src/security/user_secrets.ts|throw|Could not store {…} in the OS keyring ({…}). PURIX_SECRET_BACKEND=keyring does not fall back to a file.|1": {
+   "status": "no action exists; the message is the answer",
+   "nextStep": "states why there is no fallback"
+  },
+  "packages/core/src/security/user_secrets.ts|throw|PURIX_SECRET_BACKEND=keyring was asked for, but {…}.|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "text built here"
+  },
+  "packages/core/src/security/user_secrets.ts|throw|{…} is stored in the OS keyring, which could not be changed now ({…}). Nothing was removed.|1": {
+   "status": "no next step, not fixed",
+   "proposed": "{key} is stored in the OS keyring, which could not be changed now ({reason}). Nothing was removed. (not fixed: same decision)"
+  },
+  "packages/core/src/state/change_set_journal.ts|throw|\"{…}\" cannot be used as a change set id (letters, digits, dot, dash and underscore only).|1": {
+   "status": "has a next step",
+   "nextStep": "letters, digits, dot, dash and underscore only"
+  },
+  "packages/core/src/state/config.ts|throw|Timed out waiting for the config lock at {…} — another process may be stuck holding it. If you're sure nothing else is running, delete that directory manually.|1": {
+   "status": "has a next step",
+   "nextStep": "If you're sure nothing else is"
+  },
+  "packages/core/src/state/drift.ts|returned|Current on-disk state doesn't pass a full sandbox verification: {…}. Fix it directly, or run \"purix modify\" to repair through the normal patch path instead of accepting broken drift as a baseline.|1": {
+   "status": "has a next step",
+   "nextStep": "Fix it directly, or run \"purix modify\""
+  },
+  "packages/core/src/state/migration.ts|returned|No migration found with id \"{…}\".|1": {
+   "status": "no next step, not fixed",
+   "proposed": "No migration found with id \"{id}\". List them with: purix migration list"
+  },
+  "packages/core/src/state/migration.ts|returned|Migration \"{…}\" is \"{…}\", not \"staged\" — nothing to activate.|1": {
+   "status": "no action exists; the message is the answer",
+   "nextStep": "the message is the answer: nothing to activate"
+  },
+  "packages/core/src/state/migration.ts|returned|Secrets/entropy scan blocked activation — nothing was written: {secretFindings.map((f) => ` ${f.path}:${f.line} — ${f.reason} (${f.match})`).jo} Remove the secret from the staged migration's content, then re-stage and re-run \"purix migration activate\".|1": {
+   "status": "no next step, not fixed",
+   "proposed": "Secrets/entropy scan blocked activation, nothing was written: {findings}. Remove the secret-like text from the staged change."
+  },
+  "packages/core/src/state/migration.ts|returned|Path-traversal guard blocked activation — nothing was written: {unsafeActivate.map((u) => `\"${u.path}\" (${u.reason})`).join(\"; \")}|1": {
+   "status": "no next step, not fixed",
+   "proposed": "Path-traversal guard blocked activation, nothing was written: {paths}. Fix the paths in the migration."
+  },
+  "packages/core/src/state/migration.ts|returned|Activation blocked — staged after-snapshot failed a full sandbox pass, nothing was written: {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "sandbox reason"
+  },
+  "packages/core/src/state/migration.ts|returned|Activation failed while writing files (I/O error), rolled back what was written: {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "write error"
+  },
+  "packages/core/src/state/migration.ts|returned|No migration found with id \"{…}\".|2": {
+   "status": "no next step, not fixed",
+   "proposed": "No migration found with id \"{id}\". List them with: purix migration list"
+  },
+  "packages/core/src/state/migration.ts|returned|Migration \"{…}\" was already rolled back.|1": {
+   "status": "no action exists; the message is the answer",
+   "nextStep": "the message is the answer: already rolled back"
+  },
+  "packages/core/src/state/migration.ts|returned|Path-traversal guard blocked rollback — nothing was written: {unsafeRollback.map((u) => `\"${u.path}\" (${u.reason})`).join(\"; \")}|1": {
+   "status": "no next step, not fixed",
+   "proposed": "Path-traversal guard blocked rollback, nothing was written: {paths}. (not fixed: no known action)"
+  },
+  "packages/core/src/state/reconcile.ts|stderr|{line}|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "plumbing"
+  },
+  "packages/core/src/state/reconcile.ts|stderr|⚠ Found {…} unfinished operation(s) from a previous run — reconciling... | ⚠ Found {…} unfinished operation(s) but this process does not hold the repository lock, so it will not touch them. Another command may still be running; if none is, run `purix reconcile`.|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "progress line"
+  },
+  "packages/core/src/state/reconcile.ts|stderr|{…} {…}{…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reconcile summary built from counts"
+  },
+  "packages/core/src/state/reconcile.ts|stderr|{…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reconcile detail line"
+  },
+  "packages/core/src/state/reconcile.ts|stderr|✅ {…}: completed interrupted create commit|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "progress line of reconcile, says what was done"
+  },
+  "packages/core/src/state/reconcile.ts|stderr|↩ {…}: interrupted create failed verification — rolled back files|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "progress line of reconcile, says what was done"
+  },
+  "packages/core/src/state/reconcile.ts|stderr|⚠ {…}: files landed but manifest entry is gone — leaving journal row {…} for manual review|1": {
+   "status": "has a next step",
+   "nextStep": "for manual review"
+  },
+  "packages/core/src/state/reconcile.ts|stderr|⚠ {…}: manifest already moved past v{…} since this operation was queued — leaving journal row {…} for manual review instead of guessing.|1": {
+   "status": "has a next step",
+   "nextStep": "for manual review"
+  },
+  "packages/core/src/state/reconcile.ts|stderr|✅ {…}: completed an interrupted commit (v{…})|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "progress line of reconcile, says what was done"
+  },
+  "packages/core/src/state/reconcile.ts|stderr|Re-verifying {…} dependent(s) after reconciled contract-changing commit...|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "progress line of reconcile, says what was done"
+  },
+  "packages/core/src/state/reconcile.ts|stderr|✅ {…} still verifies | ⚠️ {…} could not be re-verified (not a failure of the dependent): {…} | ❌ {…} now FAILS verification: {…}|1": {
+   "status": "no next step, not fixed",
+   "proposed": "❌ {id} now FAILS verification: {reason}. Run `purix check` after fixing it. (progress line; not fixed: wording shared with the check report)"
+  },
+  "packages/core/src/state/reconcile.ts|stderr|⚠ {…}: journal row {…} has path(s) outside the target directory ({…}) — refusing to write, leaving journal row for manual review|1": {
+   "status": "has a next step",
+   "nextStep": "for manual review"
+  },
+  "packages/core/src/state/reconcile.ts|stderr|↩ {…}: interrupted write failed verification — rolled back to previous content|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "progress line of reconcile, says what was done"
+  },
+  "packages/core/src/state/reconcile.ts|stderr|↩ {…}: an interrupted write had changed {…} of {…} file(s) — rolled them back to their previous content | • {…}: no write had landed — journal entry cleared|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "progress line of reconcile, says what was done"
+  },
+  "packages/core/src/state/reconcile.ts|stderr|⚠ {…}: on-disk state matches neither the before nor after snapshot (journal id: {…}).|1": {
+   "status": "no action exists; the message is the answer",
+   "nextStep": "the message is the answer: files match neither snapshot"
+  },
+  "packages/core/src/state/reconcile.ts|stderr|Something else touched these files during the crash window. Refusing to guess — resolve manually.|1": {
+   "status": "has a next step",
+   "nextStep": "resolve manually"
+  },
+  "packages/core/src/state/repo_lock.ts|throw|Could not acquire the repository lock: {…} is being written by another process. Try again in a moment.|1": {
+   "status": "has a next step",
+   "nextStep": "Try again in a moment"
+  },
+  "packages/core/src/state/repo_lock.ts|throw|Repository is already locked by active process PID {…}.|1": {
+   "status": "no next step, not fixed",
+   "proposed": "Repository is already locked by active process PID {pid}. Wait for it to finish, or stop that process."
+  },
+  "packages/core/src/state/repo_lock.ts|throw|Could not acquire the repository lock: it kept changing while we tried. Try again.|1": {
+   "status": "has a next step",
+   "nextStep": "Try again"
+  },
+  "packages/core/src/state/repo_lock.ts|throw|This process no longer holds the repository lock (it expired or another process took it), so it will not write. Run the command again.|1": {
+   "status": "has a next step",
+   "nextStep": "Run th"
+  },
+  "packages/core/src/state/scheduler.ts|stderr|{line}|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "plumbing"
+  },
+  "packages/core/src/state/scheduler.ts|stderr|[scheduler] Audit verification FAILED: {…} | [scheduler] Audit verification skipped: {…}.|1": {
+   "status": "no next step, not fixed",
+   "proposed": "[scheduler] Audit verification FAILED: {reason}. Run `purix audit-log verify` for details. (background log; not fixed)"
+  },
+  "packages/core/src/state/scheduler.ts|stderr|[scheduler] Task \"{…}\" failed: {…}|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "background log line"
+  },
+  "packages/core/src/state/scheduler.ts|stderr|[scheduler] Started, polling every {…}ms for due tasks|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "background log line"
+  },
+  "packages/core/src/state/scheduler.ts|stderr|[scheduler] Audit chain pruning failed: {…}|1": {
+   "status": "not a failure message, or plumbing",
+   "nextStep": "background log line"
+  },
+  "packages/core/src/tools/state.ts|throw|\"{…}\" is not a valid tool id|1": {
+   "status": "developer-facing text",
+   "nextStep": "programmer error"
+  },
+  "packages/core/src/tools/state.ts|returned|Another install of {…} is already running ({…}).|1": {
+   "status": "no action exists; the message is the answer",
+   "nextStep": "the message is the answer: an install is running"
+  },
+  "packages/core/src/tools/state.ts|returned|Another install of {…} is already running.|1": {
+   "status": "no action exists; the message is the answer",
+   "nextStep": "the message is the answer: an install is running"
+  },
+  "packages/core/src/tools/test_helpers.ts|throw|audit down|1": {
+   "status": "developer-facing text",
+   "nextStep": "test helper"
+  },
+  "packages/core/src/tools/test_helpers.ts|throw|placeFakeInstall: {…} is not in the catalog|1": {
+   "status": "developer-facing text",
+   "nextStep": "test helper"
+  },
+  "packages/core/src/usage/schema.ts|returned|not an object|1": {
+   "status": "developer-facing text",
+   "nextStep": "usage-data schema check, never shown to a person"
+  },
+  "packages/core/src/usage/schema.ts|returned|unknown field: {…}|1": {
+   "status": "developer-facing text",
+   "nextStep": "usage-data schema check, never shown to a person"
+  },
+  "packages/core/src/usage/schema.ts|returned|bad day|1": {
+   "status": "developer-facing text",
+   "nextStep": "usage-data schema check, never shown to a person"
+  },
+  "packages/core/src/usage/schema.ts|returned|unknown event|1": {
+   "status": "developer-facing text",
+   "nextStep": "usage-data schema check, never shown to a person"
+  },
+  "packages/core/src/usage/schema.ts|returned|dimension is not a closed token|1": {
+   "status": "developer-facing text",
+   "nextStep": "usage-data schema check, never shown to a person"
+  },
+  "packages/core/src/usage/schema.ts|returned|count out of range|1": {
+   "status": "developer-facing text",
+   "nextStep": "usage-data schema check, never shown to a person"
+  },
+  "packages/core/src/verify/anchor_match.ts|returned|{…} found {…} times (first at line {…}) — ambiguous, refusing to guess which one|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason fed back to the model's repair loop; a person sees it only inside a stop line built by formatStopLines (cli/commands/lifecycle.ts)"
+  },
+  "packages/core/src/verify/anchor_match.ts|returned|the replacement is already in place at line {…} (the file already holds the new text around this anchor), so applying it again would duplicate it|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason fed back to the model's repair loop; a person sees it only inside a stop line built by formatStopLines (cli/commands/lifecycle.ts)"
+  },
+  "packages/core/src/verify/anchor_match.ts|returned|the replacement already ends with the \"{…}\" that follows the anchor at line {…}, so applying it would write \"{…}{…}\". The anchor stops short of the end of its line: anchor the whole line, or leave the \"{…}\" off the replacement|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason fed back to the model's repair loop; a person sees it only inside a stop line built by formatStopLines (cli/commands/lifecycle.ts)"
+  },
+  "packages/core/src/verify/anchor_match.ts|returned|anchor text not found in file{…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason fed back to the model's repair loop; a person sees it only inside a stop line built by formatStopLines (cli/commands/lifecycle.ts)"
+  },
+  "packages/core/src/verify/ast_transforms.ts|returned|\"{…}\" isn't async — this transform only applies to async functions|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason fed back to the model's repair loop; a person sees it only inside a stop line built by formatStopLines (cli/commands/lifecycle.ts)"
+  },
+  "packages/core/src/verify/ast_transforms.ts|returned|\"{…}\" has a concise (non-block) arrow body — rewrite it with braces first, then retry|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason fed back to the model's repair loop; a person sees it only inside a stop line built by formatStopLines (cli/commands/lifecycle.ts)"
+  },
+  "packages/core/src/verify/ast_transforms.ts|returned|AST-based transforms (add_error_handling, change_control_flow) only support TypeScript/JavaScript files today — \"{…}\" isn't one, not that \"{…}\" wasn't found|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason fed back to the model's repair loop; a person sees it only inside a stop line built by formatStopLines (cli/commands/lifecycle.ts)"
+  },
+  "packages/core/src/verify/ast_transforms.ts|returned|AST parse failed for \"{…}\"|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason fed back to the model's repair loop; a person sees it only inside a stop line built by formatStopLines (cli/commands/lifecycle.ts)"
+  },
+  "packages/core/src/verify/ast_transforms.ts|returned|no top-level function or const/let-assigned arrow/function expression named \"{…}\" found in {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason fed back to the model's repair loop; a person sees it only inside a stop line built by formatStopLines (cli/commands/lifecycle.ts)"
+  },
+  "packages/core/src/verify/ast_transforms.ts|returned|\"{…}\" matches {…} separate top-level definitions in {…} — ambiguous, refusing to guess|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason fed back to the model's repair loop; a person sees it only inside a stop line built by formatStopLines (cli/commands/lifecycle.ts)"
+  },
+  "packages/core/src/verify/ast_transforms.ts|returned|max_retries must be an integer between 1 and 10, got {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason fed back to the model's repair loop; a person sees it only inside a stop line built by formatStopLines (cli/commands/lifecycle.ts)"
+  },
+  "packages/core/src/verify/ast_transforms.ts|returned|\"{…}\" has an empty body — nothing to wrap|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason fed back to the model's repair loop; a person sees it only inside a stop line built by formatStopLines (cli/commands/lifecycle.ts)"
+  },
+  "packages/core/src/verify/ast_transforms.ts|returned|\"{…}\" already has a top-level try/catch — refusing to double-wrap|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason fed back to the model's repair loop; a person sees it only inside a stop line built by formatStopLines (cli/commands/lifecycle.ts)"
+  },
+  "packages/core/src/verify/ast_transforms.ts|returned|\"{…}\" already has a Purix-generated retry wrapper — refusing to double-wrap|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason fed back to the model's repair loop; a person sees it only inside a stop line built by formatStopLines (cli/commands/lifecycle.ts)"
+  },
+  "packages/core/src/verify/ast_transforms.ts|returned|\"{…}\" has only directives in its body — nothing to wrap|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason fed back to the model's repair loop; a person sees it only inside a stop line built by formatStopLines (cli/commands/lifecycle.ts)"
+  },
+  "packages/core/src/verify/ast_transforms.ts|returned|change_control_flow needs at least 2 distinct variable names to parallelize, got {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason fed back to the model's repair loop; a person sees it only inside a stop line built by formatStopLines (cli/commands/lifecycle.ts)"
+  },
+  "packages/core/src/verify/ast_transforms.ts|returned|\"{…}\" isn't a simple top-level \"const/let {…} = await <expr>;\" statement in \"{…}\" — refusing to guess how to parallelize it|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason fed back to the model's repair loop; a person sees it only inside a stop line built by formatStopLines (cli/commands/lifecycle.ts)"
+  },
+  "packages/core/src/verify/ast_transforms.ts|returned|duplicate statement matched for the same variable name — refusing to guess|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason fed back to the model's repair loop; a person sees it only inside a stop line built by formatStopLines (cli/commands/lifecycle.ts)"
+  },
+  "packages/core/src/verify/ast_transforms.ts|returned|the requested statements in \"{…}\" aren't contiguous — something else sits between them, refusing to reorder around it|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason fed back to the model's repair loop; a person sees it only inside a stop line built by formatStopLines (cli/commands/lifecycle.ts)"
+  },
+  "packages/core/src/verify/ast_transforms.ts|returned|\"{…}\"'s expression references \"{…}\", another statement you're trying to parallelize — that's a real sequential dependency, refusing to parallelize|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason fed back to the model's repair loop; a person sees it only inside a stop line built by formatStopLines (cli/commands/lifecycle.ts)"
+  },
+  "packages/core/src/verify/compile.ts|returned|{r.reason}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason fed back to the model's repair loop; a person sees it only inside a stop line built by formatStopLines (cli/commands/lifecycle.ts)"
+  },
+  "packages/core/src/verify/compile.ts|returned|tool \"{…}\" not found in file|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason fed back to the model's repair loop; a person sees it only inside a stop line built by formatStopLines (cli/commands/lifecycle.ts)"
+  },
+  "packages/core/src/verify/compile.ts|returned|tool \"{…}\" appears {…} times — ambiguous, refusing to guess which binding to swap|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason fed back to the model's repair loop; a person sees it only inside a stop line built by formatStopLines (cli/commands/lifecycle.ts)"
+  },
+  "packages/core/src/verify/compile.ts|returned|operation \"unclassified\" cannot be applied automatically, so nothing was changed. The classifier could not match the request to one kind of change (a prompt text, a config value, a tool binding, error handling, control flow, or a small code edit) with enough confidence, and Purix does not guess. Run it again naming the file and what it should do after the change (for example: \"in src/gate.ts, return false when the input is empty\"), or split the request into one change per run.|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason fed back to the model's repair loop; a person sees it only inside a stop line built by formatStopLines (cli/commands/lifecycle.ts)"
+  },
+  "packages/core/src/verify/compile.ts|returned|operation \"{…}\" cannot be applied automatically yet, so nothing was changed|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason fed back to the model's repair loop; a person sees it only inside a stop line built by formatStopLines (cli/commands/lifecycle.ts)"
+  },
+  "packages/core/src/verify/compile.ts|returned|classifier returned no edits to apply|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason fed back to the model's repair loop; a person sees it only inside a stop line built by formatStopLines (cli/commands/lifecycle.ts)"
+  },
+  "packages/core/src/verify/compile.ts|returned|{tooBig}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason fed back to the model's repair loop; a person sees it only inside a stop line built by formatStopLines (cli/commands/lifecycle.ts)"
+  },
+  "packages/core/src/verify/compile.ts|returned|§E-TESTLOCK: this patch touches test file(s) {…} — a self-healing or escalation repair may never modify the file it's being verified against (Core Principle A1). Rejected outright, nothing applied. If the test itself genuinely needs to change, that's a human decision via a direct \"purix modify\" instruction, not an automated repair loop.|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason fed back to the model's repair loop; a person sees it only inside a stop line built by formatStopLines (cli/commands/lifecycle.ts)"
+  },
+  "packages/core/src/verify/compile.ts|returned|edit references \"{…}\", which isn't one of this component's known files — refusing to touch a file outside the manifest|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason fed back to the model's repair loop; a person sees it only inside a stop line built by formatStopLines (cli/commands/lifecycle.ts)"
+  },
+  "packages/core/src/verify/compile.ts|returned|{…}: {…}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason fed back to the model's repair loop; a person sees it only inside a stop line built by formatStopLines (cli/commands/lifecycle.ts)"
+  },
+  "packages/core/src/verify/compile.ts|returned|the edit{…} would produce no change: the file already reads as the new text, or the old and new text are the same. Nothing was applied.|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason fed back to the model's repair loop; a person sees it only inside a stop line built by formatStopLines (cli/commands/lifecycle.ts)"
+  },
+  "packages/core/src/verify/compile.ts|returned|edit kind(s) {…} have no deterministic Patch Compiler transform wired up yet, so nothing was changed|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason fed back to the model's repair loop; a person sees it only inside a stop line built by formatStopLines (cli/commands/lifecycle.ts)"
+  },
+  "packages/core/src/verify/config_value.ts|returned|the config edit names no key|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason fed back to the model's repair loop; a person sees it only inside a stop line built by formatStopLines (cli/commands/lifecycle.ts)"
+  },
+  "packages/core/src/verify/config_value.ts|returned|key \"{…}\": old_value is empty, so there is nothing to replace|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason fed back to the model's repair loop; a person sees it only inside a stop line built by formatStopLines (cli/commands/lifecycle.ts)"
+  },
+  "packages/core/src/verify/config_value.ts|returned|key \"{…}\" already has the value \"{…}\": this edit looks already applied, so nothing was changed|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason fed back to the model's repair loop; a person sees it only inside a stop line built by formatStopLines (cli/commands/lifecycle.ts)"
+  },
+  "packages/core/src/verify/config_value.ts|returned|key \"{…}\" found, but old_value \"{…}\" doesn't appear on that line as its value|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason fed back to the model's repair loop; a person sees it only inside a stop line built by formatStopLines (cli/commands/lifecycle.ts)"
+  },
+  "packages/core/src/verify/config_value.ts|returned|key \"{…}\" appears only in comment lines, and comments are never edited, so nothing was changed|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason fed back to the model's repair loop; a person sees it only inside a stop line built by formatStopLines (cli/commands/lifecycle.ts)"
+  },
+  "packages/core/src/verify/config_value.ts|returned|key \"{…}\" not found in file as a whole name (it only appears inside longer names)|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason fed back to the model's repair loop; a person sees it only inside a stop line built by formatStopLines (cli/commands/lifecycle.ts)"
+  },
+  "packages/core/src/verify/config_value.ts|returned|key \"{…}\" not found in file|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason fed back to the model's repair loop; a person sees it only inside a stop line built by formatStopLines (cli/commands/lifecycle.ts)"
+  },
+  "packages/core/src/verify/config_value.ts|returned|key \"{…}\" with old_value \"{…}\" is ambiguous — matches {…} places|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason fed back to the model's repair loop; a person sees it only inside a stop line built by formatStopLines (cli/commands/lifecycle.ts)"
+  },
+  "packages/core/src/verify/impact.ts|throw|\"{…}\" is outside the project|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason fed back to the model's repair loop; a person sees it only inside a stop line built by formatStopLines (cli/commands/lifecycle.ts)"
+  },
+  "packages/core/src/verify/precheck.ts|returned|{message.replace(/ in JSON at position \\d+.*$/, \"\").replace(/ \\(line \\d+ column \\}|1": {
+   "status": "passes on a message built elsewhere",
+   "nextStep": "reason fed back to the model's repair loop; a person sees it only inside a stop line built by formatStopLines (cli/commands/lifecycle.ts)"
+  },
+  "packages/cli/src/cli/commands/backup.ts|throw|Could not read \"{…}\" as a JSON backup: {…}. Pass a backup written by `purix backup create`. Nothing was restored.|1": {
+   "status": "fixed",
+   "proposed": "Could not read \"{file}\" as a JSON backup: {error}. Pass a backup written by `purix backup create`. Nothing was restored.",
+   "nextStep": "CLI backup restore"
+  },
+  "packages/cli/src/cli/commands/backup.ts|throw|\"{…}\" is not a Purix backup (it has no \"manifest\" list). Nothing was restored. Pass a file written by `purix backup create`.|1": {
+   "status": "fixed",
+   "proposed": "\"{file}\" is not a Purix backup (it has no \"manifest\" list). Nothing was restored. Pass a file written by `purix backup create`.",
+   "nextStep": "CLI backup restore"
+  },
+  "packages/cli/src/cli/commands/connect_extras.ts|returned|could not tell which file is running this command. Run it as the `purix` command from a terminal|1": {
+   "status": "fixed",
+   "proposed": "could not tell which file is running this command. Run `purix connect` again from the folder where your agent is set up.",
+   "nextStep": "CLI connect"
+  }
+ }
+}

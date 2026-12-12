@@ -1,0 +1,13 @@
+{
+  "id": "bad-anchor-missing",
+  "kind": "bad",
+  "origin": "constructed",
+  "expected": "refuse",
+  "why": "The recorded edit names text that is not in the file, so the compiler has nothing to replace.",
+  "component": "greeter",
+  "adopt": [
+    "greeter.ts"
+  ],
+  "source": "packages/core/src/verify/compile.ts (compilePatch): an edit whose old_text is not found fails loudly and nothing is written",
+  "reasonIncludes": "anchor text not found in file"
+}

@@ -1,0 +1,2290 @@
+{
+  "note": "Recorded JSON Schema of every --json document (docs/OUTPUT_STABILITY.md). Generated: node --import tsx packages/cli/src/cli/json_schemas_snapshot.ts write. Do not edit by hand.",
+  "schemas": {
+    "purix.approve.list": {
+      "properties": {
+        "exitCode": {
+          "type": "integer"
+        },
+        "exitWord": {
+          "type": "string"
+        },
+        "message": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "requests": {
+          "items": {
+            "properties": {
+              "componentId": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "expiresAt": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "state": {
+                "type": "string"
+              },
+              "summary": {
+                "type": "string"
+              },
+              "tool": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "componentId",
+              "expiresAt",
+              "id",
+              "state",
+              "summary",
+              "tool"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "schema": {
+          "const": "purix.approve.list",
+          "type": "string"
+        },
+        "scope": {
+          "enum": [
+            "pending",
+            "all"
+          ],
+          "type": "string"
+        },
+        "version": {
+          "const": 1,
+          "type": "number"
+        }
+      },
+      "required": [
+        "exitCode",
+        "exitWord",
+        "message",
+        "requests",
+        "schema",
+        "scope",
+        "version"
+      ],
+      "type": "object"
+    },
+    "purix.audit": {
+      "properties": {
+        "exitCode": {
+          "type": "integer"
+        },
+        "exitWord": {
+          "type": "string"
+        },
+        "idiom": {
+          "anyOf": [
+            {
+              "properties": {
+                "findings": {
+                  "items": {
+                    "properties": {
+                      "line": {
+                        "type": "number"
+                      },
+                      "message": {
+                        "type": "string"
+                      },
+                      "path": {
+                        "type": "string"
+                      },
+                      "rule": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "line",
+                      "message",
+                      "path",
+                      "rule"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "ran": {
+                  "type": "boolean"
+                },
+                "skippedReason": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "findings",
+                "ran",
+                "skippedReason"
+              ],
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "pinning": {
+          "items": {
+            "properties": {
+              "declaredRange": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "reason": {
+                "type": "string"
+              },
+              "section": {
+                "enum": [
+                  "dependencies",
+                  "devDependencies"
+                ],
+                "type": "string"
+              }
+            },
+            "required": [
+              "declaredRange",
+              "name",
+              "reason",
+              "section"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "schema": {
+          "const": "purix.audit",
+          "type": "string"
+        },
+        "trackedFileCount": {
+          "type": "number"
+        },
+        "version": {
+          "const": 1,
+          "type": "number"
+        },
+        "vuln": {
+          "anyOf": [
+            {
+              "properties": {
+                "findings": {
+                  "items": {
+                    "properties": {
+                      "module": {
+                        "type": "string"
+                      },
+                      "range": {
+                        "type": "string"
+                      },
+                      "severity": {
+                        "enum": [
+                          "low",
+                          "moderate",
+                          "high",
+                          "critical"
+                        ],
+                        "type": "string"
+                      },
+                      "url": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "module",
+                      "range",
+                      "severity",
+                      "title",
+                      "url"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "ran": {
+                  "type": "boolean"
+                },
+                "reason": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "findings",
+                "ran",
+                "reason"
+              ],
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "exitCode",
+        "exitWord",
+        "idiom",
+        "pinning",
+        "schema",
+        "trackedFileCount",
+        "version",
+        "vuln"
+      ],
+      "type": "object"
+    },
+    "purix.audit-log.trail": {
+      "properties": {
+        "component_filter": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "entries": {
+          "items": {
+            "properties": {
+              "component_id": {
+                "type": "string"
+              },
+              "operation": {
+                "type": "string"
+              },
+              "timestamp": {
+                "type": "string"
+              },
+              "version": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "component_id",
+              "operation",
+              "timestamp",
+              "version"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "exitCode": {
+          "type": "integer"
+        },
+        "exitWord": {
+          "type": "string"
+        },
+        "generated_at": {
+          "type": "string"
+        },
+        "message": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "note": {
+          "type": "string"
+        },
+        "overrides_not_attached": {
+          "items": {},
+          "type": "array"
+        },
+        "schema": {
+          "const": "purix.audit-log.trail",
+          "type": "string"
+        },
+        "since": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "state": {
+          "enum": [
+            "none",
+            "ok"
+          ],
+          "type": "string"
+        },
+        "version": {
+          "const": 1,
+          "type": "number"
+        }
+      },
+      "required": [
+        "exitCode",
+        "exitWord",
+        "schema",
+        "state",
+        "version"
+      ],
+      "type": "object"
+    },
+    "purix.audit-log.verify": {
+      "properties": {
+        "anchor": {
+          "anyOf": [
+            {
+              "properties": {
+                "head": {
+                  "type": "string"
+                },
+                "source": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "head",
+                "source"
+              ],
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "compromisedIndex": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "exitCode": {
+          "type": "integer"
+        },
+        "exitWord": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "newerRecords": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "recordCount": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "schema": {
+          "const": "purix.audit-log.verify",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "none",
+            "damaged",
+            "bad_input",
+            "empty",
+            "anchored",
+            "not_anchored",
+            "failed"
+          ],
+          "type": "string"
+        },
+        "version": {
+          "const": 1,
+          "type": "number"
+        }
+      },
+      "required": [
+        "anchor",
+        "compromisedIndex",
+        "exitCode",
+        "exitWord",
+        "message",
+        "newerRecords",
+        "recordCount",
+        "schema",
+        "state",
+        "version"
+      ],
+      "type": "object"
+    },
+    "purix.change": {
+      "properties": {
+        "components": {
+          "items": {
+            "properties": {
+              "action": {
+                "enum": [
+                  "created",
+                  "updated",
+                  "deleted"
+                ],
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "version": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "action",
+              "id",
+              "version"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "dryRun": {
+          "type": "boolean"
+        },
+        "exitCode": {
+          "type": "integer"
+        },
+        "exitWord": {
+          "type": "string"
+        },
+        "schema": {
+          "const": "purix.change",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "applied",
+            "not_applied",
+            "dry_run",
+            "failed"
+          ],
+          "type": "string"
+        },
+        "version": {
+          "const": 1,
+          "type": "number"
+        }
+      },
+      "required": [
+        "components",
+        "dryRun",
+        "exitCode",
+        "exitWord",
+        "schema",
+        "state",
+        "version"
+      ],
+      "type": "object"
+    },
+    "purix.config.get": {
+      "properties": {
+        "exitCode": {
+          "type": "integer"
+        },
+        "exitWord": {
+          "type": "string"
+        },
+        "key": {
+          "type": "string"
+        },
+        "schema": {
+          "const": "purix.config.get",
+          "type": "string"
+        },
+        "set": {
+          "type": "boolean"
+        },
+        "value": {
+          "type": [
+            "string",
+            "number",
+            "boolean",
+            "null"
+          ]
+        },
+        "version": {
+          "const": 1,
+          "type": "number"
+        }
+      },
+      "required": [
+        "exitCode",
+        "exitWord",
+        "key",
+        "schema",
+        "set",
+        "value",
+        "version"
+      ],
+      "type": "object"
+    },
+    "purix.config.list": {
+      "properties": {
+        "exitCode": {
+          "type": "integer"
+        },
+        "exitWord": {
+          "type": "string"
+        },
+        "flows": {
+          "items": {
+            "properties": {
+              "control": {
+                "type": "string"
+              },
+              "detail": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "lastSent": {
+                "type": "string"
+              },
+              "sends": {
+                "type": "string"
+              },
+              "state": {
+                "enum": [
+                  "on",
+                  "off",
+                  "not set up"
+                ],
+                "type": "string"
+              },
+              "to": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "control",
+              "detail",
+              "id",
+              "lastSent",
+              "sends",
+              "state",
+              "title",
+              "to"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "schema": {
+          "const": "purix.config.list",
+          "type": "string"
+        },
+        "version": {
+          "const": 1,
+          "type": "number"
+        }
+      },
+      "required": [
+        "exitCode",
+        "exitWord",
+        "flows",
+        "schema",
+        "version"
+      ],
+      "type": "object"
+    },
+    "purix.create": {
+      "properties": {
+        "components": {
+          "items": {
+            "properties": {
+              "action": {
+                "enum": [
+                  "created",
+                  "updated",
+                  "deleted"
+                ],
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "version": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "action",
+              "id",
+              "version"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "dryRun": {
+          "type": "boolean"
+        },
+        "exitCode": {
+          "type": "integer"
+        },
+        "exitWord": {
+          "type": "string"
+        },
+        "schema": {
+          "const": "purix.create",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "applied",
+            "not_applied",
+            "dry_run",
+            "failed"
+          ],
+          "type": "string"
+        },
+        "version": {
+          "const": 1,
+          "type": "number"
+        }
+      },
+      "required": [
+        "components",
+        "dryRun",
+        "exitCode",
+        "exitWord",
+        "schema",
+        "state",
+        "version"
+      ],
+      "type": "object"
+    },
+    "purix.delete": {
+      "properties": {
+        "components": {
+          "items": {
+            "properties": {
+              "action": {
+                "enum": [
+                  "created",
+                  "updated",
+                  "deleted"
+                ],
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "version": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "action",
+              "id",
+              "version"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "dryRun": {
+          "type": "boolean"
+        },
+        "exitCode": {
+          "type": "integer"
+        },
+        "exitWord": {
+          "type": "string"
+        },
+        "schema": {
+          "const": "purix.delete",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "applied",
+            "not_applied",
+            "dry_run",
+            "failed"
+          ],
+          "type": "string"
+        },
+        "version": {
+          "const": 1,
+          "type": "number"
+        }
+      },
+      "required": [
+        "components",
+        "dryRun",
+        "exitCode",
+        "exitWord",
+        "schema",
+        "state",
+        "version"
+      ],
+      "type": "object"
+    },
+    "purix.diagnostics": {
+      "properties": {
+        "exitCode": {
+          "type": "integer"
+        },
+        "exitWord": {
+          "type": "string"
+        },
+        "logs": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "schema": {
+          "const": "purix.diagnostics",
+          "type": "string"
+        },
+        "version": {
+          "const": 1,
+          "type": "number"
+        }
+      },
+      "required": [
+        "exitCode",
+        "exitWord",
+        "logs",
+        "schema",
+        "version"
+      ],
+      "type": "object"
+    },
+    "purix.evidence.report": {
+      "properties": {
+        "chain": {
+          "anyOf": [
+            {
+              "properties": {
+                "head": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": [
+                    "string",
+                    "null"
+                  ]
+                },
+                "recordCount": {
+                  "type": "number"
+                },
+                "valid": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "head",
+                "reason",
+                "recordCount",
+                "valid"
+              ],
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "components": {
+          "items": {
+            "properties": {
+              "files": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "id": {
+                "type": "string"
+              },
+              "notTested": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "status": {
+                "type": "string"
+              },
+              "version": {
+                "type": [
+                  "number",
+                  "string"
+                ]
+              }
+            },
+            "required": [
+              "files",
+              "id",
+              "notTested",
+              "status",
+              "version"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "exitCode": {
+          "type": "integer"
+        },
+        "exitWord": {
+          "type": "string"
+        },
+        "markdown": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "message": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "outcome": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "schema": {
+          "const": "purix.evidence.report",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "ok",
+            "absent",
+            "damaged"
+          ],
+          "type": "string"
+        },
+        "version": {
+          "const": 1,
+          "type": "number"
+        }
+      },
+      "required": [
+        "chain",
+        "components",
+        "exitCode",
+        "exitWord",
+        "markdown",
+        "message",
+        "outcome",
+        "schema",
+        "state",
+        "version"
+      ],
+      "type": "object"
+    },
+    "purix.lang.list": {
+      "properties": {
+        "exitCode": {
+          "type": "integer"
+        },
+        "exitWord": {
+          "type": "string"
+        },
+        "languages": {
+          "items": {
+            "properties": {
+              "entitled": {
+                "type": "boolean"
+              },
+              "id": {
+                "type": "string"
+              },
+              "minSupportedVersion": {
+                "type": "string"
+              },
+              "tier": {
+                "type": "string"
+              },
+              "tools": {
+                "properties": {
+                  "missing": {
+                    "type": "number"
+                  },
+                  "needed": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "missing",
+                  "needed"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "entitled",
+              "id",
+              "minSupportedVersion",
+              "tier",
+              "tools"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "schema": {
+          "const": "purix.lang.list",
+          "type": "string"
+        },
+        "version": {
+          "const": 1,
+          "type": "number"
+        }
+      },
+      "required": [
+        "exitCode",
+        "exitWord",
+        "languages",
+        "schema",
+        "version"
+      ],
+      "type": "object"
+    },
+    "purix.lang.status": {
+      "properties": {
+        "builtIn": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "capabilities": {
+          "anyOf": [
+            {
+              "propertyNames": {
+                "type": "string"
+              },
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "exitCode": {
+          "type": "integer"
+        },
+        "exitWord": {
+          "type": "string"
+        },
+        "found": {
+          "type": "boolean"
+        },
+        "id": {
+          "type": "string"
+        },
+        "message": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "minSupportedVersion": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "schema": {
+          "const": "purix.lang.status",
+          "type": "string"
+        },
+        "tools": {
+          "items": {
+            "properties": {
+              "capability": {
+                "type": "string"
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "state": {
+                "type": "string"
+              },
+              "tool": {
+                "anyOf": [
+                  {
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "version": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "version"
+                    ],
+                    "type": "object"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            },
+            "required": [
+              "capability",
+              "note",
+              "state",
+              "tool"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "version": {
+          "const": 1,
+          "type": "number"
+        }
+      },
+      "required": [
+        "builtIn",
+        "capabilities",
+        "exitCode",
+        "exitWord",
+        "found",
+        "id",
+        "message",
+        "minSupportedVersion",
+        "schema",
+        "tools",
+        "version"
+      ],
+      "type": "object"
+    },
+    "purix.library": {
+      "properties": {
+        "entries": {
+          "items": {
+            "properties": {
+              "componentId": {
+                "type": "string"
+              },
+              "editCount": {
+                "type": "number"
+              },
+              "id": {
+                "type": "string"
+              },
+              "language": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "lastUsedAt": {
+                "type": "string"
+              },
+              "operation": {
+                "type": "string"
+              },
+              "promotedAt": {
+                "type": "string"
+              },
+              "usageCount": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "componentId",
+              "description",
+              "editCount",
+              "id",
+              "language",
+              "lastUsedAt",
+              "operation",
+              "promotedAt",
+              "usageCount"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "exitCode": {
+          "type": "integer"
+        },
+        "exitWord": {
+          "type": "string"
+        },
+        "message": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "schema": {
+          "const": "purix.library",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "none",
+            "ok"
+          ],
+          "type": "string"
+        },
+        "version": {
+          "const": 1,
+          "type": "number"
+        }
+      },
+      "required": [
+        "entries",
+        "exitCode",
+        "exitWord",
+        "message",
+        "schema",
+        "state",
+        "version"
+      ],
+      "type": "object"
+    },
+    "purix.lock": {
+      "properties": {
+        "components": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "exitCode": {
+          "type": "integer"
+        },
+        "exitWord": {
+          "type": "string"
+        },
+        "file": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "files": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "message": {
+          "type": "string"
+        },
+        "missing": {
+          "items": {
+            "properties": {
+              "component": {
+                "type": "string"
+              },
+              "path": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "component",
+              "path"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "schema": {
+          "const": "purix.lock",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "written",
+            "none",
+            "damaged",
+            "empty"
+          ],
+          "type": "string"
+        },
+        "version": {
+          "const": 1,
+          "type": "number"
+        }
+      },
+      "required": [
+        "components",
+        "exitCode",
+        "exitWord",
+        "file",
+        "files",
+        "message",
+        "missing",
+        "schema",
+        "state",
+        "version"
+      ],
+      "type": "object"
+    },
+    "purix.modify": {
+      "properties": {
+        "components": {
+          "items": {
+            "properties": {
+              "action": {
+                "enum": [
+                  "created",
+                  "updated",
+                  "deleted"
+                ],
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "version": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "action",
+              "id",
+              "version"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "dryRun": {
+          "type": "boolean"
+        },
+        "exitCode": {
+          "type": "integer"
+        },
+        "exitWord": {
+          "type": "string"
+        },
+        "schema": {
+          "const": "purix.modify",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "applied",
+            "not_applied",
+            "dry_run",
+            "failed"
+          ],
+          "type": "string"
+        },
+        "version": {
+          "const": 1,
+          "type": "number"
+        }
+      },
+      "required": [
+        "components",
+        "dryRun",
+        "exitCode",
+        "exitWord",
+        "schema",
+        "state",
+        "version"
+      ],
+      "type": "object"
+    },
+    "purix.secret.status": {
+      "properties": {
+        "entries": {
+          "items": {
+            "properties": {
+              "ageDays": {
+                "type": "number"
+              },
+              "backend": {
+                "type": "string"
+              },
+              "differsFromEnvironment": {
+                "type": "boolean"
+              },
+              "length": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "meant": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "name": {
+                "type": "string"
+              },
+              "neverRead": {
+                "type": "boolean"
+              },
+              "rotationCount": {
+                "type": "number"
+              },
+              "rotationDue": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "ageDays",
+              "backend",
+              "differsFromEnvironment",
+              "length",
+              "meant",
+              "name",
+              "neverRead",
+              "rotationCount",
+              "rotationDue"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "exitCode": {
+          "type": "integer"
+        },
+        "exitWord": {
+          "type": "string"
+        },
+        "oldStore": {
+          "properties": {
+            "entries": {
+              "items": {
+                "properties": {
+                  "movable": {
+                    "type": "boolean"
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "movable",
+                  "name"
+                ],
+                "type": "object"
+              },
+              "type": "array"
+            },
+            "file": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "entries",
+            "file"
+          ],
+          "type": "object"
+        },
+        "schema": {
+          "const": "purix.secret.status",
+          "type": "string"
+        },
+        "store": {
+          "type": "string"
+        },
+        "version": {
+          "const": 1,
+          "type": "number"
+        }
+      },
+      "required": [
+        "entries",
+        "exitCode",
+        "exitWord",
+        "oldStore",
+        "schema",
+        "store",
+        "version"
+      ],
+      "type": "object"
+    },
+    "purix.stats": {
+      "properties": {
+        "exitCode": {
+          "type": "integer"
+        },
+        "exitWord": {
+          "type": "string"
+        },
+        "message": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "report": {
+          "anyOf": [
+            {
+              "properties": {
+                "approvalFatigueWarnings": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "approvalStats": {
+                  "items": {
+                    "properties": {
+                      "approved": {
+                        "type": "number"
+                      },
+                      "checkpointKind": {
+                        "type": "string"
+                      },
+                      "declined": {
+                        "type": "number"
+                      },
+                      "rate": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "approved",
+                      "checkpointKind",
+                      "declined",
+                      "rate"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "confidenceTrend": {
+                  "anyOf": [
+                    {
+                      "properties": {
+                        "direction": {
+                          "enum": [
+                            "up",
+                            "down",
+                            "flat"
+                          ],
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "direction"
+                      ],
+                      "type": "object"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "coverageGateFlagRate": {
+                  "properties": {
+                    "count": {
+                      "type": "number"
+                    },
+                    "rate": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "total": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "count",
+                    "rate",
+                    "total"
+                  ],
+                  "type": "object"
+                },
+                "escalation": {
+                  "properties": {
+                    "count": {
+                      "type": "number"
+                    },
+                    "rate": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "total": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "count",
+                    "rate",
+                    "total"
+                  ],
+                  "type": "object"
+                },
+                "idiomFindingRate": {
+                  "properties": {
+                    "count": {
+                      "type": "number"
+                    },
+                    "rate": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "total": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "count",
+                    "rate",
+                    "total"
+                  ],
+                  "type": "object"
+                },
+                "libraryGrowth": {
+                  "properties": {
+                    "totalPromoted": {
+                      "type": "number"
+                    },
+                    "weeks": {
+                      "items": {
+                        "properties": {
+                          "count": {
+                            "type": "number"
+                          },
+                          "weekStart": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "count",
+                          "weekStart"
+                        ],
+                        "type": "object"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "totalPromoted",
+                    "weeks"
+                  ],
+                  "type": "object"
+                },
+                "reconciliationCount": {
+                  "type": "number"
+                },
+                "testIntegrityFlagRate": {
+                  "properties": {
+                    "count": {
+                      "type": "number"
+                    },
+                    "rate": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    },
+                    "total": {
+                      "type": "number"
+                    }
+                  },
+                  "required": [
+                    "count",
+                    "rate",
+                    "total"
+                  ],
+                  "type": "object"
+                },
+                "totalRequests": {
+                  "type": "number"
+                },
+                "verificationFailureClusters": {
+                  "items": {
+                    "properties": {
+                      "count": {
+                        "type": "number"
+                      },
+                      "key": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "count",
+                      "key"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "approvalFatigueWarnings",
+                "approvalStats",
+                "confidenceTrend",
+                "coverageGateFlagRate",
+                "escalation",
+                "idiomFindingRate",
+                "libraryGrowth",
+                "reconciliationCount",
+                "testIntegrityFlagRate",
+                "totalRequests",
+                "verificationFailureClusters"
+              ],
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "schema": {
+          "const": "purix.stats",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "none",
+            "ok"
+          ],
+          "type": "string"
+        },
+        "usageLines": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "version": {
+          "const": 1,
+          "type": "number"
+        }
+      },
+      "required": [
+        "exitCode",
+        "exitWord",
+        "message",
+        "report",
+        "schema",
+        "state",
+        "usageLines",
+        "version"
+      ],
+      "type": "object"
+    },
+    "purix.stats.calls": {
+      "properties": {
+        "calls": {
+          "anyOf": [
+            {
+              "properties": {
+                "byModel": {
+                  "items": {
+                    "properties": {
+                      "count": {
+                        "type": "number"
+                      },
+                      "model": {
+                        "type": "string"
+                      },
+                      "provider": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "count",
+                      "model",
+                      "provider"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "byType": {
+                  "items": {
+                    "properties": {
+                      "callType": {
+                        "type": "string"
+                      },
+                      "count": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "callType",
+                      "count"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "cachedInputShare": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "confidenceByOutcome": {
+                  "items": {
+                    "properties": {
+                      "bucket": {
+                        "type": "string"
+                      },
+                      "count": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "bucket",
+                      "count"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "confidenceWithoutChange": {
+                  "type": "number"
+                },
+                "estimateRatios": {
+                  "items": {
+                    "properties": {
+                      "provider": {
+                        "type": "string"
+                      },
+                      "samples": {
+                        "type": "number"
+                      }
+                    },
+                    "required": [
+                      "provider",
+                      "samples"
+                    ],
+                    "type": "object"
+                  },
+                  "type": "array"
+                },
+                "priceUnknownProviders": {
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "totalCalls": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "byModel",
+                "byType",
+                "cachedInputShare",
+                "confidenceByOutcome",
+                "confidenceWithoutChange",
+                "estimateRatios",
+                "priceUnknownProviders",
+                "totalCalls"
+              ],
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "exitCode": {
+          "type": "integer"
+        },
+        "exitWord": {
+          "type": "string"
+        },
+        "message": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "repair": {
+          "anyOf": [
+            {
+              "properties": {
+                "episodes": {
+                  "type": "number"
+                },
+                "fixedAtRound": {
+                  "items": {
+                    "type": "number"
+                  },
+                  "type": "array"
+                },
+                "notFixed": {
+                  "type": "number"
+                },
+                "repairCalls": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                },
+                "repairCostUsd": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                }
+              },
+              "required": [
+                "episodes",
+                "fixedAtRound",
+                "notFixed",
+                "repairCalls",
+                "repairCostUsd"
+              ],
+              "type": "object"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "schema": {
+          "const": "purix.stats.calls",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "none",
+            "ok"
+          ],
+          "type": "string"
+        },
+        "version": {
+          "const": 1,
+          "type": "number"
+        }
+      },
+      "required": [
+        "calls",
+        "exitCode",
+        "exitWord",
+        "message",
+        "repair",
+        "schema",
+        "state",
+        "version"
+      ],
+      "type": "object"
+    },
+    "purix.telemetry.status": {
+      "properties": {
+        "crashDiagnostics": {
+          "type": "boolean"
+        },
+        "exitCode": {
+          "type": "integer"
+        },
+        "exitWord": {
+          "type": "string"
+        },
+        "installId": {
+          "type": "string"
+        },
+        "ledgerRows": {
+          "type": "number"
+        },
+        "schema": {
+          "const": "purix.telemetry.status",
+          "type": "string"
+        },
+        "sharingNow": {
+          "type": "boolean"
+        },
+        "sharingReason": {
+          "type": "string"
+        },
+        "telemetry": {
+          "enum": [
+            "on",
+            "off"
+          ],
+          "type": "string"
+        },
+        "uploadAvailable": {
+          "const": false,
+          "type": "boolean"
+        },
+        "version": {
+          "const": 1,
+          "type": "number"
+        }
+      },
+      "required": [
+        "crashDiagnostics",
+        "exitCode",
+        "exitWord",
+        "installId",
+        "ledgerRows",
+        "schema",
+        "sharingNow",
+        "sharingReason",
+        "telemetry",
+        "uploadAvailable",
+        "version"
+      ],
+      "type": "object"
+    },
+    "purix.tier-status": {
+      "properties": {
+        "auditExport": {
+          "type": "boolean"
+        },
+        "componentLimit": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "exitCode": {
+          "type": "integer"
+        },
+        "exitWord": {
+          "type": "string"
+        },
+        "refreshNote": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "schema": {
+          "const": "purix.tier-status",
+          "type": "string"
+        },
+        "tier": {
+          "type": "string"
+        },
+        "version": {
+          "const": 1,
+          "type": "number"
+        },
+        "webhooks": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "auditExport",
+        "componentLimit",
+        "exitCode",
+        "exitWord",
+        "refreshNote",
+        "schema",
+        "tier",
+        "version",
+        "webhooks"
+      ],
+      "type": "object"
+    },
+    "purix.tools.list": {
+      "properties": {
+        "exitCode": {
+          "type": "integer"
+        },
+        "exitWord": {
+          "type": "string"
+        },
+        "group": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "schema": {
+          "const": "purix.tools.list",
+          "type": "string"
+        },
+        "tools": {
+          "items": {
+            "properties": {
+              "capabilities": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "group": {
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "languages": {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              "version": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "capabilities",
+              "description",
+              "group",
+              "id",
+              "languages",
+              "version"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "version": {
+          "const": 1,
+          "type": "number"
+        }
+      },
+      "required": [
+        "exitCode",
+        "exitWord",
+        "group",
+        "schema",
+        "tools",
+        "version"
+      ],
+      "type": "object"
+    },
+    "purix.tools.plan": {
+      "properties": {
+        "allCatalogLanguages": {
+          "type": "boolean"
+        },
+        "exitCode": {
+          "type": "integer"
+        },
+        "exitWord": {
+          "type": "string"
+        },
+        "languages": {
+          "items": {
+            "type": "string"
+          },
+          "type": "array"
+        },
+        "plan": {
+          "items": {
+            "properties": {
+              "language": {
+                "type": "string"
+              },
+              "needs": {
+                "items": {
+                  "properties": {
+                    "alsoAvailable": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "capability": {
+                      "type": "string"
+                    },
+                    "note": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "state": {
+                      "type": "string"
+                    },
+                    "tool": {
+                      "anyOf": [
+                        {
+                          "properties": {
+                            "id": {
+                              "type": "string"
+                            },
+                            "version": {
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "id",
+                            "version"
+                          ],
+                          "type": "object"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "why": {
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    }
+                  },
+                  "required": [
+                    "alsoAvailable",
+                    "capability",
+                    "note",
+                    "state",
+                    "tool",
+                    "why"
+                  ],
+                  "type": "object"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "language",
+              "needs"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "schema": {
+          "const": "purix.tools.plan",
+          "type": "string"
+        },
+        "version": {
+          "const": 1,
+          "type": "number"
+        },
+        "warning": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "allCatalogLanguages",
+        "exitCode",
+        "exitWord",
+        "languages",
+        "plan",
+        "schema",
+        "version",
+        "warning"
+      ],
+      "type": "object"
+    },
+    "purix.undo": {
+      "properties": {
+        "components": {
+          "items": {
+            "properties": {
+              "action": {
+                "enum": [
+                  "created",
+                  "updated",
+                  "deleted"
+                ],
+                "type": "string"
+              },
+              "id": {
+                "type": "string"
+              },
+              "version": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "action",
+              "id",
+              "version"
+            ],
+            "type": "object"
+          },
+          "type": "array"
+        },
+        "dryRun": {
+          "type": "boolean"
+        },
+        "exitCode": {
+          "type": "integer"
+        },
+        "exitWord": {
+          "type": "string"
+        },
+        "schema": {
+          "const": "purix.undo",
+          "type": "string"
+        },
+        "state": {
+          "enum": [
+            "applied",
+            "not_applied",
+            "dry_run",
+            "failed"
+          ],
+          "type": "string"
+        },
+        "version": {
+          "const": 1,
+          "type": "number"
+        }
+      },
+      "required": [
+        "components",
+        "dryRun",
+        "exitCode",
+        "exitWord",
+        "schema",
+        "state",
+        "version"
+      ],
+      "type": "object"
+    }
+  }
+}

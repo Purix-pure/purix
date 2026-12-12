@@ -3,6 +3,7 @@
 // N3 follow-up (F02-03): spawn_sync now marks a child that a signal ended with stopped: "signal". installEntry read `exitCode === null` as
 // "npm was not found on PATH", so an npm ci that was killed (for example the kernel's out-of-memory killer) was reported as a missing
 // program. A missing program is still "runtime-missing"; a killed one says it was ended by a signal. Runner is faked; no real process.
+import "../test-support/isolated_home.js"; // S1.7: keep this first; it gives this file an empty home folder when run outside the repo runner
 import { describe, it } from "node:test";
 import { expect } from "expect";
 import { installEntry, type Runner, type RunResult, type InstallContext } from "./installer.js";

@@ -7,8 +7,10 @@ import { assertCircuitClosed, recordCircuitFailure, recordCircuitSuccess } from 
 import { ModelCallTimeoutError, TIMEOUT_MAX_RETRIES, TRANSIENT_MAX_RETRIES, isTimeoutError, retryDelayMs, retrySleep } from "./call_failure.js";
 import { llmTimeoutMs } from "../platform/net.js";
 import { scanForInjectionAttempts, neutralizeInjectionAttempts } from "./injection.js";
-import { getProvider, priceFor, type ModelTier } from "./providers.js";
-import { recordLlmCall, markLastCallFormatError, markLastCallOperation } from "./call_log.js";
+import { getProvider, costOfUsage, type GenerateOptions, type ModelTier } from "./providers.js";
+import { OutputTruncatedError } from "./stop_reason.js";
+import { capabilitiesFor, UNKNOWN_MODEL_RETRY_MAX_OUTPUT_TOKENS } from "./capabilities.js";
+import { recordLlmCall, markLastCallFormatError, markLastCallOperation, promptVersion } from "./call_log.js";
 import type { RoutingCall, RoutingDecision } from "./router.js";
 import { routeTier } from "./router.js";
 import { detectTestRunner, testRunnerGuidance, greenfieldLanguage } from "./test_runner.js";
@@ -25,6 +27,11 @@ import {
   greenfieldPrompt, mentionPrompt, refinePrompt, classifyPrompt, diffPrompt, repairPrompt, formatRetryPrompt, compileRetryNotice,
 } from "./prompts/build.js";
 import type { PromptPair } from "./prompts/frames.js";
+
+/** R10-Z (S1.6): the one place this file prints (retry notices, project-context notes, the router line). All of them are progress text on stdout. */
+function say(line: string): void {
+  console.log(line);
+}
 
 export type { ModelTier };
 
@@ -67,7 +74,8 @@ export async function callLlm(
   callType: RoutingCall,
   tier: ModelTier = "low",
   attempt = 1,
-  savingsContext?: { call: RoutingCall; decision: RoutingDecision }
+  savingsContext?: { call: RoutingCall; decision: RoutingDecision },
+  generateOptions?: GenerateOptions,
 ): Promise<string> {
   // The two refusals that cost nothing (an open circuit breaker, an unusable
   // provider configuration) run BEFORE the budget reservation. Reserving first
@@ -87,28 +95,36 @@ export async function callLlm(
     const outbound = scrubbedOut.prompt;
     if (scrubbedOut.count > 0 && storeExists()) recordEvent("secrets_scrubbed", { operation: callType, detail: { direction: "outbound", count: scrubbedOut.count, formats: scrubbedOut.formats } });
     const result = typeof outbound === "string"
-      ? await provider.generate(outbound, tier)
-      : await provider.generate(outbound.user, tier, outbound.system);
+      ? await provider.generate(outbound, tier, undefined, generateOptions)
+      : await provider.generate(outbound.user, tier, outbound.system, generateOptions);
+    const truncated = result.stopReason === "truncated";
     recordProviderUsage(result.usage, provider.id, tier, reserved);
     {
-      const price = priceFor(provider.id, tier);
       recordLlmCall({
         callType, tier, provider: provider.id, model: modelName(provider, tier), promptChars: promptChars(prompt),
         inputTokens: result.usage.inputTokens, outputTokens: result.usage.outputTokens,
         ...(result.usage.cachedInputTokens !== undefined ? { cachedInputTokens: result.usage.cachedInputTokens } : {}),
         retry: attempt > 1, latencyMs: Date.now() - startedAt,
-        costUsd: (result.usage.inputTokens / 1_000_000) * price.input + (result.usage.outputTokens / 1_000_000) * price.output,
-        status: "ok",
+        costUsd: costOfUsage(provider.id, tier, result.usage).costUsd,
+        status: truncated ? "truncated" : "ok",
+        // WP-0.3: which system text this call used (a bare-string prompt has none to hash) and why the model stopped.
+        ...(typeof prompt === "string" ? {} : { promptVersion: promptVersion(prompt.system, callType) }),
+        ...(result.stopReason !== undefined ? { stopReason: result.stopReason } : {}),
       });
     }
     if (savingsContext) {
       recordSavings(savingsContext.call, savingsContext.decision, result.usage, provider.id);
     }
     recordCircuitSuccess();
+    // WP-0.2: a reply cut off by the output limit is incomplete text. It is reported as its own failure, after the call has been
+    // counted above (budget, call log, savings), so its cost is not lost. The catch below must not refund it: the money was spent.
+    if (truncated) throw new OutputTruncatedError(generateOptions?.maxOutputTokens ?? provider.defaultMaxOutputTokens);
     const scrubbedIn = scrubOutboundText(result.text ?? "");
     if (scrubbedIn.count > 0 && storeExists()) recordEvent("secrets_scrubbed", { operation: callType, detail: { direction: "inbound", count: scrubbedIn.count, formats: scrubbedIn.formats } });
     return scrubbedIn.text;
   } catch (err: any) {
+    // The call itself succeeded and is already counted; there is no reservation to release and nothing to retry as a transport failure.
+    if (err instanceof OutputTruncatedError) throw err;
     // BUG FIX (GAPS-REPORT-2 §2): assertBudgetAvailable() reserves
     // estimatedCost into total_spent_usd at the top of THIS invocation —
     // including every retried attempt, since each is its own real call
@@ -134,6 +150,7 @@ export async function callLlm(
     recordLlmCall({
       callType, tier, provider: provider.id, model: modelName(provider, tier), promptChars: promptChars(prompt),
       inputTokens: 0, outputTokens: 0, retry: attempt > 1, latencyMs: Date.now() - startedAt, costUsd: 0, status: timedOut ? "timeout" : "provider_error",
+      ...(typeof prompt === "string" ? {} : { promptVersion: promptVersion(prompt.system, callType) }),
     });
     // A10c-1: a timeout is its own class. It is retried (fewer times, because each try costs a whole deadline), counted by the
     // breaker like any transient failure, and ends in an error that says what happened, not the bare "aborted due to timeout".
@@ -142,11 +159,9 @@ export async function callLlm(
       const maxRetries = timedOut ? TIMEOUT_MAX_RETRIES : TRANSIENT_MAX_RETRIES;
       if (attempt <= maxRetries) {
         const waitMs = retryDelayMs(attempt);
-        console.log(
-          `${timedOut ? "Timeout" : "Transient error"} from ${provider.id} — retrying in ${waitMs / 1000}s (attempt ${attempt}/${maxRetries}): ${err?.message ?? err}`
-        );
+        say(`${timedOut ? "Timeout" : "Transient error"} from ${provider.id} — retrying in ${waitMs / 1000}s (attempt ${attempt}/${maxRetries}): ${err?.message ?? err}`);
         await retrySleep(waitMs);
-        return callLlm(prompt, callType, tier, attempt + 1, savingsContext);
+        return callLlm(prompt, callType, tier, attempt + 1, savingsContext, generateOptions);
       }
       if (timedOut) throw new ModelCallTimeoutError(provider.id, attempt, llmTimeoutMs());
     }
@@ -208,11 +223,42 @@ export function parseModelJson<S extends z.ZodType>(raw: string, schema: S, what
 }
 
 /**
- * AI-01: calls the model and reads the reply as JSON. When the reply cannot be used (prose, a cut-off object, the wrong
- * shape) it asks ONE more time, with the same system text, the original request, the rejected reply (cut short, in its
- * own data block) and what was wrong with it. A second failure ends the way it always did: the same plain error, nothing
- * changed. The success path is exactly one call, as before. A provider error is not a format failure and keeps callLlm's
- * own backoff; each of the two calls reserves and releases its own budget.
+ * WP-1.1 (replaces the WP-0.2 constant PROVISIONAL_TRUNCATION_RETRY_MAX_OUTPUT_TOKENS, which was 8,192 for every model).
+ * The output limit for the one retry after a reply was cut off: the model's own maximum from the capability table, so a model with a
+ * lower maximum is no longer asked for more than it can write, and a model with a higher one is no longer held to 8,192.
+ * A model with no record (and every custom endpoint) gets UNKNOWN_MODEL_RETRY_MAX_OUTPUT_TOKENS, the old 8,192, so nothing changes
+ * for it. Looked up only after a cut-off, so the success path is exactly what it was.
+ */
+export function truncationRetryCeiling(tier: ModelTier): number {
+  try {
+    const provider = getProvider();
+    return capabilitiesFor(provider.id, modelName(provider, tier)).maxOutputTokens ?? UNKNOWN_MODEL_RETRY_MAX_OUTPUT_TOKENS;
+  } catch {
+    return UNKNOWN_MODEL_RETRY_MAX_OUTPUT_TOKENS;
+  }
+}
+
+/** The plain error a person sees when a reply was cut off even after one retry with a larger limit. Nothing was changed. */
+function truncationError(what: string, err: OutputTruncatedError): Error {
+  const where = err.limit === undefined ? "the provider's output limit" : `the output limit of ${err.limit} tokens`;
+  return new Error(
+    `The model's ${what} reply was cut off at ${where}, even after one retry with a larger limit. ` +
+      `Nothing was changed. Try a smaller change, or pick a model with a higher output limit with "purix provider set".`,
+  );
+}
+
+/**
+ * AI-01: calls the model and reads the reply as JSON. When the reply cannot be used (prose, the wrong shape) it asks ONE more
+ * time, with the same system text, the original request, the rejected reply (cut short, in its own data block) and what was wrong
+ * with it. A second failure ends the way it always did: the same plain error, nothing changed. The success path is exactly one
+ * call, as before. A provider error is not a format failure and keeps callLlm's own backoff; each call reserves and releases its
+ * own budget.
+ *
+ * WP-0.2: a reply cut off by the output limit is a different failure and is handled before the reply is read as JSON. The cut-off
+ * reply is NOT put in the prompt (it cannot help, and it would cost its tokens again): the same prompt is sent once more with a
+ * larger limit. A second cut-off ends as a plain error that names the limit. If the limit was already at the retry ceiling there
+ * is nothing larger to try, so it ends at once. After a truncation retry the usual format re-ask still applies, so the most calls
+ * one callJson makes is three (cut off, readable-but-wrong, re-ask), and two for the plain two-truncations case.
  */
 export async function callJson<S extends z.ZodType>(
   prompt: string | PromptPair,
@@ -222,13 +268,32 @@ export async function callJson<S extends z.ZodType>(
   options: { tier?: ModelTier; savingsContext?: { call: RoutingCall; decision: RoutingDecision } } = {},
 ): Promise<z.infer<S>> {
   const tier = options.tier ?? "low";
-  const first = await callLlm(prompt, callType, tier, 1, options.savingsContext);
+  let limits: GenerateOptions | undefined;
+  let first: string;
+  try {
+    first = await callLlm(prompt, callType, tier, 1, options.savingsContext);
+  } catch (err) {
+    if (!(err instanceof OutputTruncatedError)) throw err;
+    const ceiling = truncationRetryCeiling(tier);
+    if (err.limit !== undefined && err.limit >= ceiling) throw truncationError(what, err);
+    limits = { maxOutputTokens: ceiling };
+    try {
+      first = await callLlm(prompt, callType, tier, 1, options.savingsContext, limits);
+    } catch (err2) {
+      throw err2 instanceof OutputTruncatedError ? truncationError(what, err2) : err2;
+    }
+  }
   const checked = checkModelJson(first, schema, what);
   if (checked.ok) return checked.data;
 
   const notice = formatRetryPrompt({ badReply: first, problem: checked.problem });
   const again: string | PromptPair = typeof prompt === "string" ? `${prompt}\n\n${notice}` : { system: prompt.system, user: `${prompt.user}\n\n${notice}` };
-  const second = await callLlm(again, callType, tier, 1, options.savingsContext);
+  let second: string;
+  try {
+    second = await callLlm(again, callType, tier, 1, options.savingsContext, limits);
+  } catch (err) {
+    throw err instanceof OutputTruncatedError ? truncationError(what, err) : err;
+  }
   return parseModelJson(second, schema, what);
 }
 
@@ -247,7 +312,7 @@ export async function classifyGreenfield(
   // ADR-058: a project that documents its own stack/security rules (AGENTS.md etc.)
   // lets planning respect them. Empty when there is no such file.
   const project = buildProjectOnlyPack();
-  for (const n of project.notes) console.log(`  ${n}`);
+  for (const n of project.notes) say(`  ${n}`);
   // AI-04: when the caller knows the project language (preflight chose it), the prompt follows it. Without one the
   // prompt is byte-identical to the one before, so existing callers and goldens are unaffected.
   const lang = opts.language !== undefined ? greenfieldLanguage(opts.language) : undefined;
@@ -298,7 +363,7 @@ export async function refineIntent(
   // ADR-059: one policy decides how much repository context goes in. With
   // defaults and no project context file this is byte-identical to the old inline join.
   const pack = buildContextPack({ instruction: rawInstruction, files: currentFiles });
-  for (const n of pack.notes) console.log(`  ${n}`);
+  for (const n of pack.notes) say(`  ${n}`);
   const prompt = refinePrompt({
     componentId,
     files: pack.filesBlock,
@@ -311,7 +376,7 @@ export async function refineIntent(
 
   const decision = routeTier("intent_refinement");
   if (decision.tier === "low") {
-    console.log(`  [router] ${decision.reason}`);
+    say(`  [router] ${decision.reason}`);
   }
   return callJson(prompt, RefinedIntentSchema, "intent refinement", "intent_refinement", { tier: decision.tier, savingsContext: { call: "intent_refinement", decision } });
 }
@@ -378,7 +443,7 @@ export async function classifyModification(
 ): Promise<ChangeVerdict> {
   // ADR-059 / ADR-058: see refineIntent. Empty project block => identical prompt to before.
   const pack = buildContextPack({ instruction, files: currentFiles });
-  for (const n of pack.notes) console.log(`  ${n}`);
+  for (const n of pack.notes) say(`  ${n}`);
   const neighborFiles = neighbors.length === 0
     ? ""
     : neutralizeInjectionAttempts(neighbors.map((f) => `--- [dependency context: ${f.component_id}] ${f.path} ---\n${f.content}`).join("\n\n")).cleaned.replace(/[\u200B-\u200D\uFEFF]/g, "");
@@ -389,7 +454,7 @@ export async function classifyModification(
   // The default is the low tier it always used; PURIX_TIER_CHANGE_CLASSIFICATION=high pins it up for measurement.
   const decision = routeTier("change_classification");
   const verdict = await callJson(prompt, ChangeVerdictSchema, "change classification", "change_classification", { tier: decision.tier, savingsContext: { call: "change_classification", decision } });
-  markLastCallOperation(verdict.operation);
+  markLastCallOperation(verdict.operation, verdict.confidence);
   return verdict;
 }
 

@@ -26,7 +26,7 @@ const world = (over: Partial<World> = {}): World => ({
   probeResult: { ok: true, provider: "gemini", model: "m-low" }, ...over,
 });
 
-function harness(w: World, answers: Array<string | null>, secrets: string[] = [SECRET], interactive = true) {
+function harness(w: World, answers: Array<string | null>, secrets: string[] = [SECRET], interactive = true, lookup?: StartDeps["lookup"]) {
   const out: string[] = [];
   const err: string[] = [];
   const asked: string[] = [];
@@ -57,6 +57,7 @@ function harness(w: World, answers: Array<string | null>, secrets: string[] = [S
     },
     probe: async (id) => { calls.push(`probe:${id}`); return w.probeResult; },
     runConnect: async () => { calls.push("connect"); return w.connectCode; },
+    ...(lookup ? { lookup } : {}),
   };
   return { io, deps, out, err, asked, calls, storedValues, all: () => [...out, ...err].join("\n") };
 }
@@ -240,5 +241,68 @@ describe("purix start", () => {
     const h = harness(w, ["1", "y", "y"]);
     await runStart(h.io, h.deps);
     expect(h.all()).not.toContain(SECRET);
+  });
+});
+
+describe("purix start: the one package-check question (S2.4)", () => {
+  const lookupDep = (over: { decided?: boolean; defaultYes?: boolean } = {}) => {
+    const saved: string[] = [];
+    return { saved, dep: { decided: () => over.decided ?? false, disclosure: "DISCLOSURE: package names go to the registry.", defaultYes: over.defaultYes ?? false, save: (st: "on" | "off") => { saved.push(st); } } };
+  };
+
+  it("is asked once, after the key check and before the agent step, shows what is sent, and 'y' turns it on", async () => {
+    const l = lookupDep();
+    const h = harness(world(), ["2", "", "y", ""], [SECRET], true, { ...l.dep, save: (st) => { l.saved.push(st); h.calls.push(`lookup:${st}`); } });
+    expect(await runStart(h.io, h.deps)).toBe(0);
+    expect(h.calls).toEqual(["saveDefault:anthropic", "store:ANTHROPIC_API_KEY", "probe:anthropic", "lookup:on", "connect"]);
+    const text = h.all();
+    expect(text).toContain("DISCLOSURE: package names go to the registry.");
+    expect(h.asked.filter((q) => /package/i.test(q)).length).toBe(1);
+    expect(h.asked.find((q) => /package/i.test(q))).toMatch(/names/i);
+    expect(l.saved).toEqual(["on"]);
+  });
+
+  it("'n' is remembered as off", async () => {
+    const l = lookupDep();
+    const h = harness(world(), ["2", "", "n", ""], [SECRET], true, l.dep);
+    await runStart(h.io, h.deps);
+    expect(l.saved).toEqual(["off"]);
+  });
+
+  it("Enter takes the default, and the default is the constant's value: no while the shipped default is off, yes when it is flipped", async () => {
+    const off = lookupDep({ defaultYes: false });
+    void off;
+    const a = lookupDep({ defaultYes: false });
+    const ha = harness(world(), ["2", "", "", ""], [SECRET], true, a.dep);
+    await runStart(ha.io, ha.deps);
+    expect(a.saved).toEqual(["off"]);
+    expect(ha.asked.find((q) => /package/i.test(q))).toContain("[y/N]");
+    const b = lookupDep({ defaultYes: true });
+    const hb = harness(world(), ["2", "", "", ""], [SECRET], true, b.dep);
+    await runStart(hb.io, hb.deps);
+    expect(b.saved).toEqual(["on"]);
+    expect(hb.asked.find((q) => /package/i.test(q))).toContain("[Y/n]");
+  });
+
+  it("is not asked when an answer already exists, and nothing is saved", async () => {
+    const l = lookupDep({ decided: true });
+    const h = harness(world(), ["2", "", ""], [SECRET], true, l.dep);
+    await runStart(h.io, h.deps);
+    expect(h.asked.some((q) => /package/i.test(q))).toBe(false);
+    expect(l.saved).toEqual([]);
+  });
+
+  it("is still asked when the person skips the agent step, which `purix connect` alone would never reach", async () => {
+    const l = lookupDep();
+    const h = harness(world(), ["2", "", "y", "n"], [SECRET], true, l.dep);
+    await runStart(h.io, h.deps);
+    expect(l.saved).toEqual(["on"]);
+    expect(h.calls).not.toContain("connect");
+  });
+
+  it("without the dependency the flow is exactly as before", async () => {
+    const h = harness(world(), ["2", "", ""]);
+    expect(await runStart(h.io, h.deps)).toBe(0);
+    expect(h.asked.some((q) => /package/i.test(q))).toBe(false);
   });
 });

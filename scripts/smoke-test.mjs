@@ -1,6 +1,6 @@
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StdioClientTransport } from "@modelcontextprotocol/sdk/client/stdio.js";
-import { writeFileSync, mkdirSync, mkdtempSync, existsSync, rmSync } from "node:fs";
+import { writeFileSync, mkdirSync, mkdtempSync, existsSync, rmSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -143,9 +143,17 @@ async function main() {
     const res = await client.listTools();
     tools = res.tools ?? [];
     const names = tools.map((t) => t.name).sort();
+    // The number the server's own test asserts (packages/mcp-server/src/live_test.test.ts). A tool that silently disappears
+    // from the list must fail here, not only in a unit test. If the test file cannot be read, only "more than zero" is judged.
+    let expected = null;
+    try {
+      const t = readFileSync(join(repoRoot, "packages", "mcp-server", "src", "live_test.test.ts"), "utf8");
+      const m = /expect\(toolNames\)\.toHaveLength\((\d+)\)/.exec(t);
+      expected = m ? Number(m[1]) : null;
+    } catch { /* judged below as "more than zero" */ }
     log(
-      `Tool discovery (found ${tools.length})`,
-      tools.length > 0,
+      `Tool discovery (found ${tools.length}${expected === null ? "" : `, expected ${expected}`})`,
+      tools.length > 0 && (expected === null || tools.length === expected),
       names.join("\n"),
     );
   } catch (err) {

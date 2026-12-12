@@ -15,6 +15,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { DatabaseSync } from "node:sqlite";
+import { expect } from "expect";
 import { safeRmSync } from "@purix/core/platform/fs_retry";
 
 const require = createRequire(import.meta.url);
@@ -80,7 +81,8 @@ export interface AuditRow {
 
 export interface Project {
   dir: string;
-  run(args: string[], env?: Record<string, string>): Promise<RunResult>;
+  /** `input` is typed into the process's stdin (the answers to its questions) and stdin is then closed. Without it stdin stays open, as before. */
+  run(args: string[], env?: Record<string, string>, cwd?: string, input?: string): Promise<RunResult>;
   greet(): string;
   overrideAudits(): AuditRow[];
   cleanup(): void;
@@ -105,12 +107,13 @@ export async function makeProject(model: FakeModel, opts: { withTest?: boolean }
   };
   delete baseEnv.PURIX_COST_CEILING_USD;
 
-  const run = (args: string[], env: Record<string, string> = {}, cwd = dir): Promise<RunResult> =>
+  const run = (args: string[], env: Record<string, string> = {}, cwd = dir, input?: string): Promise<RunResult> =>
     new Promise((resolve) => {
       const child = spawn(process.execPath, ["--import", TSX, CLI_ENTRY, ...args], { cwd, env: { ...baseEnv, ...env } });
       let out = "";
       child.stdout.on("data", (d) => (out += d));
       child.stderr.on("data", (d) => (out += d));
+      if (input !== undefined) child.stdin.end(input);
       const timer = setTimeout(() => child.kill("SIGKILL"), 120_000);
       child.on("close", (status) => {
         clearTimeout(timer);
@@ -176,4 +179,30 @@ export async function makeProject(model: FakeModel, opts: { withTest?: boolean }
     },
     cleanup: () => safeRmSync(root),
   };
+}
+
+/** Runs the real CLI with stdout and stderr kept apart (Project.run joins them), for tests of `--json`, where stdout must hold one document and nothing else.
+ *  `autoConfirm` "" means nobody can answer a question. Moved here from action_json.process.test.ts so that every `--json` process test shares one runner. */
+export function runSeparate(p: Project, args: string[], autoConfirm: "1" | "" = "1"): Promise<{ status: number | null; stdout: string; stderr: string }> {
+  const env = { ...process.env, PURIX_USER_DIR: join(dirname(p.dir), "user"), FAKE_KEY: "sk-fake", NODE_ENV: "test", AUTO_CONFIRM: autoConfirm, PURIX_LLM_PROVIDER: "custom", NO_COLOR: "1" };
+  return new Promise((resolve) => {
+    const child = spawn(process.execPath, ["--import", TSX, CLI_ENTRY, ...args], { cwd: p.dir, env });
+    let stdout = "";
+    let stderr = "";
+    child.stdout.on("data", (d) => (stdout += d));
+    child.stderr.on("data", (d) => (stderr += d));
+    child.stdin.end("");
+    const timer = setTimeout(() => child.kill("SIGKILL"), 120_000);
+    child.on("close", (status) => {
+      clearTimeout(timer);
+      resolve({ status, stdout, stderr });
+    });
+  });
+}
+
+/** stdout must be exactly one JSON document, written the way `emitJson` writes it. Returns the parsed document. */
+export function onlyDocument(stdout: string): unknown {
+  const doc = JSON.parse(stdout) as unknown;
+  expect(stdout).toBe(`${JSON.stringify(doc, null, 2)}\n`);
+  return doc;
 }

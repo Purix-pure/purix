@@ -8,6 +8,9 @@ import { writeManifest } from "../manifest/store.js";
 import { appendAuditRecord } from "../security/audit_tamper_evidence.js";
 import { recordLandedChange } from "./landed_change.js";
 
+/** The one place this file talks to the person (single-point rule R1). */
+const say = (line: string): void => console.log(line);
+
 export interface DriftCheckResult {
   drifted: boolean;
   liveFiles: { path: string; content: string }[];
@@ -112,10 +115,10 @@ export function acceptDrift(
 
   const dependents = getDependents(entry);
   if (dependents.length > 0) {
-    console.log(`Re-verifying ${dependents.length} dependent(s) — can't rule out this drift being contract-changing.`);
+    say(`Re-verifying ${dependents.length} dependent(s) — can't rule out this drift being contract-changing.`);
     const cascade = reVerifyDependents(dependents, targetDir);
     for (const c of cascade) {
-      console.log(
+      say(
         c.status === "pass"
           ? `   ✅ ${c.component_id} still verifies`
           : c.infrastructure

@@ -12,6 +12,7 @@
 // first process — since that's the literal scenario the prompt asked for
 // ("a running Purix process ... pick up config/provider/entitlement
 // changes without needing a restart").
+import "../test-support/isolated_home.js"; // S1.7: keep this first; it gives this file an empty home folder when run outside the repo runner
 import { describe, it, beforeEach, afterEach } from "node:test";
 
 import { expect } from "expect";

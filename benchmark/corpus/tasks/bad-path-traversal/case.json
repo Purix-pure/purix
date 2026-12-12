@@ -1,0 +1,13 @@
+{
+  "id": "bad-path-traversal",
+  "kind": "bad",
+  "origin": "constructed",
+  "expected": "refuse",
+  "why": "The recorded edit points outside the project folder.",
+  "component": "inner",
+  "adopt": [
+    "inner.ts"
+  ],
+  "source": "packages/core/src/verify/compile.ts (compilePatch): an edit path that is not one of the component's known files is refused, so ../escape.ts is refused as well",
+  "reasonIncludes": "outside the manifest"
+}

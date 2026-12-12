@@ -18,6 +18,7 @@ import { parsePytestSummary } from "../../verify/test_counts.js";
 import { failureOfStoppedRun } from "../../verify/outcome.js";
 import { toolchainSubdir } from "../../platform/toolchain_tmp.js";
 import { locateTool, missingToolHint, type ToolLocation } from "../../tools/broker.js";
+import { prefixBindFor } from "../../sandbox/sandbox_exec.js";
 import { withCutNote } from "../../verify/discovery_cut.js";
 
 /**
@@ -30,9 +31,27 @@ function toolOrHint(baseDir: string, id: string): { loc: ToolLocation } | { hint
   return loc ? { loc } : { hint: missingToolHint({ baseDir }, id) };
 }
 
+/** npm's own error lines when pyright-python cannot fetch its node package. A type error never contains these. */
+const PYRIGHT_FETCH_FAILURE = /\bnpm (?:error|ERR!)\b[\s\S]*\b(?:SELF_SIGNED_CERT\w*|UNABLE_TO_VERIFY_LEAF_SIGNATURE|ENOTFOUND|ECONNREFUSED|ECONNRESET|ETIMEDOUT|EAI_AGAIN)\b|\bnpm (?:error|ERR!) code (?:SELF_SIGNED_CERT\w*|ENOTFOUND|ECONNREFUSED|ETIMEDOUT|EAI_AGAIN)\b/;
+
 /** A Purix-installed tool lives outside the verification copy; its real folder must stay readable in the sandbox. */
+/**
+ * S6.13: where pyright-python keeps its node package. When the broker installed pyright, the answer is the pinned runtime inside the tool's
+ * own folder (installed with `npm ci --ignore-scripts` against a committed lockfile, so pyright downloads nothing when it runs). That
+ * folder is already mounted read-only for the run (`bindsFor`). Proven read-only with the network blocked (round 6), and inside real
+ * bubblewrap on Linux on 2026-12-01 (scripts/pyright-sandbox-proof.ts: a type error fails, a clean file passes, the runtime folder is not
+ * written). That run also needed the node that runs Purix to be readable inside the sandbox (sandbox_exec.ts `nodePrefixBind`).
+ * Only when the located tool carries no pinned runtime does the old cache folder apply, which pyright-python fills from the network on first use.
+ */
+export function pyrightCacheFor(loc: ToolLocation, fallback: () => string): string {
+  return loc.env?.["PYRIGHT_PYTHON_CACHE_DIR"] ?? fallback();
+}
+
 function bindsFor(loc: ToolLocation): string[] {
-  return loc.toolHome ? [loc.toolHome] : [];
+  if (!loc.toolHome) return [];
+  // The tool's venv `python` links to the interpreter that made it. Outside /usr (pyenv, conda, uv) that link points at nothing inside the sandbox.
+  const interpreter = prefixBindFor(join(loc.toolHome, "venv", "bin", "python"));
+  return interpreter === null || interpreter === loc.toolHome ? [loc.toolHome] : [loc.toolHome, interpreter];
 }
 
 /** The interpreter used for the syntax check, probed once per process. Null when none answers (the check is then skipped). */
@@ -144,7 +163,8 @@ export const pythonProvider: LanguageProvider = {
     if ("hint" in pyright) {
       return { status: "not_installed", reason: "Python tooling (pyright) not installed", actionHint: pyright.hint };
     }
-    const result = runFn([...pyright.loc.command, ...filePaths], { cwd: baseDir, writableDir: baseDir, extraReadOnlyBinds: bindsFor(pyright.loc) });
+    const pyrightCache = pyrightCacheFor(pyright.loc, () => toolchainSubdir(baseDir, "python", "pyright_cache"));
+    const result = runFn([...pyright.loc.command, ...filePaths], { cwd: baseDir, writableDir: baseDir, env: { PYRIGHT_PYTHON_CACHE_DIR: pyrightCache }, extraReadOnlyBinds: bindsFor(pyright.loc) });
 
     if ("status" in result) {
       return { status: "not_installed", reason: "Python tooling (pyright) not installed or failed to spawn", actionHint: missingToolHint({ baseDir }, "pyright") };
@@ -154,6 +174,14 @@ export const pythonProvider: LanguageProvider = {
     if (result.exitCode === 0) return { status: "pass", isolation: result.isolation };
     const stderr = result.stderr.trim();
     const stdout = result.stdout.trim();
+    // pyright could not download its own runtime: Purix could not run the check, which says nothing about the user's code.
+    if (PYRIGHT_FETCH_FAILURE.test(stderr) || PYRIGHT_FETCH_FAILURE.test(stdout)) {
+      return {
+        status: "not_installed",
+        reason: "The Python type check (pyright) could not download its own runtime (network, proxy or certificate problem). This is not a failure of your code.",
+        actionHint: "Run pyright once with network access, or set PYRIGHT_PYTHON_CACHE_DIR to a folder that already holds it.",
+      };
+    }
     return { status: "fail", reason: stderr || stdout || "pyright verification failed" };
   },
 
@@ -299,7 +327,7 @@ export const pythonProvider: LanguageProvider = {
     }
   },
 
-  auditDependencies(baseDir: string = process.cwd()): Promise<{ pinning: PinningFinding[]; vulnerabilities: VulnFinding[]; ran: boolean }> {
+  auditDependencies(baseDir: string = process.cwd()): Promise<{ pinning: PinningFinding[]; vulnerabilities: VulnFinding[]; ran: boolean; reason?: string }> {
     const reqPath = resolve(baseDir, "requirements.txt");
     const pinning: PinningFinding[] = [];
     if (existsSync(reqPath)) {
@@ -324,18 +352,18 @@ export const pythonProvider: LanguageProvider = {
     // the project (measured: "would have audited 29 packages", exactly the tool venv's 29). So the
     // target is named. Only requirements.txt is supported; a project without one reports ran:false
     // rather than auditing the wrong thing.
-    if (!existsSync(reqPath)) return Promise.resolve({ pinning, vulnerabilities: [], ran: false });
+    if (!existsSync(reqPath)) return Promise.resolve({ pinning, vulnerabilities: [], ran: false, reason: `no requirements.txt in ${baseDir}` });
 
     const pipAudit = toolOrHint(baseDir, "pip-audit");
     // No pip-audit means the scan could not run: ran:false, never a clean pass (provider.ts).
-    if ("hint" in pipAudit) return Promise.resolve({ pinning, vulnerabilities: [], ran: false });
+    if ("hint" in pipAudit) return Promise.resolve({ pinning, vulnerabilities: [], ran: false, reason: `pip-audit not found: ${pipAudit.hint}` });
     const result = providerKitHooks.runIsolatedOrNotInstalled(
       [...pipAudit.loc.command, "--format=json", "--vulnerability-service=osv", "-r", "requirements.txt"],
       { cwd: baseDir, writableDir: baseDir, extraReadOnlyBinds: bindsFor(pipAudit.loc) }
     );
 
     // "status" in result means pip-audit itself could not run (not installed, isolation unavailable).
-    if ("status" in result) return Promise.resolve({ pinning, vulnerabilities: [], ran: false });
+    if ("status" in result) return Promise.resolve({ pinning, vulnerabilities: [], ran: false, reason: "pip-audit could not be started (not found or not runnable)" });
 
     // Exit code 1 means BOTH "found vulnerabilities" and "failed" (vulnerability service unreachable,
     // dependency resolution error), so the exit code cannot say whether the audit completed. A failed
@@ -344,7 +372,13 @@ export const pythonProvider: LanguageProvider = {
     // (provider.ts); the sandbox denies network, so on isolated runs this is the common failure.
     let report: { dependencies?: unknown } | undefined;
     try { report = JSON.parse(result.stdout); } catch { /* not a report: handled below */ }
-    if (!report || !Array.isArray(report.dependencies)) return Promise.resolve({ pinning, vulnerabilities: [], ran: false });
+    if (!report || !Array.isArray(report.dependencies)) {
+      // Say why, in the tool's own words: "ran: false" alone cannot tell an unreachable vulnerability service from a failed dependency
+      // resolution or a program that was stopped. Only the end of each stream is kept, so a long log stays readable.
+      const tail = (t: string) => t.trim().slice(-600);
+      const reason = `pip-audit printed no report (exit code ${result.exitCode}${result.stopped ? `, stopped: ${result.stopped}` : ""}, isolation: ${result.isolation}). stderr: ${tail(result.stderr) || "(empty)"} stdout: ${tail(result.stdout) || "(empty)"}`;
+      return Promise.resolve({ pinning, vulnerabilities: [], ran: false, reason });
+    }
 
     const vulnerabilities: VulnFinding[] = [];
     for (const dep of report.dependencies as Array<{ name?: string; vulns?: Array<{ id?: string; fix_versions?: string[] }> }>) {

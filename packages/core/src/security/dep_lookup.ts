@@ -25,7 +25,7 @@ import { netFetch } from "../platform/net.js";
 import { purixEnv } from "../platform/env.js";
 import { resolveSafePath } from "../gates/path_guard.js";
 import { isLockfile } from "./lock_parsers.js";
-import { storedLookupApplies } from "./dep_lookup_setting.js";
+import { existenceOnByDefault, storedLookupApplies } from "./dep_lookup_setting.js";
 import { isDependencyFile, isRegistrySpec, manifestDelta, type DepPair, type RegistryVerdict } from "./dep_delta.js";
 
 export interface DepLookupMode {
@@ -35,9 +35,18 @@ export interface DepLookupMode {
 
 /** PURIX_DEP_LOOKUP: "all" (or "1", "on", "true") = both; "osv" or "registry" = one; anything else, or unset = off. Comma lists work ("osv,registry"). */
 export function depLookupMode(): DepLookupMode {
-  const raw = (purixEnv("PURIX_DEP_LOOKUP") ?? "").trim().toLowerCase();
+  return lookupModeFrom(purixEnv("PURIX_DEP_LOOKUP"), storedLookupApplies(), existenceOnByDefault());
+}
+
+/**
+ * The pure rule behind depLookupMode, with its two inputs passed in (the variable's text, and whether the stored answer applies now), so
+ * `purix doctor` can ask the same question about an injected environment and cannot drift from what the gate really does.
+ */
+export function lookupModeFrom(variable: string | undefined, storedApplies: boolean, existenceByDefault = false): DepLookupMode {
+  const raw = (variable ?? "").trim().toLowerCase();
   // No variable: the answer stored by `purix lookup on` (or the one-time question) decides, except in CI. See dep_lookup_setting.ts.
-  if (raw === "") return storedLookupApplies() ? { osv: true, registry: true } : { osv: false, registry: false };
+  // Nothing stored and no variable: off, unless the shipped default (S2.4, off until D7 is ratified) gives the existence check alone.
+  if (raw === "") return storedApplies ? { osv: true, registry: true } : { osv: false, registry: existenceByDefault };
   const parts = raw.split(/[\s,]+/).filter(Boolean);
   if (parts.some((p) => ["all", "1", "on", "true", "yes"].includes(p))) return { osv: true, registry: true };
   return { osv: parts.includes("osv"), registry: parts.includes("registry") };

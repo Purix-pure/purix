@@ -7,6 +7,7 @@
 //
 // What this does NOT claim: the project's OWN node_modules (its tsc, eslint, test runner) are still used first, by design (a
 // project's own tools are first-class). They run isolated; they are not Purix's tools. See sandbox/tool_run.ts.
+import "../test-support/isolated_home.js"; // S1.7: keep this first; it gives this file an empty home folder when run outside the repo runner
 import { describe, it } from "node:test";
 import { expect } from "expect";
 import { existsSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";

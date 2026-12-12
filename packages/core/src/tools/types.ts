@@ -11,11 +11,15 @@
 export type ToolGroup = "language" | "testing" | "coding" | "maintenance";
 
 /** What a caller needs done. Callers ask for a capability, never for a tool name. */
-export type Capability = "type-check" | "run-tests" | "lint" | "dep-audit";
+export type Capability = "type-check" | "run-tests" | "lint" | "dep-audit" | "code-scan";
 
 export type Platform = "linux" | "darwin" | "win32";
 
-export type InstallMethod = "pip-venv" | "npm-ci";
+/**
+ * pip-venv and npm-ci install from a registry through a hashed lock. release-binary (round 5, S4.10) downloads one pinned URL per
+ * platform and CPU, checks the sha256 and the size pinned in the catalog lock, and unpacks one named member into the tool folder.
+ */
+export type InstallMethod = "pip-venv" | "npm-ci" | "release-binary";
 
 export interface CatalogEntry {
   id: string;
@@ -47,6 +51,29 @@ export interface CatalogEntry {
   files: Record<string, string>;
   /** sha256 over `files` (see hashLockFiles in catalog.ts). */
   lockSha256: string;
+  /**
+   * pip-venv only (round 5, S4.10 / pyright): the npm package the Python tool downloads for itself the first time it runs (pyright-python
+   * fetches `pyright` from npm). It is installed at install time from the entry's own `runtime.package.json` and
+   * `runtime.package-lock.json` (sha512 integrity, `npm ci --ignore-scripts`) into a cache folder the tool is pointed at, so nothing is
+   * downloaded when the tool runs.
+   */
+  npmRuntime?: { package: string; version: string };
+}
+
+/** release-binary: what `files["release.lock.json"]` holds (see tools/release_lock.ts). One asset per "<platform>-<arch>". */
+export interface ReleaseAsset {
+  url: string;
+  /** Lower-case hex sha256 of the downloaded file, computed by Purix's own download check. */
+  sha256: string;
+  /** Exact byte length of the download. A shorter or longer file is refused even if it were to hash the same. */
+  size: number;
+  archive: "raw" | "tar.gz" | "zip";
+  /** For tar.gz and zip: the one member to unpack (a relative path inside the archive). Ignored for raw. */
+  member?: string;
+}
+export interface ReleaseLock {
+  schema: 1;
+  assets: Record<string, ReleaseAsset>;
 }
 
 export interface ToolNeed {
@@ -128,4 +155,10 @@ export type RefusalReason =
   | "no-consent-gate"
   | "audit-unavailable"
   | "state-corrupt"
-  | "unknown-request";
+  | "unknown-request"
+  /** release-binary: the download could not be completed (network, status, over the size limit). Infrastructure. */
+  | "download-failed"
+  /** release-binary: the download's sha256 or size is not the one pinned in the catalog lock. The file is deleted and nothing is unpacked. */
+  | "download-mismatch"
+  /** release-binary: the archive does not hold the pinned member, holds it as something other than a plain file, or cannot be read. */
+  | "unpack-failed";

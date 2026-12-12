@@ -28,9 +28,11 @@ type CommandSpec = {
 
 const publicCommandTree: CommandSpec[] = [
   { name: "create", syntax: "create <name>", options: ["--dry-run"] },
-  { name: "modify", syntax: "modify <componentId> <instruction>", options: ["--override-budget", "--override-security", "--override-trust", "--dry-run"] },
+  { name: "modify", syntax: "modify <componentId> <instruction>", options: ["--override-budget", "--override-security", "--override-trust", "--override-coverage", "--dry-run"] },
   { name: "adopt", syntax: "adopt <fileOrSymbol>" },
-  { name: "change", syntax: "change <intent>", options: ["--component", "--override-budget", "--override-security", "--override-trust", "--dry-run"] },
+  { name: "undo", syntax: "undo <component>", options: ["--dry-run"] },
+  { name: "waive", syntax: "waive", options: [] },
+  { name: "change", syntax: "change [intent]", options: ["--component", "--steps", "--override-budget", "--override-security", "--override-trust", "--override-coverage", "--dry-run"] },
   { name: "ingest", syntax: "ingest <componentId> <diffFile>", options: ["--agent"] },
   { name: "delete", syntax: "delete <componentId>", options: ["--force", "--files"] },
   // COMMAND-SURFACE FIX (2026-09-22 CLI/MCP command-standard pass): these
@@ -260,9 +262,10 @@ describe("Purix CLI integration contract", () => {
       for (const args of [["--help"], []]) {
         const result = runCli(args, cwd);
         expect(result.output).toContain("Start here:");
-        expect(result.output).toContain("change [options] <intent>");
+        expect(result.output).toContain("change [options] [intent]");
         expect(result.output).toContain("connect [options] [agent]");
-        expect(result.output).toContain("create [options] <name>");
+        // S1.5: `create` and `modify` still run (see the command tree above) but are hidden from the listing; `change` is the front door.
+        expect(result.output).not.toContain("create [options] <name>");
         expect(result.output).toContain("mcp-serve");
         expect(result.output).not.toContain("--all");
         expect(result.output.indexOf("connect [options]")).toBeLessThan(result.output.indexOf("mcp-serve"));

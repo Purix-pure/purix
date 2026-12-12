@@ -1,0 +1,13 @@
+# Handoff: merge of N1b, N2 and W into merged base 7 (2026-12-01)
+
+Start: `packages.zip` + merged base 6, then `purix-R6-N1b-overlay.zip`, `purix-R5-N2-changed-files.zip` and the round 6 W zip. The re-uploaded T zip and T handoff were byte-identical to what base 6 already holds.
+
+One code change by the merger, in `packages/core/src/entrypoints/change_set_land.ts`. N2 built the door (`purix change --steps`) with a modify-only default lander, and N1 built `landVerifiedChangeSet` for modify, create and adopt. The default lander now calls N1's landing, then records the create verification and memory for each created component after a successful landing. A refused landing records nothing, and a failing extra only reports. `change_set_land.test.ts` was rewritten (8 tests). In `change_steps.process.test.ts` the "create refused before a model call" test became a real-process mixed set: modify plus adopt lands, `status` shows the adopted file, `check` is clean, `undo` restores the modified file and untracks the adopted one (file left on disk), `check` is clean again. README, the `--steps` option text and the header of `change_steps.ts` describe create and adopt steps and say that undo refuses a set that added a component (decision D11 is open).
+
+Other merge edits: `python_tools_broker.test.ts` is W's version plus N2's isolated-home import; exports regenerated (134 subpaths); single-point baseline lowered (R1=75); changelog fragments R5-N2, R6-N1b and R6-W folded into `docs/compliance/CHANGELOG.md`.
+
+Ran on the merged tree (Linux, faked model): typecheck and build in order core, mcp-server, cli, clean; all repo guards pass; core suite with the repo's runner: 4,433 tests, 4,430 pass, 0 fail, 3 skipped, second pass 19 of 19; mcp-server 191 of 191; cli 506 of 506; ESLint on the 65 new and changed TypeScript files: 0 errors, 38 warnings (`no-explicit-any` in tests).
+
+Not run: a create step through the real CLI process (only unit tests with injected landing plus N1's landing tests), `--override-budget`, `--override-security` and `--override-trust` through `--steps` in a real process, a lifted coverage block end to end, speed gates, Windows, macOS, bubblewrap (S6.13 is code only), a real model, Gitleaks, OSV-Scanner, `release-binary` against a real host.
+
+Open from N2: A (MCP has no override parameter, the `mcp_no_override_args` rule forbids it), B (naming), C (receipt for a set says "no passing verification recorded"), D (protection summary printed twice). Open from N1b: D11, create-step undo copies, receipt wording when the last step is untrack or adopt. Open from W: S6.12 needs release-host access; S6.10 (waivers wiring) is now unblocked because N2's summary line is merged.

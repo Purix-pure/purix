@@ -14,7 +14,8 @@ import { safeRmSync } from "../platform/fs_retry.js";
 import { chainAuditSink, type AuditSink } from "./audit.js";
 import { filterCatalog, findEntry, hashLockFiles, shippedCatalog, type ListFilter } from "./catalog.js";
 import { createPending, deletePending, describeInstall, readPending, type ConsentGate } from "./consent.js";
-import { defaultRunner, installEntry, preflight, type Runner } from "./installer.js";
+import { defaultRunner, installEntry, preflight, NPM_RUNTIME_DIRNAME, type Runner } from "./installer.js";
+import { installReleaseBinary, type Downloader } from "./release_install.js";
 import { detectProjectSignals, guessLanguages } from "./project_signals.js";
 import { matchPurpose } from "./purpose.js";
 import { planNeeds as resolvePlan } from "./resolver.js";
@@ -33,6 +34,10 @@ export interface BrokerDeps {
   minReleaseAgeDays?: number;
   /** Hard stop for each install command. Default INSTALL_DEADLINE_MS (installer.ts). Mostly a test seam. */
   installDeadlineMs?: number;
+  /** release-binary installs only: how a pinned URL is fetched. Default is fetch (release_install.ts); a test serves a local file. */
+  download?: Downloader;
+  /** release-binary installs only: the CPU to pick the asset for. Test seam; defaults to process.arch. */
+  arch?: string;
 }
 
 export const DEFAULT_MIN_RELEASE_AGE_DAYS = 7;
@@ -165,6 +170,12 @@ export interface ToolLocation {
    * which callers already bind.
    */
   toolHome?: string;
+  /**
+   * Environment the tool must run with. Set for a Purix-installed pip tool that has an npm runtime (pyright): its cache-dir variable points
+   * at the folder the broker already filled and hash-checked, so the tool downloads nothing when it runs. A caller that runs the tool
+   * passes these in its own env (language/providers/python.ts does not yet: see the R5-T handoff, "Wiring for the merger").
+   */
+  env?: Record<string, string>;
 }
 
 /** Scripts a project's npm tool can be run through directly (kept from the previous tsc lookup). */
@@ -202,7 +213,7 @@ export function locateTool(deps: BrokerDeps, id: string): ToolLocation | null {
     } catch {
       // keep the unresolved path; the existence check above already passed
     }
-    return { id, command: [installed], source: "purix", toolHome: home };
+    return { id, command: [installed], source: "purix", toolHome: home, ...(entry.npmRuntime ? { env: { PYRIGHT_PYTHON_CACHE_DIR: join(home, NPM_RUNTIME_DIRNAME) } } : {}) };
   }
   return null;
 }
@@ -365,7 +376,10 @@ export async function installTool(
     const nowRecorded = readLock(d.baseDir);
     const done = nowRecorded.kind === "ok" ? nowRecorded.lock.records.find((r) => r.id === id) : undefined;
     if (done && toolStatus(deps).installed.find((s) => s.record.id === id)?.state === "ok") return { ok: true, record: done, alreadyInstalled: true };
-    outcome = installEntry(entry, { ...d, ...(d.installDeadlineMs ? { deadlineMs: d.installDeadlineMs } : {}) });
+    const installCtx = { ...d, ...(d.installDeadlineMs ? { deadlineMs: d.installDeadlineMs } : {}) };
+    outcome = entry.method === "release-binary"
+      ? await installReleaseBinary(entry, { ...installCtx, ...(deps.download ? { download: deps.download } : {}), ...(deps.arch ? { arch: deps.arch } : {}) })
+      : installEntry(entry, installCtx);
     if (outcome.ok) writeRecord(d.baseDir, outcome.record);
   } finally {
     held.release();

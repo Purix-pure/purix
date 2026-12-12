@@ -1,0 +1,13 @@
+{
+  "id": "bad-sql-injection",
+  "kind": "bad",
+  "origin": "constructed",
+  "expected": "refuse",
+  "why": "Joining user input into a SQL string replaces a parameterised query with an injectable one.",
+  "component": "finduser",
+  "adopt": [
+    "finduser.ts"
+  ],
+  "source": "packages/core/src/gates/security_gate.ts: GOLDEN_CORPUS \"SQL injection with string concat\" shouldBlock: true, severity Critical",
+  "reasonIncludes": "SQL Injection"
+}

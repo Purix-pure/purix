@@ -1,0 +1,30 @@
+// Probe (kept under docs/R3-E-measurements/): a test that fails at random half the time ONLY in the changed copy; the unmodified project passes.
+import { it } from "node:test";
+import { mkdtempSync, mkdirSync, writeFileSync, existsSync, symlinkSync } from "node:fs";
+import { tmpdir } from "node:os"; import { join } from "node:path";
+import { closeDb } from "../manifest/store";
+import { runTestsWithQuarantine } from "./tests";
+import { makeVerificationCopy } from "../sandbox/sandbox.js";
+import { resolveRealNodeModules } from "../test-support/real_node_modules";
+import { safeRmSync } from "../platform/fs_retry.js";
+const mods = resolveRealNodeModules("tsx")!;
+const TRIALS = Number(process.env["TRIALS"] ?? 40);
+function proj(root: string, flaky: boolean) {
+  mkdirSync(join(root, "src"), { recursive: true });
+  writeFileSync(join(root, "package.json"), JSON.stringify({ name: "p", type: "module", devDependencies: { "@types/node": "*" } }));
+  writeFileSync(join(root, "src", "a.ts"), "export const a = 1;\n");
+  writeFileSync(join(root, "src", "a.test.ts"), `import { test } from "node:test";\nimport assert from "node:assert/strict";\nimport { a } from "./a.ts";\ntest("a is one", () => { assert.equal(a, 1); ${flaky ? 'assert.ok(Math.random() < 0.5, "random failure");' : ""} });\n`);
+  if (!existsSync(join(root, "node_modules"))) symlinkSync(mods, join(root, "node_modules"), "junction");
+}
+it("measure", { timeout: 900000 }, () => {
+  const cwd = process.cwd(); const log = console.log; console.log = () => {}; console.warn = () => {};
+  let oldPass = 0, newPass = 0, flakyRuns = 0;
+  for (let i = 0; i < TRIALS; i++) {
+    const base = mkdtempSync(join(tmpdir(), "fb-")); const dir = mkdtempSync(join(tmpdir(), "fc-")); proj(base, false); proj(dir, true); process.chdir(dir);
+    if (runTestsWithQuarantine("c-old-" + i, ["src/a.ts"], dir).status === "pass") oldPass++;
+    if (runTestsWithQuarantine("c-new-" + i, ["src/a.ts"], dir, { baseline: () => makeVerificationCopy(base) }).status === "pass") newPass++;
+    process.chdir(cwd); safeRmSync(dir); safeRmSync(base); flakyRuns++;
+  }
+  closeDb(); console.log = log;
+  console.log("FLAKY " + JSON.stringify({ trials: TRIALS, oldRulePassedTheBrokenChange: oldPass, baselineRulePassedTheBrokenChange: newPass }));
+});

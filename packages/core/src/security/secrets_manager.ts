@@ -21,6 +21,9 @@ import { randomBytes, createCipheriv, createDecipheriv } from "node:crypto";
 import { createFileExclusive, writeFileAtomic } from "../platform/atomic_write.js";
 import { purixDir } from "../platform/layout.js";
 
+/** The one place this file talks to the person (single-point rule R1). Same stream as before: stderr. */
+const say = (line: string): void => console.warn(line);
+
 const ROTATION_WARN_DAYS = 90;
 
 interface SecretRecord {
@@ -58,7 +61,8 @@ function encrypt(plaintext: string, key: Buffer) {
 }
 
 function decrypt(record: SecretRecord, key: Buffer): string {
-  const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(record.iv, "base64"));
+  // authTagLength pins the tag to the 16 bytes encrypt() always writes, so a record whose tag was cut short is refused instead of checked more weakly.
+  const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(record.iv, "base64"), { authTagLength: 16 });
   decipher.setAuthTag(Buffer.from(record.auth_tag, "base64"));
   const decrypted = Buffer.concat([decipher.update(Buffer.from(record.ciphertext, "base64")), decipher.final()]);
   return decrypted.toString("utf-8");
@@ -91,7 +95,7 @@ export function ensureSecretFilesGitignored(baseDir: string, filenames: string[]
     const header = present.has("# Purix secrets — never commit") ? "" : `# Purix secrets — never commit${eol}`;
     // The user's own .gitignore: a plain truncate-and-write that is interrupted would lose their rules.
     writeFileAtomic(gitignorePath, `${existing}${prefix}${header}${missing.join(eol)}${eol}`);
-    console.warn(`  [secrets] added ${missing.join(", ")} to ${gitignorePath} so they can't be committed by accident.`);
+    say(`  [secrets] added ${missing.join(", ")} to ${gitignorePath} so they can't be committed by accident.`);
     return missing;
   } catch {
     return [];
@@ -145,7 +149,7 @@ export function createSecretsStore(baseDir: string, storeFilename = "secrets.enc
     } catch {
       // best-effort — not every filesystem honors this (notably Windows)
     }
-    console.warn(
+    say(
       `  [secrets] generated a new master key at ${masterKeyPath}. This file decrypts every ` +
         `secret Purix stores here — back it up somewhere safe and NEVER commit it.`
     );

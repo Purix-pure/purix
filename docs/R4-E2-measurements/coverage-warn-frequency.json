@@ -1,0 +1,833 @@
+{
+  "sample": [
+    {
+      "name": "toolz",
+      "url": "https://github.com/pytoolz/toolz",
+      "deselect": [
+        "toolz/tests/test_package.py::test_has_version"
+      ]
+    },
+    {
+      "name": "cachetools",
+      "url": "https://github.com/tkem/cachetools"
+    },
+    {
+      "name": "boltons",
+      "url": "https://github.com/mahmoud/boltons"
+    }
+  ],
+  "tips": {
+    "toolz": "451af60dec590a6010e2babdbf391ea8f815122f",
+    "cachetools": "321a3b6bbece97b4b40ac92e72267067aad474d3",
+    "boltons": "d31d821d56c8f7756af9c30a864077f2e5855321"
+  },
+  "measuredOn": "2026-11-29",
+  "commitsPerRepo": 15,
+  "perRepo": [
+    {
+      "repo": "toolz",
+      "commits": 15,
+      "measured": 5,
+      "noTestSelected": 0,
+      "testsFailedOrNoReport": 6,
+      "warnFired": 2,
+      "under75": 2,
+      "under90": 2
+    },
+    {
+      "repo": "cachetools",
+      "commits": 15,
+      "measured": 13,
+      "noTestSelected": 2,
+      "testsFailedOrNoReport": 0,
+      "warnFired": 0,
+      "under75": 0,
+      "under90": 0
+    },
+    {
+      "repo": "boltons",
+      "commits": 15,
+      "measured": 14,
+      "noTestSelected": 0,
+      "testsFailedOrNoReport": 0,
+      "warnFired": 4,
+      "under75": 1,
+      "under90": 3
+    }
+  ],
+  "total": {
+    "commits": 45,
+    "measured": 32,
+    "warnFired": 6,
+    "under75": 3,
+    "under90": 5,
+    "noTestSelected": 2
+  },
+  "rows": [
+    {
+      "repo": "toolz",
+      "sha": "d2eba0374a",
+      "subject": "Fix interpose([]) raising StopIteration (#635)",
+      "changedFiles": [
+        "toolz/itertoolz.py"
+      ],
+      "tests": 28,
+      "testChangedToo": true,
+      "status": "measured",
+      "measuredLines": 4,
+      "linesNoTestRan": 0,
+      "share": 1,
+      "warn": false,
+      "under75": false,
+      "under90": false
+    },
+    {
+      "repo": "toolz",
+      "sha": "55ce42dc3b",
+      "subject": "Support Python 3.15 and refresh dev tooling (#636)",
+      "changedFiles": [
+        "toolz/functoolz.py"
+      ],
+      "tests": 28,
+      "testChangedToo": false,
+      "status": "measured",
+      "measuredLines": 0,
+      "linesNoTestRan": 0,
+      "warn": false,
+      "under75": false,
+      "under90": false
+    },
+    {
+      "repo": "toolz",
+      "sha": "a1e25cbd2c",
+      "subject": "Expose combined `__annotations__` on composed functions (#496) (#634)",
+      "changedFiles": [
+        "toolz/functoolz.py"
+      ],
+      "tests": 28,
+      "testChangedToo": true,
+      "status": "measured",
+      "measuredLines": 48,
+      "linesNoTestRan": 17,
+      "share": 0.65,
+      "warn": true,
+      "under75": true,
+      "under90": true
+    },
+    {
+      "repo": "toolz",
+      "sha": "d287360581",
+      "subject": "Add frozendict signature (Python 3.15 compatibility) (#624)",
+      "changedFiles": [
+        "toolz/_signatures.py"
+      ],
+      "tests": 28,
+      "testChangedToo": false,
+      "status": "measured",
+      "measuredLines": 0,
+      "linesNoTestRan": 0,
+      "warn": false,
+      "under75": false,
+      "under90": false
+    },
+    {
+      "repo": "toolz",
+      "sha": "5eee30eb6c",
+      "subject": "Use yield from. (#550)",
+      "changedFiles": [
+        "toolz/itertoolz.py"
+      ],
+      "tests": 28,
+      "testChangedToo": false,
+      "status": "measured",
+      "measuredLines": 6,
+      "linesNoTestRan": 0,
+      "share": 1,
+      "warn": false,
+      "under75": false,
+      "under90": false
+    },
+    {
+      "repo": "toolz",
+      "sha": "5a7e078c94",
+      "subject": "Raise in partition_all when length is invalid (#603)",
+      "changedFiles": [
+        "toolz/itertoolz.py"
+      ],
+      "tests": 28,
+      "testChangedToo": true,
+      "status": "measured",
+      "measuredLines": 4,
+      "linesNoTestRan": 0,
+      "share": 1,
+      "warn": false,
+      "under75": false,
+      "under90": false
+    },
+    {
+      "repo": "toolz",
+      "sha": "a39cd67854",
+      "subject": "Modernize to use pyproject.toml and drop versioneer (#607)",
+      "changedFiles": [
+        "tlz/_build_tlz.py",
+        "toolz/__init__.py",
+        "toolz/curried/operator.py",
+        "toolz/functoolz.py",
+        "toolz/sandbox/core.py"
+      ],
+      "tests": 28,
+      "testChangedToo": true,
+      "status": "measured",
+      "measuredLines": 15,
+      "linesNoTestRan": 4,
+      "share": 0.73,
+      "warn": true,
+      "under75": true,
+      "under90": true
+    },
+    {
+      "repo": "toolz",
+      "sha": "688a812572",
+      "subject": "Test against Python 3.14-dev on CI (#592)",
+      "changedFiles": [
+        "toolz/curried/operator.py"
+      ],
+      "tests": 27,
+      "testChangedToo": true,
+      "status": "measured",
+      "measuredLines": 0,
+      "linesNoTestRan": 0,
+      "warn": false,
+      "under75": false,
+      "under90": false
+    },
+    {
+      "repo": "toolz",
+      "sha": "037b10a42f",
+      "subject": "Update docs (#590)",
+      "changedFiles": [
+        "toolz/itertoolz.py",
+        "toolz/sandbox/parallel.py"
+      ],
+      "tests": 27,
+      "testChangedToo": false,
+      "status": "measured",
+      "measuredLines": 0,
+      "linesNoTestRan": 0,
+      "warn": false,
+      "under75": false,
+      "under90": false
+    },
+    {
+      "repo": "toolz",
+      "sha": "d70d11033a",
+      "subject": "Minimal maintenance to support Python 3.12 (and drop 3.5 and 3.6)",
+      "changedFiles": [
+        "toolz/_signatures.py"
+      ],
+      "tests": 27,
+      "testChangedToo": false,
+      "status": "tests_failed",
+      "measuredLines": 0,
+      "linesNoTestRan": 0,
+      "warn": false,
+      "under75": false,
+      "under90": false
+    },
+    {
+      "repo": "toolz",
+      "sha": "47d62a2a4d",
+      "subject": "LL : typo \"Syndey\" -> \"Sydney\"",
+      "changedFiles": [
+        "toolz/itertoolz.py"
+      ],
+      "tests": 27,
+      "testChangedToo": false,
+      "status": "tests_failed",
+      "measuredLines": 0,
+      "linesNoTestRan": 0,
+      "warn": false,
+      "under75": false,
+      "under90": false
+    },
+    {
+      "repo": "toolz",
+      "sha": "c4fc6b0826",
+      "subject": "fix doc, add a blank line to show code snippet correctly",
+      "changedFiles": [
+        "toolz/functoolz.py"
+      ],
+      "tests": 27,
+      "testChangedToo": false,
+      "status": "tests_failed",
+      "measuredLines": 0,
+      "linesNoTestRan": 0,
+      "warn": false,
+      "under75": false,
+      "under90": false
+    },
+    {
+      "repo": "toolz",
+      "sha": "5a3b8b1493",
+      "subject": "Revert \"Faster isiterable when x isn't iterable.\"",
+      "changedFiles": [
+        "toolz/itertoolz.py"
+      ],
+      "tests": 27,
+      "testChangedToo": false,
+      "status": "tests_failed",
+      "measuredLines": 0,
+      "linesNoTestRan": 0,
+      "warn": false,
+      "under75": false,
+      "under90": false
+    },
+    {
+      "repo": "toolz",
+      "sha": "f0831e7cc4",
+      "subject": "Faster isiterable when x isn't iterable.",
+      "changedFiles": [
+        "toolz/itertoolz.py"
+      ],
+      "tests": 27,
+      "testChangedToo": false,
+      "status": "tests_failed",
+      "measuredLines": 0,
+      "linesNoTestRan": 0,
+      "warn": false,
+      "under75": false,
+      "under90": false
+    },
+    {
+      "repo": "toolz",
+      "sha": "5b8516b5ed",
+      "subject": "docs: fix simple typo, argumemts -> arguments",
+      "changedFiles": [
+        "toolz/_signatures.py"
+      ],
+      "tests": 27,
+      "testChangedToo": false,
+      "status": "tests_failed",
+      "measuredLines": 0,
+      "linesNoTestRan": 0,
+      "warn": false,
+      "under75": false,
+      "under90": false
+    },
+    {
+      "repo": "cachetools",
+      "sha": "8bd4a69211",
+      "subject": "Release v8.0.3.",
+      "changedFiles": [
+        "src/cachetools/__init__.py"
+      ],
+      "tests": 11,
+      "testChangedToo": false,
+      "status": "measured",
+      "measuredLines": 1,
+      "linesNoTestRan": 0,
+      "share": 1,
+      "warn": false,
+      "under75": false,
+      "under90": false
+    },
+    {
+      "repo": "cachetools",
+      "sha": "fd503adb7d",
+      "subject": "Reject None as the receiver of unbound @cachedmethod calls.",
+      "changedFiles": [
+        "src/cachetools/_descriptor.py"
+      ],
+      "tests": 11,
+      "testChangedToo": true,
+      "status": "measured",
+      "measuredLines": 4,
+      "linesNoTestRan": 0,
+      "share": 1,
+      "warn": false,
+      "under75": false,
+      "under90": false
+    },
+    {
+      "repo": "cachetools",
+      "sha": "77ae12cea3",
+      "subject": "Fix recursive invocations with pending set.",
+      "changedFiles": [
+        "src/cachetools/_decorator.py"
+      ],
+      "tests": 11,
+      "testChangedToo": true,
+      "status": "measured",
+      "measuredLines": 32,
+      "linesNoTestRan": 0,
+      "share": 1,
+      "warn": false,
+      "under75": false,
+      "under90": false
+    },
+    {
+      "repo": "cachetools",
+      "sha": "197b73b6d9",
+      "subject": "Fix #485: Improve cachetools.func decorator performance.",
+      "changedFiles": [
+        "src/cachetools/func.py"
+      ],
+      "tests": 1,
+      "testChangedToo": false,
+      "status": "measured",
+      "measuredLines": 3,
+      "linesNoTestRan": 0,
+      "share": 1,
+      "warn": false,
+      "under75": false,
+      "under90": false
+    },
+    {
+      "repo": "cachetools",
+      "sha": "c5de513715",
+      "subject": "Update copilot instructions and review.",
+      "changedFiles": [
+        ".github/copilot-bench.py"
+      ],
+      "tests": 0,
+      "testChangedToo": false,
+      "status": "no_test_selected",
+      "measuredLines": 0,
+      "linesNoTestRan": 0,
+      "warn": false,
+      "under75": false,
+      "under90": false
+    },
+    {
+      "repo": "cachetools",
+      "sha": "0876d5eef0",
+      "subject": "Release v8.0.2.",
+      "changedFiles": [
+        "src/cachetools/__init__.py"
+      ],
+      "tests": 11,
+      "testChangedToo": false,
+      "status": "measured",
+      "measuredLines": 1,
+      "linesNoTestRan": 0,
+      "share": 1,
+      "warn": false,
+      "under75": false,
+      "under90": false
+    },
+    {
+      "repo": "cachetools",
+      "sha": "548a2dbbef",
+      "subject": "Minor code comment improvements.",
+      "changedFiles": [
+        "src/cachetools/__init__.py",
+        "src/cachetools/_cached.py",
+        "src/cachetools/_cachedmethod.py",
+        "src/cachetools/_decorator.py",
+        "src/cachetools/_descriptor.py",
+        "src/cachetools/func.py"
+      ],
+      "tests": 11,
+      "testChangedToo": false,
+      "status": "measured",
+      "measuredLines": 4,
+      "linesNoTestRan": 0,
+      "share": 1,
+      "warn": false,
+      "under75": false,
+      "under90": false
+    },
+    {
+      "repo": "cachetools",
+      "sha": "e142483178",
+      "subject": "Fix #482: Fix modifying TTLCache and TLRUCache while iterating over th",
+      "changedFiles": [
+        "src/cachetools/__init__.py"
+      ],
+      "tests": 11,
+      "testChangedToo": true,
+      "status": "measured",
+      "measuredLines": 8,
+      "linesNoTestRan": 0,
+      "share": 1,
+      "warn": false,
+      "under75": false,
+      "under90": false
+    },
+    {
+      "repo": "cachetools",
+      "sha": "5af4208d6c",
+      "subject": "Fix #481: Fix deep-copying timed caches whose timer defines __deepcopy",
+      "changedFiles": [
+        "src/cachetools/__init__.py"
+      ],
+      "tests": 11,
+      "testChangedToo": true,
+      "status": "measured",
+      "measuredLines": 3,
+      "linesNoTestRan": 0,
+      "share": 1,
+      "warn": false,
+      "under75": false,
+      "under90": false
+    },
+    {
+      "repo": "cachetools",
+      "sha": "498bd83c19",
+      "subject": "Update Copilot instructions and review.",
+      "changedFiles": [
+        ".github/copilot-bench.py"
+      ],
+      "tests": 0,
+      "testChangedToo": false,
+      "status": "no_test_selected",
+      "measuredLines": 0,
+      "linesNoTestRan": 0,
+      "warn": false,
+      "under75": false,
+      "under90": false
+    },
+    {
+      "repo": "cachetools",
+      "sha": "0828f5441d",
+      "subject": "Release v8.0.1.",
+      "changedFiles": [
+        "src/cachetools/__init__.py"
+      ],
+      "tests": 11,
+      "testChangedToo": false,
+      "status": "measured",
+      "measuredLines": 1,
+      "linesNoTestRan": 0,
+      "share": 1,
+      "warn": false,
+      "under75": false,
+      "under90": false
+    },
+    {
+      "repo": "cachetools",
+      "sha": "5cf074fc11",
+      "subject": "Improve error message for decorators applied on top of @cachedmethod.",
+      "changedFiles": [
+        "src/cachetools/_descriptor.py"
+      ],
+      "tests": 11,
+      "testChangedToo": true,
+      "status": "measured",
+      "measuredLines": 1,
+      "linesNoTestRan": 0,
+      "share": 1,
+      "warn": false,
+      "under75": false,
+      "under90": false
+    },
+    {
+      "repo": "cachetools",
+      "sha": "163d67d7b1",
+      "subject": "Fix #479: Fix copying @cached wrappers of callables without __qualname",
+      "changedFiles": [
+        "src/cachetools/_cached.py"
+      ],
+      "tests": 11,
+      "testChangedToo": true,
+      "status": "measured",
+      "measuredLines": 4,
+      "linesNoTestRan": 0,
+      "share": 1,
+      "warn": false,
+      "under75": false,
+      "under90": false
+    },
+    {
+      "repo": "cachetools",
+      "sha": "56e0fd5c73",
+      "subject": "Fail early if @cachedmethod.cache is not callable.",
+      "changedFiles": [
+        "src/cachetools/__init__.py"
+      ],
+      "tests": 11,
+      "testChangedToo": true,
+      "status": "measured",
+      "measuredLines": 2,
+      "linesNoTestRan": 0,
+      "share": 1,
+      "warn": false,
+      "under75": false,
+      "under90": false
+    },
+    {
+      "repo": "cachetools",
+      "sha": "c128aa5e53",
+      "subject": "Improve LRUCache.__setitem__() performance.",
+      "changedFiles": [
+        "src/cachetools/__init__.py"
+      ],
+      "tests": 11,
+      "testChangedToo": false,
+      "status": "measured",
+      "measuredLines": 4,
+      "linesNoTestRan": 0,
+      "share": 1,
+      "warn": false,
+      "under75": false,
+      "under90": false
+    },
+    {
+      "repo": "boltons",
+      "sha": "bd46e5abac",
+      "subject": "timeutils: stop isoparse's dateutil link colliding with the module's (",
+      "changedFiles": [
+        "boltons/timeutils.py"
+      ],
+      "tests": 1,
+      "testChangedToo": false,
+      "status": "measured",
+      "measuredLines": 0,
+      "linesNoTestRan": 0,
+      "warn": false,
+      "under75": false,
+      "under90": false
+    },
+    {
+      "repo": "boltons",
+      "sha": "73838fc27f",
+      "subject": "ioutils: return '' from SpooledStringIO.readline(0) (#607)",
+      "changedFiles": [
+        "boltons/ioutils.py"
+      ],
+      "tests": 1,
+      "testChangedToo": true,
+      "status": "measured",
+      "measuredLines": 2,
+      "linesNoTestRan": 0,
+      "share": 1,
+      "warn": false,
+      "under75": false,
+      "under90": false
+    },
+    {
+      "repo": "boltons",
+      "sha": "8a49b74eb9",
+      "subject": "dictutils: keep every value when extending an OMD with itself (#605)",
+      "changedFiles": [
+        "boltons/dictutils.py",
+        "boltons/urlutils.py"
+      ],
+      "tests": 3,
+      "testChangedToo": true,
+      "status": "measured",
+      "measuredLines": 2,
+      "linesNoTestRan": 1,
+      "share": 0.5,
+      "warn": true,
+      "under75": true,
+      "under90": true
+    },
+    {
+      "repo": "boltons",
+      "sha": "1c2db4664d",
+      "subject": "fileutils: keep the requested number of rotate_file generations (#483)",
+      "changedFiles": [
+        "boltons/fileutils.py"
+      ],
+      "tests": 1,
+      "testChangedToo": true,
+      "status": "measured",
+      "measuredLines": 2,
+      "linesNoTestRan": 0,
+      "share": 1,
+      "warn": false,
+      "under75": false,
+      "under90": false
+    },
+    {
+      "repo": "boltons",
+      "sha": "922e7b2bfa",
+      "subject": "fileutils, pathutils, namedutils: fix FilePerms bits, find depth, Atom",
+      "changedFiles": [
+        "boltons/fileutils.py",
+        "boltons/namedutils.py",
+        "boltons/pathutils.py"
+      ],
+      "tests": 4,
+      "testChangedToo": true,
+      "status": "measured",
+      "measuredLines": 30,
+      "linesNoTestRan": 0,
+      "share": 1,
+      "warn": false,
+      "under75": false,
+      "under90": false
+    },
+    {
+      "repo": "boltons",
+      "sha": "2ecf547be0",
+      "subject": "excutils: render causes wrapped outside an exception handler (#562)",
+      "changedFiles": [
+        "boltons/excutils.py"
+      ],
+      "tests": 1,
+      "testChangedToo": true,
+      "status": "measured",
+      "measuredLines": 1,
+      "linesNoTestRan": 0,
+      "share": 1,
+      "warn": false,
+      "under75": false,
+      "under90": false
+    },
+    {
+      "repo": "boltons",
+      "sha": "69a1214879",
+      "subject": "tbutils: parse multiline source blocks from Python 3.13+ tracebacks (#",
+      "changedFiles": [
+        "boltons/tbutils.py"
+      ],
+      "tests": 2,
+      "testChangedToo": true,
+      "status": "measured",
+      "measuredLines": 15,
+      "linesNoTestRan": 0,
+      "share": 1,
+      "warn": false,
+      "under75": false,
+      "under90": false
+    },
+    {
+      "repo": "boltons",
+      "sha": "76e92098de",
+      "subject": "tableutils: materialize iterator headers, rewiden headerless tables on",
+      "changedFiles": [
+        "boltons/tableutils.py"
+      ],
+      "tests": 1,
+      "testChangedToo": true,
+      "status": "measured",
+      "measuredLines": 6,
+      "linesNoTestRan": 0,
+      "share": 1,
+      "warn": false,
+      "under75": false,
+      "under90": false
+    },
+    {
+      "repo": "boltons",
+      "sha": "2873144dc5",
+      "subject": "statsutils: keep data order for sorted measures, reset sort hint in cl",
+      "changedFiles": [
+        "boltons/statsutils.py"
+      ],
+      "tests": 2,
+      "testChangedToo": true,
+      "status": "measured",
+      "measuredLines": 10,
+      "linesNoTestRan": 2,
+      "share": 0.8,
+      "warn": true,
+      "under75": false,
+      "under90": true
+    },
+    {
+      "repo": "boltons",
+      "sha": "6270b5e35e",
+      "subject": "iterutils: fix remap namedtuples, chunk_ranges edges, iterator bucketi",
+      "changedFiles": [
+        "boltons/iterutils.py"
+      ],
+      "tests": 1,
+      "testChangedToo": true,
+      "status": "measured",
+      "measuredLines": 38,
+      "linesNoTestRan": 0,
+      "share": 1,
+      "warn": false,
+      "under75": false,
+      "under90": false
+    },
+    {
+      "repo": "boltons",
+      "sha": "37ba6b2a3a",
+      "subject": "funcutils: keep positional-only marker in wraps, honor empty execdict,",
+      "changedFiles": [
+        "boltons/funcutils.py"
+      ],
+      "tests": 3,
+      "testChangedToo": true,
+      "status": "measured",
+      "measuredLines": 17,
+      "linesNoTestRan": 2,
+      "share": 0.88,
+      "warn": true,
+      "under75": false,
+      "under90": true
+    },
+    {
+      "repo": "boltons",
+      "sha": "9511902720",
+      "subject": "urlutils: keep port 0, drop rejected links without text, normalize and",
+      "changedFiles": [
+        "boltons/urlutils.py"
+      ],
+      "tests": 2,
+      "testChangedToo": true,
+      "status": "measured",
+      "measuredLines": 11,
+      "linesNoTestRan": 1,
+      "share": 0.91,
+      "warn": true,
+      "under75": false,
+      "under90": false
+    },
+    {
+      "repo": "boltons",
+      "sha": "1e6c79503e",
+      "subject": "timeutils: parse isoparse timezone suffixes, fix naive tzinfo, garbage",
+      "changedFiles": [
+        "boltons/timeutils.py"
+      ],
+      "tests": 1,
+      "testChangedToo": true,
+      "status": "measured",
+      "measuredLines": 21,
+      "linesNoTestRan": 0,
+      "share": 1,
+      "warn": false,
+      "under75": false,
+      "under90": false
+    },
+    {
+      "repo": "boltons",
+      "sha": "59bd0fbc60",
+      "subject": "mathutils: reject negative Bits lengths and clamp right shifts (#604, ",
+      "changedFiles": [
+        "boltons/mathutils.py"
+      ],
+      "tests": 1,
+      "testChangedToo": true,
+      "status": "measured",
+      "measuredLines": 3,
+      "linesNoTestRan": 0,
+      "share": 1,
+      "warn": false,
+      "under75": false,
+      "under90": false
+    },
+    {
+      "repo": "boltons",
+      "sha": "f387b64c4b",
+      "subject": "strutils: fix backslash punctuation, non-UTF-8 strip_ansi, html2text t",
+      "changedFiles": [
+        "boltons/strutils.py"
+      ],
+      "tests": 2,
+      "testChangedToo": true,
+      "status": "measured",
+      "measuredLines": 18,
+      "linesNoTestRan": 0,
+      "share": 1,
+      "warn": false,
+      "under75": false,
+      "under90": false
+    }
+  ]
+}

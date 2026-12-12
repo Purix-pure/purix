@@ -13,7 +13,8 @@ import { refreshLockIfPresent } from "./governed_lock.js";
 import { recordEvent } from "../manifest/events.js";
 import { LEDGER_SCHEMA_VERSION } from "../observe/ledger_version.js";
 
-export type LandedChangeKind = "create" | "modify" | "ingest" | "adopt" | "delete" | "accept_drift";
+/** "untrack" (R6-N1b): an adopted component taken out of governance by the undo of a change set. No project file is touched. */
+export type LandedChangeKind = "create" | "modify" | "ingest" | "adopt" | "untrack" | "delete" | "accept_drift";
 
 export interface LandedChange {
   kind: LandedChangeKind;
@@ -25,6 +26,11 @@ export interface LandedChange {
   operation?: string;
   /** Who produced the change: an agent id, "human", or null when unknown. */
   source?: string | null;
+  /** S5.5: the change set this change landed in. Absent for a change that landed on its own (older records never have it). */
+  change_set_id?: string;
+  /** S5.5: this change's place in its set (1-based) and the number of steps in the set. Only with change_set_id. */
+  step?: number;
+  steps?: number;
 }
 
 export interface LandedChangeResult {
@@ -46,10 +52,12 @@ export function recordLandedChange(change: LandedChange, baseDir: string = proce
       sync_hash: change.sync_hash ?? null,
       operation: change.operation ?? null,
       source: change.source ?? null,
+      // Added only for a change that landed inside a set, so every other record keeps exactly the shape it always had.
+      ...(change.change_set_id ? { change_set_id: change.change_set_id, step: change.step ?? null, steps: change.steps ?? null } : {}),
     });
     audited = true;
     // The closing line of a change's record in the event stream (carries the change id). Identifiers only, like the chain record.
-    recordEvent("change_landed", { component_id: change.component_id, operation: change.operation ?? null, detail: { schema: LEDGER_SCHEMA_VERSION, kind: change.kind, version: change.version ?? null, source: change.source ?? null } });
+    recordEvent("change_landed", { component_id: change.component_id, operation: change.operation ?? null, detail: { schema: LEDGER_SCHEMA_VERSION, kind: change.kind, version: change.version ?? null, source: change.source ?? null, ...(change.change_set_id ? { change_set_id: change.change_set_id, step: change.step ?? null, steps: change.steps ?? null } : {}) } });
   } catch (err) {
     problems.push(`could not append to the audit chain: ${err instanceof Error ? err.message : String(err)}`);
   }
@@ -63,4 +71,22 @@ export function recordLandedChange(change: LandedChange, baseDir: string = proce
     problems.push(`could not refresh purix.lock.json: ${err instanceof Error ? err.message : String(err)}`);
   }
   return { audited, lock, problems };
+}
+
+export interface LandedChangeSet {
+  change_set_id: string;
+  components: string[];
+}
+
+/**
+ * S5.5: the one audit record that closes a change set. It names the set and its components, so the chain shows both "this set
+ * landed" and, through each step's own `component_change` record, which components it moved. Identifiers only.
+ */
+export function recordLandedChangeSet(set: LandedChangeSet): { audited: boolean; problems: string[] } {
+  try {
+    appendAuditRecord({ event: "change_set_landed", change_set_id: set.change_set_id, steps: set.components.length, components: set.components });
+    return { audited: true, problems: [] };
+  } catch (err) {
+    return { audited: false, problems: [`could not append the change set to the audit chain: ${err instanceof Error ? err.message : String(err)}`] };
+  }
 }

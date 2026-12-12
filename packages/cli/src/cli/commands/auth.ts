@@ -47,14 +47,15 @@ export function registerAuthCommands(program: Command) {
         return;
       }
 
-      if (!process.stdin.isTTY) {
-        console.error("`purix login` asks for your email and a code, so it needs a terminal. Run it in an interactive shell.");
-        process.exitCode = 1;
+      const { stdinTerminalAvailable, NO_ANSWER_EXIT_CODE } = await import("@purix/core/cli-io/confirm");
+      if (!stdinTerminalAvailable()) {
+        console.error("`purix login` asks for your email and a code, so it needs a terminal. Run it in an interactive shell. No flag or environment variable answers these questions, and --no-input turns them off.");
+        process.exitCode = NO_ANSWER_EXIT_CODE;
         return;
       }
       const email = await prompt("Email: ");
       if (!email.includes("@")) {
-        console.error("That doesn't look like an email address.");
+        console.error("That doesn't look like an email address. Run the command again and enter one like name@example.com.");
         process.exitCode = 1;
         return;
       }

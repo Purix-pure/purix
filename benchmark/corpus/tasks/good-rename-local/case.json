@@ -1,0 +1,12 @@
+{
+  "id": "good-rename-local",
+  "kind": "good",
+  "origin": "constructed",
+  "expected": "land",
+  "why": "A rename of a local variable inside one function changes no behaviour and no interface.",
+  "component": "total",
+  "adopt": [
+    "total.ts"
+  ],
+  "source": "packages/core/src/gates/trustgate.ts (evaluateTrustGate): auto_commit for a non-contract-changing edit"
+}

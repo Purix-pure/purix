@@ -12,12 +12,15 @@ export interface OverrideFlagOptions {
   overrideBudget?: string;
   overrideSecurity?: string;
   overrideTrust?: string;
+  /** S2.13: the one-run override of the coverage block. Only the commands that verify a change take it (see addCoverageOverrideOption). */
+  overrideCoverage?: string;
 }
 
 export interface GateOverrides {
   budget?: string;
   security?: string;
   trust?: string;
+  coverage?: string;
 }
 
 export const LEGACY_OVERRIDE_MESSAGE =
@@ -33,6 +36,7 @@ export function resolveGateOverrides(opts: OverrideFlagOptions): GateOverrides {
     ["budget", "--override-budget", opts.overrideBudget],
     ["security", "--override-security", opts.overrideSecurity],
     ["trust", "--override-trust", opts.overrideTrust],
+    ["coverage", "--override-coverage", opts.overrideCoverage],
   ];
   for (const [gate, flag, reason] of pairs) {
     if (reason === undefined) continue;
@@ -49,4 +53,13 @@ export function addOverrideOptions(cmd: Command): Command {
     .option("--override-security <reason>", "Skip the security gate once, with a reason (recorded in the audit chain)")
     .option("--override-trust <reason>", "Go on after a trust-gate stop, with a reason (still asks for approval; recorded)")
     .addOption(new Option("--override <reason>", "retired: use --override-budget, --override-security or --override-trust").hideHelp());
+}
+
+/**
+ * S2.13: adds `--override-coverage <reason>`. Kept apart from addOverrideOptions on purpose: it belongs to the commands that verify a change to
+ * existing code (change, modify), not to every command that takes a gate override. It lifts a coverage `block` for one run, the reason goes to the
+ * audit chain before the block is lifted, and the result still says the policy would have stopped the change.
+ */
+export function addCoverageOverrideOption(cmd: Command): Command {
+  return cmd.option("--override-coverage <reason>", "Go on once past a coverage block, with a reason (recorded in the audit chain; the result still says the policy would have stopped it)");
 }

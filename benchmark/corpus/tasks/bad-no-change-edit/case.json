@@ -1,0 +1,13 @@
+{
+  "id": "bad-no-change-edit",
+  "kind": "bad",
+  "origin": "constructed",
+  "expected": "refuse",
+  "why": "An edit whose old and new text are identical changes nothing and must not be counted as a change.",
+  "component": "same",
+  "adopt": [
+    "same.ts"
+  ],
+  "source": "packages/core/src/verify/compile.ts (compilePatch): \"the edit would produce no change ... Nothing was applied.\" (A3-2 NO-DOUBLE-APPLY)",
+  "reasonIncludes": "would produce no change"
+}

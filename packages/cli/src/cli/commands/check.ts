@@ -37,7 +37,12 @@ export function registerCheckCommand(program: Command) {
       try {
         const { runCheck } = await import("@purix/core/entrypoints/check");
         const report = runCheck({ baseDir: process.cwd(), strict: Boolean(opts.strict) });
-        if (opts.json) process.stdout.write(JSON.stringify(report, null, 2) + "\n");
+        if (opts.json) {
+          // WP-3.1: the report as it always was (`schema: 1` stays a number), plus `version` and `exitWord` so it carries the common envelope.
+          const { envelope } = await import("@purix/core/cli-io/json_output"); const { writeJsonDocument } = await import("../json_out.js");
+          const env = envelope("purix.check", report.exitCode);
+          writeJsonDocument({ ...report, version: env.version, exitWord: env.exitWord });
+        }
         else console.log(renderCheckReport(report));
         process.exitCode = report.exitCode;
       } catch (err) {

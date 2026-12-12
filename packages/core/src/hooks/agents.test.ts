@@ -76,6 +76,18 @@ describe("payload shapes", () => {
     const dir = parseHookPayload("antigravity", "pre-tool-use", JSON.stringify({ toolCall: { name: "list_dir", args: { DirectoryPath: "/w" } } }));
     expect(dir.ok && dir.call.toolClass).toBe("other");
   });
+  test("Antigravity: the shape on Antigravity's own hooks page (write_file and edit_file with Path, run_command with CommandLine) is read", () => {
+    const common = { stepIdx: 2, hookEventName: "PreToolUse", cwd: "/w", conversationId: "c", workspacePaths: ["/w"], transcriptPath: "/t.jsonl", artifactDirectoryPath: "/a", modelName: "m", lastUserInput: "x" };
+    for (const name of ["write_file", "edit_file"]) {
+      const r = parseHookPayload("antigravity", "pre-tool-use", JSON.stringify({ ...common, toolCall: { id: "t1", name, args: { Path: "/w/src/a.ts", Content: "x" } } }));
+      expect(r.ok && r.call.toolClass).toBe("write");
+      expect(r.ok && r.call.paths).toEqual(["/w/src/a.ts"]);
+    }
+    const sh = parseHookPayload("antigravity", "pre-tool-use", JSON.stringify({ ...common, toolCall: { id: "t2", name: "run_command", args: { CommandLine: "rm src/a.ts", WaitMsBeforeAsync: 5000 } } }));
+    expect(sh.ok && sh.call.command).toBe("rm src/a.ts");
+    const rd = parseHookPayload("antigravity", "pre-tool-use", JSON.stringify({ ...common, toolCall: { id: "t3", name: "read_file", args: { Path: "/w/src/a.ts" } } }));
+    expect(rd.ok && rd.call.toolClass).toBe("other");
+  });
   test("OpenCode plugin payload: lower-case tool names and filePath", () => {
     const r = parseHookPayload("opencode", "pre-tool-use", JSON.stringify({ tool_name: "edit", tool_input: { filePath: "src/a.ts", oldString: "a" }, cwd: "/p" }));
     expect(r.ok && r.call.toolClass).toBe("write");

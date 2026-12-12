@@ -10,6 +10,8 @@ Core reads its variables only through `packages/core/src/platform/env.ts` (three
 |---|---|---|
 | `PURIX_API_URL` | `security/api_client.ts` | Address of the Purix service; a default address is used when it is not set. |
 | `PURIX_COST_CEILING_USD` | `llm/budget.ts` | The spend ceiling for model calls. |
+| `PURIX_COVERAGE_MIN` | `verify/coverage_policy.ts` | A share from 0 to 1: the share of a change's executable lines that a test must have run before the coverage policy `block` lets it through. Read only by `block`. Without it the policy profile decides (`purix.policy.json`: strict `0.9`, standard `0.75`, relaxed none; these are the author's choice, only the 0.9 has a per-commit published source). It can raise a minimum the team wrote in `purix.policy.json` but not lower it. A value that is not understood is reported and the profile's value is used. |
+| `PURIX_COVERAGE_POLICY` | `verify/coverage_policy.ts` | What to do with the coverage of the changed lines: `off` (not measured, nothing said), `warn` (the default in every profile: lines no test ran are named, nothing is blocked) or `block` (a change under the minimum is stopped, with no repair attempt; opt-in, never the default). It overrides the profile, but it cannot lower a policy the team set in `purix.policy.json` (`coverage.policy`): it leaves no record, so past a block the team chose there are two audited ways, `purix waive add --rule coverage ...` and a one-run override with a reason. A file the report did not mention is never counted as covered. |
 | `PURIX_DEP_LOOKUP` | `security/dep_lookup.ts` | Off until you turn it on. When set, it decides on its own (a value that turns it off wins over the stored answer). When unset, the answer stored by `purix lookup on|off` (asked once at the end of `purix connect`, in a terminal only) decides, except in CI, where only this variable counts. `osv`, `registry`, `all` (or `1`) turns on the lookup of dependencies a change adds: names and exact versions go to api.osv.dev and/or the package registry. See `docs/DECISIONS-2026-11-12.md`. |
 | `PURIX_DEV_TIER` | `licensing/tier.ts` | Overrides the licence tier. For development and tests. |
 | `PURIX_DUPLICATION_CHECK` | `verify/duplication.ts` | Off by default. Set to `1` to count, for each verified change, the lines of the changed files that sit in a repeating block of six or more lines elsewhere in the project, before and after. Runs on this machine, no network, information only. |
@@ -17,6 +19,8 @@ Core reads its variables only through `packages/core/src/platform/env.ts` (three
 | `PURIX_INTERNAL_LANGUAGES` | `language/registry.ts` | When it is `true`, the registry starts with the internal language providers. |
 | `PURIX_LLM_PROVIDER` | `llm/providers.ts` | Chooses the model provider. |
 | `PURIX_LLM_TIMEOUT_MS` | `platform/net.ts` | Time limit for a model request, in milliseconds. |
+| `PURIX_MUTATION_CHECK` | `verify/mutation_run.ts` | Off by default. Set to `report` to make small edits to the changed lines of JavaScript/TypeScript source (and, with pytest tests selected, Python source), inside the verification copy, and report which edits no selected test noticed. A team can turn it on for everyone with `"mutation_check": "report"` in `purix.policy.json`; this variable cannot then turn it off. Time and count limited. Information only, never a gate. |
+| `PURIX_NO_INPUT` | `core/src/cli-io/confirm.ts` | `1` is the same as `--no-input`: no question is ever put to a person, even at a terminal, and nothing is read from stdin, so an answer waiting there is not used. It can only stop a question being asked, never answer one, so it never approves anything. See `docs/NON_INTERACTIVE.md`. |
 | `PURIX_RESULT_LINE` | `observe/result_line.ts` | Set to `off` to stop Purix adding its one-line summary (checks, stops, spend, budget left) to MCP replies. On by default. |
 | `PURIX_SANDBOX_ENV_PASS` | `sandbox/sandbox_env.ts` | Names of extra variables to pass into the sandbox. The sandbox otherwise filters the environment. |
 | `PURIX_SCHEDULER_POLL_MS` | `state/scheduler.ts` | How often the scheduler polls, in milliseconds (30,000 by default). |
@@ -36,9 +40,26 @@ Core reads its variables only through `packages/core/src/platform/env.ts` (three
 | `HOME` | The home directory, where it is used to find the user folder and agent settings. |
 | `NODE_ENV` | `test` changes some prompts (see `AUTO_CONFIRM`). |
 
+## Read from the environment snapshot (`envSnapshot`)
+
+These are read in `llm/context/config.ts`, which receives the environment as a parameter (`loadContextConfig(env = envSnapshot())`) instead of calling `purixEnv`, so they are not in the `PURIX_ENV` list in `platform/env.ts`. They set how much of a project's files goes into a model call. Sizes are estimated tokens (3.5 characters per token, `llm/context/tokens.ts`; not a tokenizer). The defaults are conservative starting points, not measured optima (see the comment at the top of `config.ts`). A number that is not a number, or is below its minimum, is ignored and the default is used. `docs/CONTEXT_MAP.md` shows where each cap applies.
+
+| Variable | Read in | What it does |
+|---|---|---|
+| `PURIX_CONTEXT_PACK` | `llm/context/config.ts` | On by default. `off`, `0`, `false` or `no` (any letter case) turns the context pack off: the model call gets the legacy content (all files of the component, no focusing, no project notes; `llm/context/pack.ts`). |
+| `PURIX_CONTEXT_FULL_MAX_TOKENS` | `llm/context/config.ts` | A component whose files are at or below this many estimated tokens is sent in full. Default 12000, minimum 500. |
+| `PURIX_CONTEXT_FOCUSED_MAX_TOKENS` | `llm/context/config.ts` | Above the full limit, the file section is cut down to at most this many estimated tokens. Default 6000, minimum 200. It is never larger than `PURIX_CONTEXT_FULL_MAX_TOKENS`: a larger value is lowered to it. |
+| `PURIX_CONTEXT_NEIGHBOR_MAX_TOKENS` | `llm/context/config.ts` | When a call escalates, the files of neighbouring components (dependencies first, then dependents) are added up to this many estimated tokens. Default 6000, minimum 500. |
+| `PURIX_PROJECT_CONTEXT` | `llm/context/config.ts` | On by default. `off`, `0`, `false` or `no` stops the project notes being added to a model call. |
+| `PURIX_PROJECT_CONTEXT_MAX_TOKENS` | `llm/context/config.ts` | The most estimated tokens of project notes added to a call. Default 500; `0` adds none. Whole sections only, never a fragment. |
+
 ## Names that come from data
 
 Some names cannot be listed because the data owns them: each model provider's key variable, per-model overrides, and brand-prefixed overrides, all read through `dataDrivenEnv` in `platform/env.ts`. Look at `llm/providers.ts` for the provider names.
+
+| Name pattern | Read in | What it does |
+|---|---|---|
+| `PURIX_TIER_<CALL>` | `llm/router.ts` | Pins one call type to the `low` or `high` model tier, for example `PURIX_TIER_REPAIR=high`. `<CALL>` is the call type in upper case. Any other value is ignored. The name is built at run time, so `env-docs-check` cannot list each one; this row is the rule. |
 
 ## Read directly in the cli and mcp-server packages
 
@@ -52,3 +73,4 @@ Some names cannot be listed because the data owns them: each model provider's ke
 | `PURIX_QUIET` | `cli/src/cli/output.ts` | `1` turns on quiet output. |
 | `PURIX_HOOK_PAYLOAD_LOG` | `cli/src/cli/commands/hook.ts` | A file path. When set, hook calls and answers are appended to it, as evidence for real-agent runs. Off by default. |
 | `PURIX_DEBUG_TIMING` | `cli/src/cli.ts` | `1` prints start-up timing. |
+| `PATH`, `PATHEXT` | `core/src/doctor/protection_facts.ts` | Read from the environment snapshot only to find whether a checker program (python, bubblewrap) is present. Never written or logged. Not covered by `env-docs-check`, which looks for `PURIX_` names. |

@@ -7,6 +7,7 @@
 // All three are read-only on the Purix store: no model, no network, nothing appended to the audit chain.
 // To check a bundle without Purix, run verifier/purix-evidence-verify.mjs (shipped in this package).
 import type { Command } from "commander";
+import { registerEvidenceSbom } from "./evidence_sbom.js";
 import { existsSync, readFileSync } from "node:fs";
 
 async function load() {
@@ -26,6 +27,7 @@ function emit(text: string, out: string | undefined, atomic: { writeFileAtomic: 
 
 export function registerEvidenceCommands(program: Command) {
   const evidence = program.command("evidence").description("Evidence a reviewer can check without trusting Purix: bundle, PR report, git trailer");
+  registerEvidenceSbom(evidence);
 
   evidence
     .command("export")
@@ -45,8 +47,14 @@ export function registerEvidenceCommands(program: Command) {
     .command("report")
     .description("Write a Markdown verification report for a pull request (read-only)")
     .option("--out <file>", "write to a file instead of stdout")
-    .action(async (opts: { out?: string }) => {
+    .option("--json", "print the outcome, the chain check, the components and the Markdown report as one JSON document (schema purix.evidence.report); cannot be combined with --out")
+    .action(async (opts: { out?: string; json?: boolean }) => {
       try {
+        if (opts.json) {
+          if (opts.out !== undefined) { console.error("🛑 --json writes one document to stdout, so it cannot be combined with --out. Run without --json to write the Markdown report to a file."); process.exitCode = 2; return; }
+          await (await import("./data_commands_json.js")).evidenceReportJson();
+          return;
+        }
         const { ev, atomic, bundle } = await load();
         emit(ev.renderPrReport(bundle, ev.verifyBundleChain(bundle)), opts.out, atomic, "Report");
       } catch (err) {
@@ -71,7 +79,7 @@ export function registerEvidenceCommands(program: Command) {
         }
         const lines = ev.trailerLines(bundle);
         if (opts.messageFile) {
-          if (!existsSync(opts.messageFile)) throw new Error(`message file not found: ${opts.messageFile}`);
+          if (!existsSync(opts.messageFile)) throw new Error(`message file not found: ${opts.messageFile}. Check the path, or leave out --message-file to print the trailer instead.`);
           atomic.writeFileAtomic(opts.messageFile, ev.applyTrailers(readFileSync(opts.messageFile, "utf-8"), lines));
         } else console.log(lines.join("\n"));
       } catch (err) {

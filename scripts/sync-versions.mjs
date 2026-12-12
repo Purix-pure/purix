@@ -4,9 +4,11 @@
 //   node scripts/sync-versions.mjs --check              fail (exit 1) if anything disagrees. Changes nothing.
 //   node scripts/sync-versions.mjs 0.4.0-beta.3         set the release version everywhere it is written, then re-check
 //   node scripts/sync-versions.mjs 0.4.0-beta.3 --dry-run   show every line it would change; write nothing
+//   node scripts/sync-versions.mjs next                 the next version after the current one (beta.5 -> beta.6; 1.2.3 -> 1.2.4), set everywhere
+//   node scripts/sync-versions.mjs next --dry-run       show what "next" is and every line it would change
 //   node scripts/sync-versions.mjs --stale 0.4.0-beta.2     list files that still mention an old version (review list)
 //
-// One command does a release bump: `pnpm run version-set <x.y.z>`. It also rolls the changelog (the [Unreleased] notes become the
+// One command does a release bump: `pnpm run version-set <x.y.z>` (or `pnpm run version-set next`). It also rolls the changelog (the [Unreleased] notes become the
 // [x.y.z] section and a new empty [Unreleased] is left above), refuses a version lower than the current one (--allow-downgrade
 // overrides), and ends with the list of places that still mention the old version, so nobody has to search by hand.
 //
@@ -16,7 +18,8 @@
 // A stale value anywhere fails the check, not just a missing one.
 //
 // TOOL PINS. Where a tool version is written more than once, every copy must agree:
-//   pnpm      root packageManager == every pnpm/setup "version:" in .github/workflows == the README sentence
+//   pnpm      root packageManager == every pnpm/setup "version:" in .github/workflows == Dockerfile PNPM_VERSION == the README sentence
+//             == every "pnpm@x.y.z" in AGENTS.md, SETUP.md, CONTRIBUTING.md
 //   node      the four "engines.node" ranges are identical; the CI matrix floor == the engines floor; Dockerfile NODE_VERSION >= floor major
 //   repo URL  repository.url is identical in the three packages and names the same repository as server.json and the brand default
 //             (compared EXACTLY, letter case included: npm provenance and the MCP registry both compare case-sensitively)
@@ -105,6 +108,16 @@ function pnpmPins() {
       });
     }
   }
+  // The Docker image installs pnpm itself (corepack prepare pnpm@${PNPM_VERSION}): a different number there is a different pnpm in the image.
+  if (has("Dockerfile")) {
+    const d = /ARG PNPM_VERSION=(\d+\.\d+\.\d+)/.exec(read("Dockerfile"))?.[1];
+    if (d !== undefined && d !== pm) problems.push(`Dockerfile: ARG PNPM_VERSION is ${d}, packageManager says ${pm}`);
+  }
+  // Docs that tell a person which pnpm to install.
+  for (const f of ["AGENTS.md", "SETUP.md", "CONTRIBUTING.md"]) {
+    if (!has(f)) continue;
+    for (const m of read(f).matchAll(/pnpm@(\d+\.\d+\.\d+)/g)) if (m[1] !== pm) problems.push(`${f}: says pnpm@${m[1]}, packageManager says ${pm}`);
+  }
   const readme = /pins pnpm (\d+\.\d+\.\d+)/.exec(read("README.md"))?.[1];
   if (readme !== undefined && readme !== pm) problems.push(`README.md says it pins pnpm ${readme}, packageManager says ${pm}`);
   record(problems.length === 0, label, problems.join("\n"));
@@ -158,6 +171,17 @@ function checkAll() {
   pnpmPins();
   nodePins();
   repoUrls();
+}
+
+// "next": a pre-release number goes up by one (0.4.0-beta.5 -> 0.4.0-beta.6); a pre-release with no number gets .1; a plain x.y.z goes up one patch.
+function nextVersion(cur) {
+  const [, a, b, c, pre] = /^(\d+)\.(\d+)\.(\d+)(?:-(.+))?$/.exec(cur);
+  if (!pre) return `${a}.${b}.${Number(c) + 1}`;
+  const parts = pre.split(".");
+  const last = parts[parts.length - 1];
+  if (/^\d+$/.test(last)) parts[parts.length - 1] = String(Number(last) + 1);
+  else parts.push("1");
+  return `${a}.${b}.${c}-${parts.join(".")}`;
 }
 
 const CHANGELOG = "docs/compliance/CHANGELOG.md";
@@ -271,7 +295,7 @@ const positional = args.filter((a) => !a.startsWith("--") && a !== "-h");
 const arg = flag("--check") ? "--check" : flag("--stale") ? "--stale" : positional[0];
 
 if (arg === undefined || flag("--help") || args.includes("-h")) {
-  console.log("usage: node scripts/sync-versions.mjs --check\n       node scripts/sync-versions.mjs <new version, e.g. 0.4.0-beta.3> [--dry-run] [--allow-downgrade]\n       node scripts/sync-versions.mjs --stale <old version>");
+  console.log("usage: node scripts/sync-versions.mjs --check\n       node scripts/sync-versions.mjs <new version, e.g. 0.4.0-beta.3 | next> [--dry-run] [--allow-downgrade]\n       node scripts/sync-versions.mjs --stale <old version>");
   process.exit(arg === undefined && !flag("--help") && !args.includes("-h") ? 2 : 0);
 }
 if (arg === "--check") {
@@ -282,9 +306,11 @@ if (arg === "--check") {
   reportStale(old);
   process.exit(0);
 } else {
-  const next = arg;
-  if (!SEMVER.test(next)) { console.error(`"${next}" is not a semantic version (x.y.z or x.y.z-beta.n)`); process.exit(2); }
   const cur = rootVersion();
+  if (arg === "next" && !SEMVER.test(cur)) { console.error(`The current version "${cur}" is not a semantic version, so "next" cannot be worked out. Give the version.`); process.exit(2); }
+  const next = arg === "next" ? nextVersion(cur) : arg;
+  if (arg === "next") console.log(`"next" after ${cur} is ${next}.\n`);
+  if (!SEMVER.test(next)) { console.error(`"${next}" is not a semantic version (x.y.z or x.y.z-beta.n)`); process.exit(2); }
   const order = compareVersions(next, cur);
   if (order === 0) { console.log(`Already at ${cur}. Nothing to change.`); checkAll(); }
   else if (order < 0 && !flag("--allow-downgrade")) {

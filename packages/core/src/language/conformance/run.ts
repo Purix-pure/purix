@@ -66,10 +66,15 @@ const CONFORMANCE_TOOLS: Record<string, readonly string[]> = {
  * (installed earlier, cached across runs) is left alone. Without a consent gate nothing is installed
  * and the missing tool shows up as a failed check, with the broker's own hint.
  */
+/** R10-Z (S1.6): the one place this file prints progress to stdout. Failures to install and a crash stay on stderr (the two calls below). */
+function say(line: string): void {
+  console.log(line);
+}
+
 async function ensureToolsInstalled(runtimeDir: string, langId: string, consent: ConsentGate | undefined): Promise<void> {
   for (const id of CONFORMANCE_TOOLS[langId] ?? []) {
     if (locateTool({ baseDir: runtimeDir }, id)) continue;
-    console.log(`  Installing ${id} (pinned, hash-checked; you are asked before anything is written)...`);
+    say(`  Installing ${id} (pinned, hash-checked; you are asked before anything is written)...`);
     const res = await installTool({ baseDir: runtimeDir, ...(consent ? { consent } : {}) }, id);
     if (!res.ok) console.warn(`  ⚠ Could not install ${id}: ${res.message}${res.hint ? ` ${res.hint}` : ""}`);
   }
@@ -354,9 +359,9 @@ if (import.meta.url === `file://${process.argv[1]}` || process.argv[1]?.endsWith
       // CI uploads this file (ci.yml, conformance job). It is written whether or not the suite certified, so a red run still
       // leaves the evidence behind. It is git-ignored: it is a run result, not source.
       writeJsonAtomic(join(findRepoRoot(__dirname), "language-parity-report.json"), { certified, report });
-      console.log(`Language Parity Conformance Suite completed. Certified: ${certified}`);
+      say(`Language Parity Conformance Suite completed. Certified: ${certified}`);
       if (!certified) {
-        console.log("Details:", JSON.stringify(report, null, 2));
+        say(`Details: ${JSON.stringify(report, null, 2)}`);
         process.exitCode = 1;
       }
     })

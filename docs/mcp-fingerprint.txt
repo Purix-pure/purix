@@ -1,0 +1,7 @@
+# The MCP tool-surface fingerprint (docs/MCP_SURFACE.md says when it changes and what that needs).
+# test: packages/mcp-server/src/surface_policy.test.ts fails if the line below differs from the server's.
+# History (newest first):
+# 42e8133ea91b1e4c  WP-4.1 (provisional until PD-10): outputSchema on purix_change, purix_modify, purix_create, purix_ingest and purix_approval_status.
+# 15833ad0d7acd265  WP-4.2: maxLength on every free-text input, languages is an array in purix_index, examples on componentId, target and purpose.
+# a01e5b2d9a060f84  baseline before WP-4.2 (merged tree, 0.4.0-beta.5).
+42e8133ea91b1e4c

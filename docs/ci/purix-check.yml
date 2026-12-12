@@ -1,4 +1,4 @@
-# Template: run `purix check --strict` as a required check in YOUR project's CI.
+# Template: run `purix check --strict` as a required check in YOUR project's CI, and put the result and the evidence trail on the pull request.
 #
 # Why this needs a committed file: Purix's local store (what it recorded about each governed file) lives in your
 # working copy or in .git/purix-state/. A CI checkout is a fresh clone and has neither. So CI verifies against
@@ -15,17 +15,37 @@
 #   It does NOT prove the change was verified, and it does not check the audit chain: both live in the local store.
 #   Anyone who edits a governed file AND the lock in one commit passes. Branch protection and review stop that:
 #   make this job a REQUIRED status check and require review on purix.lock.json (for example with CODEOWNERS).
+#
+# What it puts on the pull request (docs/PR_RECEIPTS.md): CI cannot render a receipt, because the record is not in the clone. So the
+# author pastes `purix receipt --redact` into the description, and this job reads what a clone does carry: the `Purix-Evidence` trailers
+# on the pull request's commits. It reports whether the receipt's "Chain head" matches one of them. A match shows the receipt and the
+# commit came from the same record. It is not a verification of the chain: that needs the evidence bundle and the standalone verifier,
+# which an author hands over on request (`purix evidence export`).
+#
+# The job fails on `purix check --strict` and on nothing else. A missing receipt or a mismatch is reported, never a failure.
+#
+# Pull requests from a fork: GitHub gives the token read-only permissions there, so the comment is skipped and the same report goes to
+# the job's summary page instead. Nothing from the pull request's title or description is ever put into a shell command: it is passed
+# as an environment variable and only read as data.
 name: purix-check
 on:
   pull_request:
   push:
     branches: [main]
 
+permissions:
+  contents: read
+
 jobs:
   purix-check:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write # only to post or update the one report comment, and only on pull requests from this repository
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0 # the trailers are on the pull request's commits
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -33,4 +53,78 @@ jobs:
       - name: Install Purix
         run: npm install --global @purix/cli@<version>
       - name: purix check --strict
-        run: purix check --strict
+        id: check
+        run: |
+          set +e
+          purix check --strict > purix-check.txt 2>&1
+          code=$?
+          cat purix-check.txt
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+          exit 0
+      - name: Build the report
+        env:
+          PR_BODY: ${{ github.event.pull_request.body }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          CHECK_CODE: ${{ steps.check.outputs.code }}
+        run: |
+          # shellcheck disable=SC2016
+          # (The backticks inside single quotes below are literal Markdown, on purpose.)
+          trailers=""
+          if [ -n "$BASE_SHA" ] && [ -n "$HEAD_SHA" ]; then
+            trailers=$(git log --format='%(trailers:key=Purix-Evidence,valueonly)' "$BASE_SHA..$HEAD_SHA" 2>/dev/null | tr -d '\r' | sed '/^[[:space:]]*$/d' | sort -u)
+          fi
+          receipt_head=$(printf '%s' "${PR_BODY:-}" | tr -d '\r' | grep -oE 'Chain head: `sha256:[0-9a-f]{64}`' | head -n 1 | grep -oE 'sha256:[0-9a-f]{64}' || true)
+          has_receipt=no
+          if printf '%s' "${PR_BODY:-}" | grep -q 'Purix receipt for change'; then has_receipt=yes; fi
+          if [ -z "${BASE_SHA}${HEAD_SHA}" ]; then
+            receipt_line="Not a pull request, so there is no description or commit range to read."
+          elif [ "$has_receipt" = no ]; then
+            receipt_line="No Purix receipt in the description. If this change was made with Purix, paste the output of \`purix receipt --redact\`."
+          elif [ -z "$receipt_head" ]; then
+            receipt_line="A receipt is in the description, but its chain head could not be read, so it was not compared."
+          elif [ -z "$trailers" ]; then
+            receipt_line="A receipt is in the description, but none of this pull request's commits has a \`Purix-Evidence\` trailer, so it was not compared. Add one with \`purix evidence trailer\`."
+          elif printf '%s\n' "$trailers" | grep -qxF "$receipt_head"; then
+            receipt_line="The receipt's chain head matches the \`Purix-Evidence\` trailer on a commit of this pull request. The two came from the same record. The chain itself was not verified here."
+          else
+            receipt_line="The receipt's chain head does NOT match any \`Purix-Evidence\` trailer on this pull request's commits. Ask the author which record each came from."
+          fi
+          if [ "$CHECK_CODE" = 0 ]; then verdict="passed"; else verdict="FAILED (exit code ${CHECK_CODE:-unknown})"; fi
+          {
+            echo '<!-- purix-check-report -->'
+            echo "### Purix check"
+            echo
+            echo "\`purix check --strict\` $verdict against \`purix.lock.json\`. This compares governed files with the lock; it does not prove they were verified."
+            echo
+            echo '````text'
+            head -n 60 purix-check.txt
+            echo '````'
+            echo
+            echo "**Receipt:** $receipt_line"
+            if [ -n "$trailers" ]; then
+              echo
+              echo "Evidence trailers on this pull request's commits:"
+              printf '%s\n' "$trailers" | sed 's/^/- `/; s/$/`/'
+            fi
+          } > purix-report.md
+          cat purix-report.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Post the report on the pull request
+        # Skipped for a fork: its token is read-only (the report is in the job summary above).
+        if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          id=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" --jq '.[] | select(.user.login == "github-actions[bot]") | select(.body | contains("<!-- purix-check-report -->")) | .id' | head -n 1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@purix-report.md > /dev/null
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" -F body=@purix-report.md > /dev/null
+          fi
+      - name: Fail if purix check --strict failed
+        if: ${{ always() && steps.check.outputs.code != '' && steps.check.outputs.code != '0' }}
+        run: |
+          echo "purix check --strict failed; see the output above."
+          exit 1

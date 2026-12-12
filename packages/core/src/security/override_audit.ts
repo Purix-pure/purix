@@ -33,7 +33,7 @@ function ensureTable(): void {
  */
 export function recordOverrideAudit(gateName: string, reason: string, finding: string, actor = "operator"): OverrideAuditEntry {
   if (!reason || reason.trim() === "") {
-    throw new Error("Override rejected: reason cannot be empty or whitespace-only.");
+    throw new Error("Override rejected: reason cannot be empty or whitespace-only. Give a reason in words.");
   }
   ensureTable();
   const db = getDb();

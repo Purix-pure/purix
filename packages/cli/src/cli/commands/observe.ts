@@ -261,7 +261,7 @@ export function registerObserveCommands(program: Command) {
       try {
         if (!target) target = ledger?.changes({ limit: 1 })[0]?.changeId;
         if (!target || !ledger?.change(target)) {
-          console.error(target ? `No change "${target}" in this project's record.` : "No change with an id has been recorded here yet.");
+          console.error(target ? `No change "${target}" in this project's record. Run "purix receipt" to see the latest one.` : "No change with an id has been recorded here yet. Make one with \"purix change\" first.");
           process.exitCode = EXIT.USAGE;
           return;
         }

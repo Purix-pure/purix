@@ -45,9 +45,10 @@ describe("one help page", () => {
     expect(seen).toEqual(order);
     expect(r.names[0]).toBe("start");
     expect(r.names[1]).toBe("connect");
-    // Within the page: change comes before modify, check before audit, login before ingest.
+    // Within the page: check before audit, login before ingest. (`create` and `modify` are hidden, S1.5: see legacy_commands.ts.)
     const at = (n: string) => r.names.indexOf(n);
-    expect(at("change")).toBeLessThan(at("modify"));
+    expect(r.names).not.toContain("create");
+    expect(r.names).not.toContain("modify");
     expect(at("check")).toBeLessThan(at("audit"));
     expect(at("login")).toBeLessThan(at("ingest"));
     expect(at("mcp-serve")).toBeLessThan(at("delete"));

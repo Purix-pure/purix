@@ -17,12 +17,14 @@
           "contains": "it(\"defaults to free tier when not logged in\""
         }
       ],
-      "note": "Indirect: the whole suite and CI run with no login; no single test asserts 'every command works logged out'."
+      "note": "Evidence level: ran on Linux with a faked model. Run by R7-Y on 2026-12-01, all named tests pass. Indirect: the whole suite and CI run with no login; no single test asserts 'every command works logged out'.",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01"
     },
     {
       "id": "README-002",
       "source": "README.md",
-      "text": "all through one file (`packages/core/src/platform/net.ts`)",
+      "text": "through one file (`packages/core/src/platform/net.ts`)",
       "status": "tested",
       "evidence": [
         {
@@ -34,7 +36,9 @@
           "contains": "R2 no fetch( outside platform/net.ts"
         }
       ],
-      "note": "Text matching, not a parser: a request built from pieces is not caught (limit stated in the script)."
+      "note": "Evidence level: ran on Linux with a faked model. Run by R7-Y on 2026-12-01, all named tests pass. Text matching, not a parser: a request built from pieces is not caught (limit stated in the script). R7-Y: since round 6 every request there names one of five purposes (llm-provider, webhook, purix-api, dependency-lookup, tool-download), read in platform/net.ts. The README sentence now lists them, and says no shipped catalog tool uses tool-download. The gate still only matches text.",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01"
     },
     {
       "id": "README-003",
@@ -47,7 +51,9 @@
           "contains": "it(\"in a folder with no state, with a lock only, and with a full store\""
         }
       ],
-      "note": "Sees connections made by Node code in the purix process, not by a program purix starts."
+      "note": "Evidence level: ran on Linux with a faked model. Run by R7-Y on 2026-12-01, all named tests pass. Sees connections made by Node code in the purix process, not by a program purix starts.",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01"
     },
     {
       "id": "README-004",
@@ -68,7 +74,9 @@
           "contains": "test(\"expires 30 minutes after it was made\""
         }
       ],
-      "note": ""
+      "note": "Evidence level: ran on Linux with a faked model. Run by R7-Y on 2026-12-01, all named tests pass.",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01"
     },
     {
       "id": "README-005",
@@ -85,7 +93,9 @@
           "contains": "test(\"a record signed with another machine's key does not verify\""
         }
       ],
-      "note": "The PURIX-36 caution stands: a same-user agent could still forge one (signing key is in the user folder)."
+      "note": "Evidence level: ran on Linux with a faked model. Run by R7-Y on 2026-12-01, all named tests pass. The PURIX-36 caution stands: a same-user agent could still forge one (signing key is in the user folder).",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01"
     },
     {
       "id": "README-006",
@@ -98,7 +108,9 @@
           "contains": "test(\"without a terminal it refuses and changes nothing, even if the answer would be yes\""
         }
       ],
-      "note": ""
+      "note": "Evidence level: ran on Linux with a faked model. Run by R7-Y on 2026-12-01, all named tests pass.",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01"
     },
     {
       "id": "README-007",
@@ -111,7 +123,9 @@
           "contains": "test(\"status shows the agent nothing it could use to approve (no signature, no message)\""
         }
       ],
-      "note": ""
+      "note": "Evidence level: ran on Linux with a faked model. Run by R7-Y on 2026-12-01, all named tests pass.",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01"
     },
     {
       "id": "README-008",
@@ -128,7 +142,9 @@
           "contains": "is recorded as auto-approved, CI-only"
         }
       ],
-      "note": "Tests cover the approve and auto-approve paths; a denial and an expiry are not asserted in the audit trail by a named test yet."
+      "note": "Evidence level: ran on Linux with a faked model. Run by R7-Y on 2026-12-01, all named tests pass. Tests cover the approve and auto-approve paths; a denial and an expiry are not asserted in the audit trail by a named test yet.",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01"
     },
     {
       "id": "README-009",
@@ -141,7 +157,9 @@
           "contains": "auto-approve skips the prompt entirely and is recorded as auto-approved, CI-only"
         }
       ],
-      "note": ""
+      "note": "Evidence level: ran on Linux with a faked model. Run by R7-Y on 2026-12-01, all named tests pass.",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01"
     },
     {
       "id": "README-010",
@@ -154,7 +172,9 @@
           "contains": "expect(toolNames).toHaveLength(15)"
         }
       ],
-      "note": "The exact tool list is asserted; the 15 names do not include these."
+      "note": "Evidence level: ran on Linux with a faked model. Run by R7-Y on 2026-12-01, all named tests pass. The exact tool list is asserted; the 15 names do not include these.",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01"
     },
     {
       "id": "README-011",
@@ -171,7 +191,9 @@
           "contains": "test(\"direct calls carry it too, including the approval poll and a refusal\""
         }
       ],
-      "note": ""
+      "note": "Evidence level: ran on Linux with a faked model. Run by R7-Y on 2026-12-01, all named tests pass.",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01"
     },
     {
       "id": "README-012",
@@ -184,7 +206,9 @@
           "contains": "test(\"prose from a change tool ends with the data notice, after any injected instruction\""
         }
       ],
-      "note": ""
+      "note": "Evidence level: ran on Linux with a faked model. Run by R7-Y on 2026-12-01, all named tests pass.",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01"
     },
     {
       "id": "README-013",
@@ -201,7 +225,9 @@
           "contains": "test(\"the person's own text is kept, before and after the block\""
         }
       ],
-      "note": ""
+      "note": "Evidence level: ran on Linux with a faked model. Run by R7-Y on 2026-12-01, all named tests pass.",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01"
     },
     {
       "id": "README-014",
@@ -214,7 +240,9 @@
           "contains": "test(\"a command that is not a Purix server is reported as a failure, with a reason\""
         }
       ],
-      "note": "The check function is tested; the exit code line is in connect.ts and is not asserted by a process-level test yet."
+      "note": "Evidence level: ran on Linux with a faked model. Run by R7-Y on 2026-12-01, all named tests pass. The check function is tested; the exit code line is in connect.ts and is not asserted by a process-level test yet.",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01"
     },
     {
       "id": "README-015",
@@ -227,7 +255,9 @@
           "contains": "--user writes the per-user config only; the project stays empty; a second run reuses the identity"
         }
       ],
-      "note": ""
+      "note": "Evidence level: ran in a real process. Run by R7-Y on 2026-12-01, all named tests pass.",
+      "evidenceLevel": "ran in a real process",
+      "checked": "2026-12-01"
     },
     {
       "id": "README-016",
@@ -244,7 +274,9 @@
           "file": "scripts/ci-hook-flow.mjs"
         }
       ],
-      "note": "Simulated agents only: the installed commands are run by a script, not by the agent. docs/client-runs.json holds one OpenCode run (Windows); no other agent has been run."
+      "note": "Evidence level: ran in a real process. Run by R7-Y on 2026-12-01, all named tests pass. Simulated agents only: the installed commands are run by a script, not by the agent. docs/client-runs.json holds one OpenCode run (Windows); no other agent has been run.",
+      "evidenceLevel": "ran in a real process",
+      "checked": "2026-12-01"
     },
     {
       "id": "README-017",
@@ -261,7 +293,9 @@
           "contains": "\"pass\": true"
         }
       ],
-      "note": "This sentence is true only while docs/client-runs.json holds exactly one passing row (OpenCode, win32-x64, 2026-11-03); update it when another real run is recorded."
+      "note": "Evidence level: not applicable, this sentence is itself a limit. This sentence is true only while docs/client-runs.json holds exactly one passing row (OpenCode, win32-x64, 2026-11-03); update it when another real run is recorded. R7-Y: the one run is OpenCode on win32-x64 on 2026-11-03, on Purix 0.4.0-beta.0 (docs/client-runs.json). The current version is 0.4.0-beta.5, so that run did not exercise any of the code written in rounds 1 to 7.",
+      "evidenceLevel": "not applicable, a stated limit",
+      "checked": "2026-12-01"
     },
     {
       "id": "README-018",
@@ -278,7 +312,9 @@
           "contains": "test(\"the server imports only the read-only and ask-only parts of the broker, and nothing from the human gate\""
         }
       ],
-      "note": ""
+      "note": "Evidence level: ran on Linux with a faked model. Run by R7-Y on 2026-12-01, all named tests pass.",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01"
     },
     {
       "id": "README-019",
@@ -295,7 +331,9 @@
           "contains": "an install writes nothing under the project's .purix/tools"
         }
       ],
-      "note": "Text matching on core/src outside core/src/tools/; the tool programs themselves are not audited. Location is tested on Linux only (T1 session); Windows path-key behaviour not run."
+      "note": "Evidence level: ran on Linux with a faked model. Run by R7-Y on 2026-12-01, all named tests pass. Text matching on core/src outside core/src/tools/; the tool programs themselves are not audited. Location is tested on Linux only (T1 session); Windows path-key behaviour not run.",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01"
     },
     {
       "id": "README-020",
@@ -308,7 +346,9 @@
           "contains": "discovers the real committed manifests (typescript, python)"
         }
       ],
-      "note": ""
+      "note": "Evidence level: ran on Linux with a faked model. Run by R7-Y on 2026-12-01, all named tests pass.",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01"
     },
     {
       "id": "README-021",
@@ -325,7 +365,9 @@
           "contains": "throws SandboxUnavailableError when bwrap is present but fails to set up its namespace"
         }
       ],
-      "note": "The sandbox tests use stand-in bwrap and sandbox-exec programs. Real isolation on a machine with the real tools is NOT CHECKED (release-check lists it). S0 2026-10-31: the macOS (sandbox-exec) claim was removed from this sentence; see README-026."
+      "note": "Evidence level: ran on Linux with a faked model. Run by R7-Y on 2026-12-01, all named tests pass. The sandbox tests use stand-in bwrap and sandbox-exec programs. Real isolation on a machine with the real tools is NOT CHECKED (release-check lists it). S0 2026-10-31: the macOS (sandbox-exec) claim was removed from this sentence; see README-026. R7-Y: the bubblewrap cases use a fake bwrap on the PATH, so they prove Purix's own argument list and result wording. The macOS cases are skipped on Linux (3 skipped).",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01"
     },
     {
       "id": "README-022",
@@ -338,7 +380,9 @@
           "contains": "it(\"refreshEntitlements fetches from API when logged in and caches result\""
         }
       ],
-      "note": ""
+      "note": "Evidence level: ran on Linux with a faked model. Run by R7-Y on 2026-12-01, all named tests pass.",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01"
     },
     {
       "id": "README-023",
@@ -351,7 +395,9 @@
           "contains": "it(\"still enforces a limit when the tier carries one\""
         }
       ],
-      "note": "The free tier has no component cap in Release 1 (2026-11-02); a limit the tier carries, such as one the server sends, is still enforced, and the test proves that. Replaces the earlier sentence 'enforced entirely server-side ... never by anything in this repository', which this code contradicts."
+      "note": "Evidence level: ran on Linux with a faked model. Run by R7-Y on 2026-12-01, all named tests pass. The free tier has no component cap in Release 1 (2026-11-02); a limit the tier carries, such as one the server sends, is still enforced, and the test proves that. Replaces the earlier sentence 'enforced entirely server-side ... never by anything in this repository', which this code contradicts.",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01"
     },
     {
       "id": "README-024",
@@ -364,7 +410,9 @@
           "contains": "dormant: no trusted key shipped yet"
         }
       ],
-      "note": "True only until C-43 ships the key. When it does, this sentence must change and a test that a hand-edited cache is refused with the key present (tier_signed.test.ts has one for a configured key) becomes the evidence."
+      "note": "Evidence level: not applicable, this sentence is itself a limit. True only until C-43 ships the key. When it does, this sentence must change and a test that a hand-edited cache is refused with the key present (tier_signed.test.ts has one for a configured key) becomes the evidence.",
+      "evidenceLevel": "not applicable, a stated limit",
+      "checked": "2026-12-01"
     },
     {
       "id": "README-025",
@@ -372,12 +420,14 @@
       "text": "A passing test run is not proof that the\ncode is correct.",
       "status": "stated-limit",
       "evidence": [],
-      "note": "A disclaimer, not a capability."
+      "note": "Evidence level: not applicable, this sentence is itself a limit. A disclaimer, not a capability.",
+      "evidenceLevel": "not applicable, a stated limit",
+      "checked": "2026-12-01"
     },
     {
       "id": "README-AI09-a",
       "source": "README.md",
-      "text": "For a change to existing code (`purix_modify`, `purix_change`), Purix builds and\nchecks the change first, and the request you approve shows the finished diff and\nwhat was checked.",
+      "text": "For a change to existing code (`purix_change`, `purix_modify`), Purix builds and checks the change first, and the request you approve shows the finished diff and what was checked.",
       "status": "tested",
       "evidence": [
         {
@@ -389,7 +439,9 @@
           "contains": "test(\"(6) through a real MCP client with elicitation: the prompt shows the diff and accepting lands the change\""
         }
       ],
-      "note": "Tested on Linux against simulated payloads."
+      "note": "Evidence level: ran on Linux with a faked model. Run by R7-Y on 2026-12-01, all named tests pass. Tested on Linux against simulated payloads. R7-Y: the README names the two tools in the other order since round 5; the row follows it.",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01"
     },
     {
       "id": "README-AI09-b",
@@ -406,33 +458,47 @@
           "contains": "test(\"(5) a file edited between request and apply is refused with nothing written, and a fresh request can follow\""
         }
       ],
-      "note": "Tested on Linux against simulated payloads."
+      "note": "Evidence level: ran on Linux with a faked model. Run by R7-Y on 2026-12-01, all named tests pass. Tested on Linux against simulated payloads.",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01"
     },
     {
       "id": "README-026",
       "source": "README.md",
-      "text": "Isolation is described here for TypeScript projects on Linux with bubblewrap: it is not checked on macOS (sandbox-exec) or on Python projects, and the test suite uses stand-in tools.",
+      "text": "Isolation was run against real bubblewrap on Linux on 2026-12-01, for JavaScript and TypeScript test runs and for the Python tools (pyright, pytest, ruff), on one machine and one small project. It is not checked on macOS (sandbox-exec), and the repository's own tests still use stand-in tools: they check the arguments Purix passes, and the real runs are two scripts, `scripts/pyright-sandbox-proof.ts` and `scripts/python-verify-real-run.ts`, that are not part of the suite.",
       "status": "stated-limit",
       "evidence": [
         {
           "file": "packages/core/src/sandbox/sandbox_exec_platform.test.ts",
           "contains": "bwrap"
+        },
+        {
+          "file": "docs/HANDOFF-2026-12-01-R7-S.md",
+          "contains": "Ran in a real process, real pytest, pyright and ruff, inside bubblewrap."
         }
       ],
-      "note": "A limit, true until a real-machine run on macOS and on Python is on file (plan A10e)."
+      "note": "Evidence level: ran on Linux with a faked model. Run by R7-Y on 2026-12-01, all named tests pass. A limit, true until a real-machine run on macOS and on Python is on file (plan A10e). R7-Y: sandbox_exec_platform.test.ts ran with 3 skipped (the macOS cases skip on Linux), so the sandbox-exec path has not been run at all in this session, and the bubblewrap cases use a fake bwrap on the PATH. No run with real bubblewrap is on file anywhere in the handoffs of rounds 1 to 7. Merge 2026-12-02: the sentence used to say no real bubblewrap run was on file. Session S's handoff (items A to D) records real runs on 2026-12-01; this row now states that and keeps the macOS limit. Still true: nothing ran on macOS, and a real pyenv, conda or uv install was not tried.",
+      "evidenceLevel": "ran against a real tool",
+      "checked": "2026-12-02"
     },
     {
       "id": "README-027",
       "source": "README.md",
-      "text": "The later re-check of components that depend on the changed one runs with your project folder writable, not in the copy",
-      "status": "stated-limit",
+      "text": "The later re-check of components that depend on the changed one runs in a throwaway copy of your project, not in your real folder, and the manifest status is still written for the real project.",
+      "status": "tested",
       "evidence": [
         {
-          "file": "packages/core/src/verify/tests.ts",
-          "contains": "writableDir: baseDir"
+          "file": "packages/core/src/verify/impact_copy.test.ts",
+          "contains": "hands the provider a copy, not the real project, and the dependent's files are in it"
+        },
+        {
+          "file": "packages/core/src/verify/impact.ts",
+          "contains": "return reVerifyIn(dependents, copy.dir, options);"
         }
       ],
-      "note": "Read in code (verify/impact.ts calls provider.runTests with the real targetDir; verify/tests.ts passes writableDir: baseDir). Not asserted by a test."
+      "note": "Evidence level: ran on Linux with a faked model. Run by R7-Y on 2026-12-01, impact_copy.test.ts passes (3 of 3). This row held the opposite sentence (the re-check ran in the real folder) until 2026-12-01; the code moved to a copy in round 1 (A4) and the README and this row were never updated. It is not a limit any more. The page's Isolation headline still quotes it, because the page generator names this row id. Whether the copy is isolated depends on the provider's own run function, and no run with real bubblewrap is on file.",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01"
     },
     {
       "id": "README-028",
@@ -445,7 +511,9 @@
           "contains": "const CONFIRM_THRESHOLD = 0.75;"
         }
       ],
-      "note": "Wording rule from the plan (D12). Changes only if a golden set measuring the scorer exists."
+      "note": "Evidence level: not applicable, this sentence is itself a limit. Wording rule from the plan (D12). Changes only if a golden set measuring the scorer exists.",
+      "evidenceLevel": "not applicable, a stated limit",
+      "checked": "2026-12-01"
     },
     {
       "id": "README-029",
@@ -462,7 +530,9 @@
           "contains": "| \"confirm_response\""
         }
       ],
-      "note": "The event kinds exist and are written by recordEvent calls. No single test asserts that every path records one."
+      "note": "Evidence level: not run, read in code. No test named here was run by R7-Y. The event kinds exist and are written by recordEvent calls. No single test asserts that every path records one.",
+      "evidenceLevel": "not run, read in code",
+      "checked": "2026-12-01"
     },
     {
       "id": "README-030",
@@ -475,7 +545,9 @@
           "contains": "it(\"detects direct tampering with database rows\""
         }
       ],
-      "note": "Callers read: landed_change.ts, tools/audit.ts, drift.ts, model_baseline.ts. The chain can fork under concurrent writers (research 08); not fixed here."
+      "note": "Evidence level: ran on Linux with a faked model. Run by R7-Y on 2026-12-01, all named tests pass. Callers read: landed_change.ts, tools/audit.ts, drift.ts, model_baseline.ts. The chain can fork under concurrent writers (research 08); not fixed here.",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01"
     },
     {
       "id": "README-031",
@@ -496,7 +568,9 @@
           "contains": "the caller never sees the token the model produced"
         }
       ],
-      "note": "A7-1. Known formats only: the list is in security/secrets.ts (shared list plus a scrub-only list). Replaces the S0 stated limit that component files were not scrubbed (research 03 finding 11, reproduced on the S0+A1+B9 snapshot: all 3 planted secrets reached the request body; after: 0 of 3). Evidence is a stubbed-fetch test; no real provider was called. Not 'settled' until A10e."
+      "note": "Evidence level: ran on Linux with a faked model. Run by R7-Y on 2026-12-01, all named tests pass. A7-1. Known formats only: the list is in security/secrets.ts (shared list plus a scrub-only list). Replaces the S0 stated limit that component files were not scrubbed (research 03 finding 11, reproduced on the S0+A1+B9 snapshot: all 3 planted secrets reached the request body; after: 0 of 3). Evidence is a stubbed-fetch test; no real provider was called. Not 'settled' until A10e.",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01"
     },
     {
       "id": "README-032",
@@ -509,7 +583,9 @@
           "contains": "scanForSecrets"
         }
       ],
-      "note": "A7-1: on a reconstructed probe set (research 03's folder was never uploaded) the write scanner now catches 19 of 22 synthetic tokens and the outbound scrub removes 22 of 22; 0 of 13 ordinary strings flagged. The 3 scan misses (hex under a key name, URL password, short quoted password) are scrub-only by design. Research 03 measured 9 of 22 on its own set, so the two numbers are not directly comparable."
+      "note": "Evidence level: not applicable, this sentence is itself a limit. A7-1: on a reconstructed probe set (research 03's folder was never uploaded) the write scanner now catches 19 of 22 synthetic tokens and the outbound scrub removes 22 of 22; 0 of 13 ordinary strings flagged. The 3 scan misses (hex under a key name, URL password, short quoted password) are scrub-only by design. Research 03 measured 9 of 22 on its own set, so the two numbers are not directly comparable.",
+      "evidenceLevel": "not applicable, a stated limit",
+      "checked": "2026-12-01"
     },
     {
       "id": "README-033",
@@ -529,7 +605,9 @@
           "file": "packages/core/src/security/fixtures/audit/pnpm10_vulnerable.meta.json"
         }
       ],
-      "note": "Simulated: fake pnpm, yarn and npm executables replay the real stdout and exit code recorded on 2026-11-07 (see fixtures/audit/*.meta.json for versions). Linux only. Not run: Yarn 2 and 3, Windows, macOS, a real timeout of each tool, HTTP 410 from the registry. Before the fix this row was a stated limit (pnpm 10/11 read as 0 findings)."
+      "note": "Evidence level: ran on Linux with a faked model. Run by R7-Y on 2026-12-01, all named tests pass. Simulated: fake pnpm, yarn and npm executables replay the real stdout and exit code recorded on 2026-11-07 (see fixtures/audit/*.meta.json for versions). Linux only. Not run: Yarn 2 and 3, Windows, macOS, a real timeout of each tool, HTTP 410 from the registry. Before the fix this row was a stated limit (pnpm 10/11 read as 0 findings).",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01"
     },
     {
       "id": "README-034",
@@ -542,7 +620,9 @@
           "contains": "The shell screen is not a security boundary."
         }
       ],
-      "note": "Wording rule from the plan (D02)."
+      "note": "Evidence level: not applicable, this sentence is itself a limit. Wording rule from the plan (D02).",
+      "evidenceLevel": "not applicable, a stated limit",
+      "checked": "2026-12-01"
     },
     {
       "id": "COMPL-001",
@@ -555,7 +635,9 @@
           "contains": "const CONFIRM_THRESHOLD = 0.75;"
         }
       ],
-      "note": "Same rule as README-028."
+      "note": "Evidence level: not applicable, this sentence is itself a limit. Same rule as README-028.",
+      "evidenceLevel": "not applicable, a stated limit",
+      "checked": "2026-12-01"
     },
     {
       "id": "COMPL-002",
@@ -568,7 +650,9 @@
           "contains": "checkDeterministicOverrideFloor"
         }
       ],
-      "note": "Applied in server.ts and lifecycle.ts (read). The test file covers the path matcher; no end-to-end test of the confirmation was found in S0."
+      "note": "Evidence level: ran on Linux with a faked model. Run by R7-Y on 2026-12-01, all named tests pass. Applied in server.ts and lifecycle.ts (read). The test file covers the path matcher; no end-to-end test of the confirmation was found in S0.",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01"
     },
     {
       "id": "COMPL-003",
@@ -585,7 +669,9 @@
           "contains": "runSecurityGate"
         }
       ],
-      "note": "The call is read in sandbox.ts line 89."
+      "note": "Evidence level: ran on Linux with a faked model. Run by R7-Y on 2026-12-01, all named tests pass. The call is read in sandbox.ts line 89.",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01"
     },
     {
       "id": "COMPL-004",
@@ -598,7 +684,9 @@
           "contains": "runFullAudit"
         }
       ],
-      "note": "Research 03 findings 2 and 3; runVulnScan is called only by audit and the conformance runner. Reworded 2026-11-12 (H-round): the opt-in lookup (PURIX_DEP_LOOKUP, D-q) now exists, so the limit is stated as off by default rather than absent."
+      "note": "Evidence level: not applicable, this sentence is itself a limit. Research 03 findings 2 and 3; runVulnScan is called only by audit and the conformance runner. Reworded 2026-11-12 (H-round): the opt-in lookup (PURIX_DEP_LOOKUP, D-q) now exists, so the limit is stated as off by default rather than absent.",
+      "evidenceLevel": "not applicable, a stated limit",
+      "checked": "2026-12-01"
     },
     {
       "id": "COMPL-005",
@@ -615,7 +703,9 @@
           "contains": "appendAuditRecord"
         }
       ],
-      "note": "Read; install tests not checked in S0."
+      "note": "Evidence level: not run, read in code. No test named here was run by R7-Y. Read; install tests not checked in S0.",
+      "evidenceLevel": "not run, read in code",
+      "checked": "2026-12-01"
     },
     {
       "id": "COMPL-006",
@@ -628,7 +718,9 @@
           "contains": "userInfo().username"
         }
       ],
-      "note": "Risk R-03."
+      "note": "Evidence level: not applicable, this sentence is itself a limit. Risk R-03.",
+      "evidenceLevel": "not applicable, a stated limit",
+      "checked": "2026-12-01"
     },
     {
       "id": "COMPL-007",
@@ -641,7 +733,9 @@
           "contains": "CREATE TABLE IF NOT EXISTS events"
         }
       ],
-      "note": ""
+      "note": "Evidence level: not applicable, this sentence is itself a limit.",
+      "evidenceLevel": "not applicable, a stated limit",
+      "checked": "2026-12-01"
     },
     {
       "id": "COMPL-008",
@@ -654,7 +748,9 @@
           "contains": "were removed"
         }
       ],
-      "note": ""
+      "note": "Evidence level: not applicable, this sentence is itself a limit.",
+      "evidenceLevel": "not applicable, a stated limit",
+      "checked": "2026-12-01"
     },
     {
       "id": "COMPL-009",
@@ -667,7 +763,9 @@
           "contains": "Any other language is not supported."
         }
       ],
-      "note": "Plan blocker 4: the result does not yet say 'not checked' in every case (A10a-1)."
+      "note": "Evidence level: not applicable, this sentence is itself a limit. Plan blocker 4: the result does not yet say 'not checked' in every case (A10a-1).",
+      "evidenceLevel": "not applicable, a stated limit",
+      "checked": "2026-12-01"
     },
     {
       "id": "F00-01",
@@ -1569,13 +1667,13 @@
       "obtained": "run",
       "by": "research session (author only; nobody else has re-checked it)",
       "snapshot": "d873c00c78b6822c",
-      "checked": "2026-10-31",
+      "checked": "2026-12-01",
       "where": "section 0 of document 02, finding 6",
       "recheck": {
         "date": "2026-11-07",
         "by": "Nov 7 session: three reader sessions that did not write these findings; code read plus single test files run on Linux with a stubbed model. No real agent, Windows, macOS, real pnpm/Yarn/Jest/Vitest.",
         "current": "fixed",
-        "note": "Read only; I did not run a test on the cascade. Manifest status is still written for the real project, as intended.",
+        "note": "Read only; I did not run a test on the cascade. Manifest status is still written for the real project, as intended. R7-Y 2026-12-01: the quoted line gained a third argument (options) in round 4 (E2, baseline for the dependents re-check), so the quote was updated and nothing else changed. Still runs in a copy. Ran impact_copy.test.ts on Linux, 3 of 3 pass.",
         "ran": [],
         "evidence": [
           {
@@ -1584,7 +1682,7 @@
           },
           {
             "file": "packages/core/src/verify/impact.ts",
-            "contains": "return reVerifyIn(dependents, copy.dir);"
+            "contains": "return reVerifyIn(dependents, copy.dir, options);"
           },
           {
             "file": "packages/core/src/verify/impact_copy.test.ts",
@@ -1609,7 +1707,8 @@
           "current": "fixed",
           "note": "Cascade re-verification now runs in a throwaway copy; tests.ts baseDir is then the copy. Test passes (impact_copy.test.ts)."
         }
-      }
+      },
+      "evidenceLevel": "ran on Linux with a faked model"
     },
     {
       "id": "F02-07",
@@ -2200,7 +2299,7 @@
           },
           {
             "file": "packages/mcp-server/src/server.ts",
-            "contains": "holdForInjection(decision, injectionSeen)"
+            "contains": "holdForInjection(d, injectionSeen)"
           },
           {
             "file": "packages/mcp-server/src/mcp_injection_hold.test.ts",
@@ -2387,7 +2486,7 @@
           },
           {
             "file": "packages/core/src/llm/classify.ts",
-            "contains": "await provider.generate(outbound, tier)"
+            "contains": "await provider.generate(outbound, tier, undefined, generateOptions)"
           },
           {
             "file": "packages/core/src/llm/classify.ts",
@@ -3042,7 +3141,7 @@
       "obtained": "run",
       "by": "research session; re-checked by another session: partly confirmed by reading 2026-10-31",
       "snapshot": "d873c00c78b6822c",
-      "checked": "2026-10-31",
+      "checked": "2026-12-01",
       "where": "section 0 of document 05, finding 1",
       "recheck": {
         "date": "2026-11-07",
@@ -3086,7 +3185,36 @@
           "current": "still_holds",
           "note": "Both still write literal empty depends_on; only scaffold.ts (plan.depends_on) and a link helper in store.ts:478 populate edges. No probe run."
         }
-      }
+      },
+      "fix": {
+        "date": "2026-11-27",
+        "by": "R2-C (S3.1), merged in base 4",
+        "note": "manifest/edges.ts derives depends_on and depended_on_by from import statements when a component is adopted or changed, and saves the reverse edges of the governed components the adopted file imports (saveAdoptedNeighbours, called by the CLI adopt command and the MCP adopt handler).",
+        "not_covered": "Only static import, export-from, require and import() with a string literal, in JavaScript and TypeScript files. Python edges are not derived. A package import is not an edge. The aggregate purix-codebase-index row owns nothing and gets no edges, so an indexed file that was not adopted has none. Measured on one repository (Purix core, recall 100.0 percent, precision 99.1 percent).",
+        "evidence": [
+          {
+            "file": "packages/core/src/manifest/edges.test.ts",
+            "contains": "gives the new component its forward edges and the governed components it imports their reverse edge"
+          },
+          {
+            "file": "packages/cli/src/cli/commands/adopt.ts",
+            "contains": "saveAdoptedNeighbours(adoptPlan)"
+          }
+        ],
+        "independent_read": {
+          "date": "2026-12-01",
+          "by": "R7-Y (docs session)",
+          "current": "confirms_with_gaps",
+          "note": "Read manifest/edges.ts, manifest/adopt.ts and both callers. Ran edges.test.ts and commit_edges.test.ts on Linux, 14 of 14 pass. The row's text says edges are empty for everything the indexer and adopt produce; for adopt that is no longer true for JavaScript and TypeScript, and is still true for Python and for the index row.",
+          "evidence": [
+            {
+              "file": "packages/core/src/manifest/edges.ts",
+              "contains": "Only JavaScript and TypeScript files are read (Python edges are not derived yet)"
+            }
+          ]
+        }
+      },
+      "evidenceLevel": "ran on Linux with a faked model"
     },
     {
       "id": "F05-02",
@@ -4429,7 +4557,9 @@
           "contains": "an unsupported language says not checked"
         }
       ],
-      "note": "A10a-1; shown to the user by the Release 1 surface job (CLI and MCP). The CLI and MCP tests check the wording functions and the result builder, not a full run through a real agent. Probe before: main.go, Main.java, notes.md and data.json all went to the TypeScript provider (TypeScript is not installed here, so they came back as not_installed; with tsc present a Go file gets a TypeScript error). After: Go and Java stop with infrastructure unsupported_language. Stubbed sandbox only; nothing run on a real machine, so not 'settled' until A10e."
+      "note": "Evidence level: ran on Linux with a faked model. Run by R7-Y on 2026-12-01, all named tests pass. A10a-1; shown to the user by the Release 1 surface job (CLI and MCP). The CLI and MCP tests check the wording functions and the result builder, not a full run through a real agent. Probe before: main.go, Main.java, notes.md and data.json all went to the TypeScript provider (TypeScript is not installed here, so they came back as not_installed; with tsc present a Go file gets a TypeScript error). After: Go and Java stop with infrastructure unsupported_language. Stubbed sandbox only; nothing run on a real machine, so not 'settled' until A10e.",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01"
     },
     {
       "id": "A3-2-CONFIG-VALUE",
@@ -4446,7 +4576,9 @@
           "contains": "applying 5 -> 50 twice is refused the second time"
         }
       ],
-      "note": "A3-2. Research 04 E7 cases reproduced (17 of 31 new tests failed before the fix). Text edit, not a config parser: split values, inline tables and dotted keys spelled as nested sections are refused. Linux, synthetic files; not run on real config files from the research repositories."
+      "note": "Evidence level: ran on Linux with a faked model. Run by R7-Y on 2026-12-01, all named tests pass. A3-2. Research 04 E7 cases reproduced (17 of 31 new tests failed before the fix). Text edit, not a config parser: split values, inline tables and dotted keys spelled as nested sections are refused. Linux, synthetic files; not run on real config files from the research repositories.",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01"
     },
     {
       "id": "A3-2-NO-DOUBLE-APPLY",
@@ -4463,7 +4595,9 @@
           "contains": "old text equal to new text produces no change"
         }
       ],
-      "note": "A3-2. Covers the exact-match stage only; replays that were first applied through the line-ending, trailing-space or indent stages are not detected."
+      "note": "Evidence level: ran on Linux with a faked model. Run by R7-Y on 2026-12-01, all named tests pass. A3-2. Covers the exact-match stage only; replays that were first applied through the line-ending, trailing-space or indent stages are not detected.",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01"
     },
     {
       "id": "A4-1-ENV-ALLOWLIST",
@@ -4480,7 +4614,9 @@
           "contains": "a planted eslint cannot print a secret"
         }
       ],
-      "note": "A4-1 minimal. Covers runIsolated, the tsc step and the ESLint step. Not network or filesystem isolation: a project's own binary still runs outside a sandbox on a machine without bubblewrap, and can read files the user can read. Not run with a real bwrap or on Windows or macOS."
+      "note": "Evidence level: ran on Linux with a faked model. Run by R7-Y on 2026-12-01, all named tests pass. A4-1 minimal. Covers runIsolated, the tsc step and the ESLint step. Not network or filesystem isolation: a project's own binary still runs outside a sandbox on a machine without bubblewrap, and can read files the user can read. Not run with a real bwrap or on Windows or macOS.",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01"
     },
     {
       "id": "A4-1-STRICT-ISOLATION",
@@ -4497,7 +4633,9 @@
           "contains": "strict mode with no sandbox: status fail, infrastructure sandbox_unavailable"
         }
       ],
-      "note": "A4-1 minimal. The TypeScript compiler step is not yet isolated, so strict mode refuses TypeScript checks on every machine until tsc is routed through the isolated runner (slice T1)."
+      "note": "Evidence level: ran on Linux with a faked model. Run by R7-Y on 2026-12-01, all named tests pass. A4-1 minimal. The TypeScript compiler step is not yet isolated, so strict mode refuses TypeScript checks on every machine until tsc is routed through the isolated runner (slice T1).",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01"
     },
     {
       "id": "A7-1-VENDOR-FORMATS",
@@ -4514,7 +4652,9 @@
           "contains": "every secret in the two lists is removed by the scrub and no benign line is touched"
         }
       ],
-      "note": "A7-1 extension. Known formats only; synthetic tokens built here, not the review's original probe set. Encoded or split secrets are still not detected."
+      "note": "Evidence level: ran on Linux with a faked model. Run by R7-Y on 2026-12-01, all named tests pass. A7-1 extension. Known formats only; synthetic tokens built here, not the review's original probe set. Encoded or split secrets are still not detected.",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01"
     },
     {
       "kind": "finding",
@@ -4694,10 +4834,11 @@
       "evidence": [
         {
           "file": "packages/mcp-server/src/trustgate_floor_wiring.test.ts",
-          "contains": "every evaluateTrustGate call is followed by applyDeterministicFloor"
+          "contains": "every trust decision goes through decideTrust and is followed by recordTrustGateDecision"
         }
       ],
-      "addressed": "A9-1: one shared helper applyDeterministicFloor used on the MCP instruction and diff paths, with the decision recorded. Source-level guard plus helper unit tests; no end-to-end MCP ingest run."
+      "addressed": "A9-1: one shared helper applyDeterministicFloor used on the MCP instruction and diff paths, with the decision recorded. Source-level guard plus helper unit tests; no end-to-end MCP ingest run.",
+      "note": " Merge 2026-12-02: the guard test was rewritten when the floor moved into decideTrust (waiver_wiring.ts); the evidence string follows its new title."
     },
     {
       "kind": "finding",
@@ -4887,7 +5028,7 @@
       "kind": "finding",
       "obtained": "read+run",
       "snapshot": "d873c00c78b6822c",
-      "checked": "2026-11-05",
+      "checked": "2026-12-01",
       "by": "0.6 session (rows written from the existing tests; author did not build these fixes, not re-run by a second person)",
       "source": "docs/EVIDENCE.md",
       "status": "simulated",
@@ -4900,7 +5041,8 @@
           "contains": "project read-only, network off, one scratch folder writable that is not the project"
         }
       ],
-      "addressed": "Limit: checked on Linux only (the test is Linux-gated); Windows and macOS isolation is a separate, unverified claim."
+      "addressed": "Limit: checked on Linux with a stand-in bubblewrap. The test file's own header says it proves Purix's argument list and its result mapping, and that nothing there proves a real namespace was created. Windows and macOS isolation is a separate, unverified claim.",
+      "evidenceLevel": "ran on Linux with a faked model"
     },
     {
       "kind": "finding",
@@ -5044,6 +5186,1248 @@
         }
       ],
       "addressed": "Limit: three is not a measured number; the 1,018-file replay corpus was not uploaded, so the share of real diffs affected is unknown."
+    },
+    {
+      "id": "R7Y-README-01",
+      "source": "README.md",
+      "text": "Everything in this README ran on Linux with a faked model, in a real process, or against a real tool on Linux, at most. Nothing was run with a real model or on macOS. Real bubblewrap was used in one set of runs on Linux on 2026-12-01 (JavaScript tests and the pinned pyright inside the sandbox); every other sandbox claim here rests on a stand-in program. The one Windows run on file is a coding agent's hook, on version 0.4.0-beta.0 ([docs/WINDOWS.md](./docs/WINDOWS.md)).",
+      "status": "stated-limit",
+      "evidenceLevel": "not run",
+      "checked": "2026-12-02",
+      "evidence": [
+        {
+          "file": "docs/HANDOFF-2026-12-01-R7-MERGE.md",
+          "contains": "bubblewrap (S6.13 is code only)"
+        },
+        {
+          "file": "docs/HANDOFF-2026-12-01-R7-S.md",
+          "contains": "Ran against a real tool, before and after."
+        }
+      ],
+      "note": "Evidence level: not run. The merge handoff lists what was not run: a real model, Windows, macOS, bubblewrap, Gitleaks, OSV-Scanner and a release-binary download from a real host. Merge 2026-12-02: session S ran real bubblewrap on 2026-12-01 (JavaScript test run, pinned pyright, Python mutation full run), so the sentence no longer says no run with real bubblewrap exists. See the R7-S handoff, items A to D."
+    },
+    {
+      "id": "R7Y-README-02",
+      "source": "README.md",
+      "text": "Purix's own code sends requests through one file (`packages/core/src/platform/net.ts`), and every request there names one of five purposes: the model provider you choose, a webhook URL if you configure notifications, the Purix API if you run `purix login`, a lookup of the package names and versions a change adds (in the package registry and OSV, off until you run `purix lookup on`), and the download of a tool from an address pinned in the catalog.",
+      "status": "tested",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01",
+      "evidence": [
+        {
+          "file": "packages/core/src/platform/net.test.ts",
+          "contains": "refuses other schemes, credentials in the URL, bad URLs and unknown purposes"
+        },
+        {
+          "file": "packages/core/src/security/dep_lookup.test.ts",
+          "contains": "off by default: no request, and the gate gets no options at all"
+        },
+        {
+          "file": "scripts/check-single-point.ts",
+          "contains": "fetch("
+        }
+      ],
+      "note": "Evidence level: ran on Linux with a faked model. R7-Y ran net.test.ts, dep_lookup_default.test.ts and the single-point gate. The list of five purposes is read from PURPOSES in platform/net.ts. The webhook and Purix API callers are cli-io/notify.ts and security/api_client.ts."
+    },
+    {
+      "id": "R7Y-README-03",
+      "source": "README.md",
+      "text": "No tool in the shipped catalog uses that last purpose yet, so Purix downloads no tool through it today.",
+      "status": "stated-limit",
+      "evidenceLevel": "not run",
+      "checked": "2026-12-01",
+      "note": "Evidence level: not run. Read 2026-12-01: tools/catalog_manifest.json holds 10 entries and none has method release-binary. The download door itself (tools/release_download.ts, platform/net.ts netFetchDownload) was run against local servers by session W and again by R7-Y in net_tool_download.test.ts (11 of 11 pass). Nothing was downloaded from a real host."
+    },
+    {
+      "id": "R7Y-README-04",
+      "source": "README.md",
+      "text": "Pass `--agent-id <id>` if you want actions attributed to something more specific than the agent's default label in the audit trail.",
+      "status": "tested",
+      "evidenceLevel": "ran in a real process",
+      "checked": "2026-12-01",
+      "evidence": [
+        {
+          "file": "packages/cli/src/cli/commands/connect.test.ts",
+          "contains": "records the given agentId in PURIX_MCP_AGENT_ID, not a hardcoded value"
+        },
+        {
+          "file": "packages/cli/src/cli/commands/connect.process.test.ts",
+          "contains": "--agent-id"
+        }
+      ],
+      "note": "Evidence level: ran in a real process. connect.process.test.ts runs the real CLI as a child process."
+    },
+    {
+      "id": "R7Y-README-05",
+      "source": "README.md",
+      "text": "It then starts Purix's own server once in an empty folder and calls one read-only tool, which shows Purix runs on this machine (it does not show that your agent loaded the config).",
+      "status": "tested",
+      "evidenceLevel": "ran in a real process",
+      "checked": "2026-12-01",
+      "evidence": [
+        {
+          "file": "packages/cli/src/cli/commands/connect_extras.test.ts",
+          "contains": "the built CLI starts, lists its tools and answers purix_status, and leaves the project untouched"
+        }
+      ],
+      "note": "Evidence level: ran in a real process. The test starts the built CLI. It does not involve any coding agent."
+    },
+    {
+      "id": "R7Y-README-06",
+      "source": "README.md",
+      "text": "`--hooks` installs the agent's hook without asking; `--no-hooks` never offers it. With neither, you are asked only at a terminal, and not when `CI` is set.",
+      "status": "tested",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01",
+      "evidence": [
+        {
+          "file": "packages/cli/src/cli/commands/connect_extras.test.ts",
+          "contains": "--hooks installs without asking, even with no terminal"
+        },
+        {
+          "file": "packages/cli/src/cli/commands/connect_extras.test.ts",
+          "contains": "--no-hooks neither asks nor prints anything"
+        },
+        {
+          "file": "packages/cli/src/cli/commands/connect_extras.test.ts",
+          "contains": "with no terminal (script, pipe or CI) it never asks and installs nothing"
+        }
+      ],
+      "note": "Evidence level: ran on Linux with a faked model. The CI part is covered through the no-terminal case. The test name says CI, and the connect.ts comment says never in CI."
+    },
+    {
+      "id": "R7Y-README-07",
+      "source": "README.md",
+      "text": "Set `PURIX_MCP_AGENT_ID` in the `env` block if you want actions in the audit trail attributed to something more specific than a generic label.",
+      "status": "tested",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01",
+      "evidence": [
+        {
+          "file": "packages/mcp-server/src/server.test.ts",
+          "contains": "process.env.PURIX_MCP_AGENT_ID = \"  ci-orchestrator-7  \""
+        }
+      ],
+      "note": "Evidence level: ran on Linux with a faked model. "
+    },
+    {
+      "id": "R7Y-README-08",
+      "source": "README.md",
+      "text": "If your agent supports MCP elicitation, Purix asks you through the agent and records your answer in the audit trail.",
+      "status": "tested",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01",
+      "evidence": [
+        {
+          "file": "packages/mcp-server/src/mcp_elicitation_roundtrip.test.ts",
+          "contains": "a client that supports elicitation is asked, and a yes lets the action run"
+        }
+      ],
+      "note": "Evidence level: ran on Linux with a faked model. Run against a stand-in MCP client, not a real coding agent. The audit write is asserted in mcp_approval_and_paths.test.ts (see README-008)."
+    },
+    {
+      "id": "R7Y-README-09",
+      "source": "README.md",
+      "text": "**Several changes at once.** `purix change --steps steps.json` takes a list of steps (`[{ \"id\": \"s1\", \"operation\": \"modify\", \"target\": \"<component>\", \"instruction\": \"<what to change>\" }, ...]`, or the same list under a `steps` key). A step changes an existing component (`\"operation\": \"modify\"`), brings an indexed file under Purix (`\"operation\": \"adopt\"`, with the path as `target`) or adds a new component (`\"operation\": \"create\"`). Purix checks the steps together in a copy of your project, shows one diff for the whole set, says for each step what no test reached, asks once, and then applies every step or none.",
+      "status": "tested",
+      "evidenceLevel": "ran in a real process",
+      "checked": "2026-12-01",
+      "evidence": [
+        {
+          "file": "packages/cli/src/cli/commands/change_steps.process.test.ts",
+          "contains": "an approved three-step set lands together; check is clean; one undo restores every file; the receipt shows the set"
+        },
+        {
+          "file": "packages/cli/src/cli/commands/change_steps.process.test.ts",
+          "contains": "a set that holds a modify step and an adopt step lands together; check is clean; undo restores the file and untracks the adopted one"
+        },
+        {
+          "file": "packages/core/src/manifest/commit_change_set_items_kill.test.ts",
+          "contains": "SIGKILL"
+        }
+      ],
+      "note": "Evidence level: ran in a real process. R7-Y ran change_steps.process.test.ts (10 of 10 pass) and the kill tests (9 and 6 pass, real SIGKILL at each write). The real-process tests cover modify and adopt steps with the model replaced by a local fake server. The create kind is covered only by commit_change_set_items.test.ts and change_set_land.test.ts, which call the landing code. Per-step 'what no test reached' is asserted in change_set.test.ts."
+    },
+    {
+      "id": "R7Y-README-10",
+      "source": "README.md",
+      "text": "If a step breaks the checks, it is named and nothing is written. `--dry-run` stops after the diff.",
+      "status": "tested",
+      "evidenceLevel": "ran in a real process",
+      "checked": "2026-12-01",
+      "evidence": [
+        {
+          "file": "packages/cli/src/cli/commands/change_steps.process.test.ts",
+          "contains": "a step that fails to compile names itself and nothing lands"
+        },
+        {
+          "file": "packages/cli/src/cli/commands/change_steps.process.test.ts",
+          "contains": "--dry-run shows the one diff and writes nothing"
+        }
+      ],
+      "note": "Evidence level: ran in a real process. "
+    },
+    {
+      "id": "R7Y-README-11",
+      "source": "README.md",
+      "text": "`purix undo <set id>` takes back a set of changes and adopted files (an adopted file is untracked, and the file itself is left alone). Undo refuses a set that added a new component, and says so.",
+      "status": "tested",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01",
+      "evidence": [
+        {
+          "file": "packages/core/src/manifest/commit_change_set_items_records.test.ts",
+          "contains": "undo of that set refuses, names the component it created, says why, and changes nothing"
+        },
+        {
+          "file": "packages/core/src/manifest/commit_change_set_untrack.test.ts",
+          "contains": "a set that created a component is still refused (D11 is unchanged)"
+        }
+      ],
+      "note": "Evidence level: ran on Linux with a faked model. The refusal for a create is asserted on the planning function only. No real-process test of `purix undo` on a set with a create exists, and it cannot be written until decision D11 is answered. Undo of modify and adopt is run in a real process (change_steps.process.test.ts)."
+    },
+    {
+      "id": "R7Y-README-12",
+      "source": "README.md",
+      "text": "Sets of modify steps, and a set of modify plus adopt, have been run through the real CLI on Linux with a faked model, including approval, a declined approval, a failing step, undo and `purix check`. A set with a create step has been run through the real CLI too (landing, `status`, `purix check` and the receipt), and its landing code has been run with real process kills at every write.",
+      "status": "stated-limit",
+      "evidenceLevel": "ran in a real process, faked model",
+      "checked": "2026-12-02",
+      "evidence": [
+        {
+          "file": "docs/HANDOFF-2026-12-01-R7-MERGE.md",
+          "contains": "a create step through the real CLI process"
+        }
+      ],
+      "note": "Evidence level: ran in a real process on Linux with a faked model (a create step through `purix change --steps`: landing, status, check, receipt, one summary), 2026-12-02, session X task 3. Landing of create steps also ran in library tests with real process kills (commit_change_set_items_kill.test.ts, 9 of 9 pass). Merge 2026-12-02."
+    },
+    {
+      "id": "R7Y-README-13",
+      "source": "README.md",
+      "text": "The policy is `warn` unless the team or you choose otherwise: lines no test ran are named, and nothing is stopped. When the project's coverage policy is `block` and a change leaves changed lines that no test ran, the change is stopped.",
+      "status": "tested",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01",
+      "evidence": [
+        {
+          "file": "packages/core/src/verify/coverage_policy.test.ts",
+          "contains": "warn only reports the same change, and says nothing is blocked"
+        },
+        {
+          "file": "packages/core/src/verify/post_test_checks_override.test.ts",
+          "contains": "a block stands and carries the way out"
+        }
+      ],
+      "note": "Evidence level: ran on Linux with a faked model. "
+    },
+    {
+      "id": "R7Y-README-14",
+      "source": "README.md",
+      "text": "`purix change` and `purix modify` take `--override-coverage \"<reason>\"` to go on for that one run; the reason is written to the audit record first, and the result still says the policy would have stopped the change and who accepted it.",
+      "status": "tested",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01",
+      "evidence": [
+        {
+          "file": "packages/cli/src/cli/override_flags.test.ts",
+          "contains": "--override-coverage arms only the coverage override, and an empty reason is refused naming the flag"
+        },
+        {
+          "file": "packages/core/src/verify/post_test_checks_override.test.ts",
+          "contains": "is audited first, lifts the block, and is recorded with the entry's id"
+        }
+      ],
+      "note": "Evidence level: ran on Linux with a faked model. Flag parsing, the empty-reason refusal and the library behaviour ran. The two lines that arm the override inside the doors were read, built and type-checked by N2, and no real-process run lifts a block."
+    },
+    {
+      "id": "R7Y-README-15",
+      "source": "README.md",
+      "text": "The MCP tools have no such argument on purpose: an agent must not be able to lift a block by itself.",
+      "status": "tested",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01",
+      "evidence": [
+        {
+          "file": "packages/mcp-server/src/mcp_no_override_args.test.ts",
+          "contains": "no MCP tool takes an override, skip-gate or force argument"
+        }
+      ],
+      "note": "Evidence level: ran on Linux with a faked model. "
+    },
+    {
+      "id": "R7Y-README-16",
+      "source": "README.md",
+      "text": "A team can instead record a standing, dated waiver with `purix waive add --rule coverage`.",
+      "status": "tested",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-02",
+      "evidence": [
+        {
+          "file": "packages/core/src/verify/post_test_checks_override.test.ts",
+          "contains": "covering the file lifts the block, and the result says it would have stopped, by whom, why and until when"
+        }
+      ],
+      "note": "Evidence level: ran on Linux with a faked model. This is the coverage waiver, which the coverage check reads. The security and trust gate waivers are separate; they were wired on 2026-12-02 and are described under R7Y-README-19. `purix waive add` does not warn for the rule `coverage` (fixed in the merge, it warned wrongly in session X's first version)."
+    },
+    {
+      "id": "R7Y-README-17",
+      "source": "README.md",
+      "text": "The override logic and the waiver run in tests on Linux. A block lifted by the flag has been run through the real CLI on Linux with a faked model, for `modify` and `change --steps` (`coverage_override.process.test.ts`), and never with a real model.",
+      "status": "stated-limit",
+      "evidenceLevel": "ran in a real process, faked model",
+      "checked": "2026-12-04",
+      "evidence": [
+        {
+          "file": "packages/cli/src/cli/commands/coverage_override.process.test.ts",
+          "contains": "--override-coverage lifts a coverage block"
+        }
+      ],
+      "note": "Evidence level: ran on Linux with a faked model in real child processes, for `modify` and `change --steps` (merged 2026-12-04, session R10-Z). The tests fail if the real run reports no changed-line coverage. Not run with a real model."
+    },
+    {
+      "id": "R7Y-README-18",
+      "source": "README.md",
+      "text": "Every use is recorded as auto-approved in the audit trail.",
+      "status": "tested",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01",
+      "evidence": [
+        {
+          "file": "packages/mcp-server/src/mcp_approval_and_paths.test.ts",
+          "contains": "auto-approve skips the prompt entirely and is recorded as auto-approved, CI-only"
+        }
+      ],
+      "note": "Evidence level: ran on Linux with a faked model. "
+    },
+    {
+      "id": "R7Y-README-19",
+      "source": "README.md",
+      "text": "**Waivers for the security gate and the trust gate: wired on 2026-12-02 and run in real child processes on Linux with a faked model.** `modify`, a change set and `ingest`, on the CLI and over MCP, now read `purix.waivers.json` from the real project, never from the copy being checked, and pass it to the trust decision and to the security advisories they show (`gates/waiver_wiring.ts`). A trust waiver can cover one of four reasons (`trust:no-coverage`, `trust:contract-changing`, `trust:no-isolation`, `trust:mid-confidence`) and never a weakened test, an injection flag or the deterministic floor. A use is written to the audit chain before it is honoured, and it is recorded only when it decided the outcome. A security waiver is applied to the advisories those doors show; the security gate inside the sandbox (`sandbox/sandbox.ts`) still passes none. Evidence: ran on Linux with a faked model (`gates/waiver_wiring.test.ts`, `entrypoints/change_set_decision_waivers.test.ts`); waived changes have run through real child processes (`modify`, `change --steps` and `ingest`; `waived_change.process.test.ts`, `change_steps.waivers.process.test.ts`, `waived_dependency_advisory.process.test.ts`), never with a real model and never on Windows or macOS. The waiver for the coverage policy is a separate one, and the coverage check does read it.",
+      "status": "stated-limit",
+      "evidenceLevel": "ran in real child processes on Linux, faked model",
+      "checked": "2026-12-04",
+      "evidence": [
+        {
+          "file": "packages/core/src/gates/waiver_wiring.ts",
+          "contains": "A use is recorded on the audit chain before it is honoured"
+        },
+        {
+          "file": "packages/core/src/gates/waiver_wiring.test.ts",
+          "contains": "a use that cannot be recorded is not honoured"
+        },
+        {
+          "file": "packages/core/src/entrypoints/change_set_decision_waivers.test.ts",
+          "contains": "waive"
+        },
+        {
+          "file": "packages/cli/src/cli/commands/waived_dependency_advisory.process.test.ts",
+          "contains": "live waiver: the advisory is shown as waived"
+        },
+        {
+          "file": "packages/core/src/gates/waiver_remaining_reason.test.ts",
+          "contains": "the reason that remains after a partial waiver"
+        },
+        {
+          "file": "packages/cli/src/cli/commands/change_steps.waivers.process.test.ts",
+          "contains": "an expired waiver changes nothing"
+        },
+        {
+          "file": "packages/core/src/sandbox/sandbox_waivers.test.ts",
+          "contains": "a waiver file carried in the change (the copy being verified) waives nothing"
+        }
+      ],
+      "note": "Evidence level: ran on Linux with a faked model. Session X (2026-12-02) wired the waivers through gates/waiver_wiring.ts into modify_pipeline, change_set_decision and both ingest doors (CLI and MCP): 9 tests in waiver_wiring.test.ts and 5 in change_set_decision_waivers.test.ts, plus the library's 21. Not run in a real process. The security gate inside the sandbox (sandbox/sandbox.ts) still passes no waiver; the doors apply security waivers to the advisories they show. Behaviour change: the deterministic floor now applies per modify step in a set."
+    },
+    {
+      "id": "R7Y-README-20",
+      "source": "README.md",
+      "text": "**An agent supplying a set of steps over MCP.** No MCP tool takes steps. It is not built, and it waits for a founder decision. A set can be started only from the CLI.",
+      "status": "stated-limit",
+      "evidenceLevel": "not run",
+      "checked": "2026-12-01",
+      "evidence": [
+        {
+          "file": "packages/mcp-server/src/mcp_result_contract.test.ts",
+          "contains": "covers"
+        }
+      ],
+      "note": "Evidence level: not run. Read 2026-12-01: mcp-server/src/server.ts has no tool that takes steps and no import of the change set entrypoints. Waits for decision D2 (S5.6)."
+    },
+    {
+      "id": "R7Y-README-21",
+      "source": "README.md",
+      "text": "**The coverage override over MCP.** Only the CLI has `--override-coverage`. A test (`mcp_no_override_args.test.ts`) fails if any MCP tool gains an override argument, and whether that rule bends for coverage is not decided.",
+      "status": "tested",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01",
+      "evidence": [
+        {
+          "file": "packages/mcp-server/src/mcp_no_override_args.test.ts",
+          "contains": "no MCP tool takes an override, skip-gate or force argument"
+        }
+      ],
+      "note": "Evidence level: ran on Linux with a faked model. Decision A is open."
+    },
+    {
+      "id": "R7Y-README-22",
+      "source": "README.md",
+      "text": "**Undo of a set that added a component.** Undo refuses it and names the component. What undo should delete for a created file is not decided.",
+      "status": "tested",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01",
+      "evidence": [
+        {
+          "file": "packages/core/src/manifest/commit_change_set_items_records.test.ts",
+          "contains": "undo of that set refuses, names the component it created, says why, and changes nothing"
+        }
+      ],
+      "note": "Evidence level: ran on Linux with a faked model. Decision D11 is open."
+    },
+    {
+      "id": "R7Y-README-23",
+      "source": "README.md",
+      "text": "**Isolation on Windows and macOS.** Windows has no sandbox: checks run in an ordinary process, the result says `isolation: none`, and the trust gate then sends the change to a person even at high confidence. On macOS the `sandbox-exec` path is written and was run only against a stand-in program. On Linux, the bubblewrap path was run against real bubblewrap on 2026-12-01: JavaScript tests and the pinned pyright ran inside it, and a Node or a Python tool interpreter that lives outside `/usr` (nvm, volta, pyenv, conda, uv), which the sandbox could not see before that day, now works. That was one machine and one small project, and a real pyenv, conda or uv install was not tried. Evidence: ran against a real tool on Linux for bubblewrap, ran with a stand-in tool for the argument lists, not run anywhere else.",
+      "status": "stated-limit",
+      "evidenceLevel": "ran against a real tool",
+      "checked": "2026-12-02",
+      "evidence": [
+        {
+          "file": "packages/core/src/gates/trustgate.test.ts",
+          "contains": "does not auto-commit when verification ran with no isolation"
+        },
+        {
+          "file": "packages/core/src/sandbox/sandbox_exec_platform.test.ts",
+          "contains": "fake executable"
+        },
+        {
+          "file": "packages/core/src/sandbox/sandbox_exec.ts",
+          "contains": "Windows has none"
+        },
+        {
+          "file": "docs/HANDOFF-2026-12-01-R7-S.md",
+          "contains": "A real pyenv, conda or uv install was **not** tried."
+        },
+        {
+          "file": "packages/core/src/sandbox/sandbox_exec_node_bind.test.ts",
+          "contains": "never binds the root, a top-level folder, or the home folder"
+        }
+      ],
+      "note": "Evidence level: ran on Linux with a faked model. R7-Y ran trustgate.test.ts (39 pass) and sandbox_exec_platform.test.ts (8 pass, 3 skipped, the macOS cases). Windows has no sandbox branch in sandbox_exec.ts (read). The macOS path has never run in a session. Merge 2026-12-02: the bubblewrap half was updated from session S's handoff (items A to D, real bubblewrap, Linux, one machine). The Windows and macOS halves are unchanged and still not run."
+    },
+    {
+      "id": "R7Y-README-24",
+      "source": "README.md",
+      "text": "**Gitleaks and OSV-Scanner as catalog tools.** Neither has a catalog entry, so Purix cannot install or run either. The download door for tools of this kind exists and was run against local servers only, and no catalog entry uses it. Evidence: not run against a real host. (`purix audit` reaches OSV through your package manager, which is a different thing.)",
+      "status": "stated-limit",
+      "evidenceLevel": "not run",
+      "checked": "2026-12-01",
+      "evidence": [
+        {
+          "file": "docs/HANDOFF-2026-11-29-R5-T.md",
+          "contains": "Gitleaks and OSV-Scanner: BUILT AND NOT RUN"
+        }
+      ],
+      "note": "Evidence level: not run. Read 2026-12-01: no catalog entry names either tool. S6.12 needs a person who can reach the release hosts."
+    },
+    {
+      "id": "R7Y-README-25",
+      "source": "README.md",
+      "text": "Run end to end only with a faked model on Linux, never with a real model: a coverage block lifted through the real CLI (`coverage_override.process.test.ts`), and a waived change in real processes. A create step through `purix change --steps`, and the `--override-budget`, `--override-security` and `--override-trust` flags through `--steps`, were run in real CLI processes on Linux with a faked model on 2026-12-02 (`change_steps.proofs.process.test.ts`). Two flaws in what a set reports were fixed the same day: a receipt that said \"no passing verification recorded\" although the set was verified, and a protection summary printed twice.",
+      "status": "stated-limit",
+      "evidenceLevel": "ran in a real process, faked model (create step, three overrides, coverage block, waived change); not run with a real model",
+      "checked": "2026-12-04",
+      "evidence": [
+        {
+          "file": "packages/cli/src/cli/commands/change_steps.proofs.process.test.ts",
+          "contains": "--override-budget"
+        },
+        {
+          "file": "docs/HANDOFF-2026-12-02-R8-X.md",
+          "contains": "Task 3 (done on Linux, faked model, real CLI child processes)"
+        },
+        {
+          "file": "packages/cli/src/cli/commands/coverage_override.process.test.ts",
+          "contains": "--override-coverage lifts a coverage block"
+        },
+        {
+          "file": "packages/cli/src/cli/commands/waived_change.process.test.ts",
+          "contains": "waive"
+        }
+      ],
+      "note": "Evidence level: ran in a real process for the create step and the three overrides (change_steps.proofs.process.test.ts, 5 tests, session X task 3, 2026-12-02); not run for a coverage block lifted through the real CLI and for a waived change. Items C and D of N2 were fixed the same day (change_set_land.ts records one set-level verification_pass; the second summary print is removed). Mutation-checked by X: with the fixes removed, two of the five tests fail."
+    },
+    {
+      "id": "R7Y-README-26",
+      "source": "README.md",
+      "text": "Every change that goes through `purix change`, `purix modify` or `purix create`, or through the matching MCP tools (an edit an agent makes without calling Purix does not, see above), passes through:",
+      "status": "simulated",
+      "evidenceLevel": "ran in a real process",
+      "checked": "2026-12-01",
+      "evidence": [
+        {
+          "file": "packages/cli/src/cli/commands/change_steps.process.test.ts",
+          "contains": "an approved three-step set lands together; check is clean; one undo restores every file; the receipt shows the set"
+        }
+      ],
+      "note": "Evidence level: ran in a real process. An architecture statement. Each stage has its own row, and no one test drives all four stages through every door. The real-process set tests use a faked model."
+    },
+    {
+      "id": "R7Y-README-27",
+      "source": "README.md",
+      "text": "**Classification**: how confident is the model this change is safe, and does it change a public contract?",
+      "status": "simulated",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01",
+      "evidence": [
+        {
+          "file": "packages/core/src/gates/trustgate.test.ts",
+          "contains": "does not auto-commit when verification ran with no isolation"
+        }
+      ],
+      "note": "Evidence level: ran on Linux with a faked model. The classifier is a model call. No test uses a real model."
+    },
+    {
+      "id": "R7Y-README-28",
+      "source": "README.md",
+      "text": "**Human confirmation**: a person is asked when the model's stated confidence is below 0.75, when the change changes a public contract, when no test is related to a changed file, when a touched test was weakened, when verification ran with no isolation, or when the request looks like an injection. Below 0.35 the change is stopped. The rules are in `packages/core/src/gates/trustgate.ts`. The threshold is 0.75 on the model's own stated confidence; nothing here measures how often a change above it is wrong, so Purix states no safety rate for it.",
+      "status": "tested",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01",
+      "evidence": [
+        {
+          "file": "packages/core/src/gates/trustgate.test.ts",
+          "contains": "does not auto-commit when verification ran with no isolation"
+        },
+        {
+          "file": "packages/core/src/gates/trustgate.ts",
+          "contains": "export const CONFIRM_THRESHOLD = 0.75;"
+        },
+        {
+          "file": "packages/core/src/gates/trustgate.ts",
+          "contains": "export const REJECT_THRESHOLD = 0.35;"
+        }
+      ],
+      "note": "Evidence level: ran on Linux with a faked model. The rules were read in evaluateTrustGate. The list in the sentence is the order of its branches: injection, weakened tests, no related test, confidence below 0.35 (stop), no isolation, contract change, mid confidence. trustgate.test.ts (39 pass) was run."
+    },
+    {
+      "id": "R7Y-README-29",
+      "source": "README.md",
+      "text": "**Verification in a copy**: the change is applied and tested in a copy of your project before it is committed. Where the machine has bubblewrap (Linux), that copy runs isolated, and each result records the isolation level it got; on Windows, or where bubblewrap cannot start, the tests run without isolation and Purix says so. Isolation was run against real bubblewrap on Linux on 2026-12-01, for JavaScript and TypeScript test runs and for the Python tools (pyright, pytest, ruff), on one machine and one small project. It is not checked on macOS (sandbox-exec), and the repository's own tests still use stand-in tools: they check the arguments Purix passes, and the real runs are two scripts, `scripts/pyright-sandbox-proof.ts` and `scripts/python-verify-real-run.ts`, that are not part of the suite.",
+      "status": "tested",
+      "evidenceLevel": "ran against a real tool",
+      "checked": "2026-12-02",
+      "evidence": [
+        {
+          "file": "packages/core/src/sandbox/sandbox.test.ts",
+          "contains": "describe"
+        },
+        {
+          "file": "packages/core/src/verify/impact_copy.test.ts",
+          "contains": "hands the provider a copy, not the real project, and the dependent's files are in it"
+        },
+        {
+          "file": "scripts/pyright-sandbox-proof.ts",
+          "contains": "It prints the isolation the run really had"
+        },
+        {
+          "file": "docs/HANDOFF-2026-12-01-R7-S.md",
+          "contains": "Script: `scripts/python-verify-real-run.ts`"
+        }
+      ],
+      "note": "Evidence level: ran on Linux with a faked model. The wording says in plain terms what the evidence is. See README-021, README-026 and README-027. Merge 2026-12-02: the last two sentences were rewritten from session S's handoff. The proof scripts are scripts/pyright-sandbox-proof.ts and scripts/python-verify-real-run.ts; they install tools through the broker and run them in real bubblewrap, and they are not run by the test suite."
+    },
+    {
+      "id": "R7Y-README-30",
+      "source": "README.md",
+      "text": "Overrides of the security gate are written in a table of their own and also in that hash-chained log, so a later edit or deletion of an override row can be detected.",
+      "status": "tested",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01",
+      "evidence": [
+        {
+          "file": "packages/core/src/security/override_in_chain.test.ts",
+          "contains": "override decisions are inside the audit chain"
+        }
+      ],
+      "note": "Evidence level: ran on Linux with a faked model. The old sentence said overrides were outside the hash-chained log. override_in_chain.test.ts (A2a-1) shows they are inside it. R7-Y ran it."
+    },
+    {
+      "id": "R7Y-README-31",
+      "source": "README.md",
+      "text": "Checks on the dependencies a change adds are off by default. With the lookup on (`purix lookup on`, or `PURIX_DEP_LOOKUP`), a change that adds a package is checked against the package registry and OSV, which sends package names off the machine; with it off, the added dependency is listed as \"not checked\".",
+      "status": "tested",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01",
+      "evidence": [
+        {
+          "file": "packages/core/src/security/dep_lookup.test.ts",
+          "contains": "off by default: no request, and the gate gets no options at all"
+        }
+      ],
+      "note": "Evidence level: ran on Linux with a faked model. The old README sentence said dependency checks are not part of the pipeline, which stopped being true when the opt-in lookup landed (H round)."
+    },
+    {
+      "id": "R7Y-README-32",
+      "source": "README.md",
+      "text": "That was checked on Linux against recorded output of pnpm 10.34.9 and 11.28.11, Yarn 1.22.22 and 4.18.1 and npm 10.9.9, replayed by stand-in package managers; Yarn 2 and 3, Windows and macOS were not run, and nobody but the session that wrote the fix has re-run it.",
+      "status": "simulated",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01",
+      "evidence": [
+        {
+          "file": "packages/core/src/security/deps_audit.real_output.test.ts",
+          "contains": "pnpm"
+        }
+      ],
+      "note": "Evidence level: ran on Linux with a faked model. Stand-in package managers replay output recorded from the real tools, so no real pnpm, Yarn or npm ran in this session."
+    },
+    {
+      "id": "R7Y-README-33",
+      "source": "README.md",
+      "text": "A pin is a resolve date, not a freeze: the catalog records the day each lock was resolved (`lockedAsOf`), and a fresh resolve today would move some of the packages those locks hold back (6 of 10 entries on 2026-11-30).",
+      "status": "stated-limit",
+      "evidenceLevel": "ran against a real tool",
+      "checked": "2026-12-01",
+      "evidence": [
+        {
+          "file": "docs/HANDOFF-2026-11-30-R6-W.md",
+          "contains": "Measured on 2026-11-30, a fresh resolve moves: pyright (nodeenv), semgrep (uvicorn)"
+        },
+        {
+          "file": "packages/core/src/tools/catalog_manifest.test.ts",
+          "contains": "lockedAsOf"
+        }
+      ],
+      "note": "Evidence level: ran against a real tool. The 6 of 10 figure is session W's measurement against the real package registries on 2026-11-30. R7-Y did not repeat it. catalog_manifest.test.ts (shape of the dates) was run."
+    },
+    {
+      "id": "R7Y-README-34",
+      "source": "README.md",
+      "text": "Semgrep is in the catalog for Linux and macOS only. Purix can install it, and nothing in Purix runs it yet.",
+      "status": "stated-limit",
+      "evidenceLevel": "not run",
+      "checked": "2026-12-01",
+      "evidence": [
+        {
+          "file": "packages/core/src/tools/catalog_manifest.json",
+          "contains": "\"platforms\": [\"linux\", \"darwin\"], \"method\": \"pip-venv\", \"package\": \"semgrep\""
+        }
+      ],
+      "note": "Evidence level: not run. Read 2026-12-01: no module under core/src outside tools/ names Semgrep or runs the code-scan capability. Session T ran Semgrep 1.186.0 for real through scripts/semgrep-real-run.ts with the network blocked (3 of 3 expected findings with one rule per language). A single multi-language rule matched only the JavaScript file, cause unknown."
+    },
+    {
+      "id": "R7Y-README-35",
+      "source": "README.md",
+      "text": "Whoever launches the MCP server should set `PURIX_MCP_AGENT_ID` to identify themselves — this isn't cryptographic (stdio has no channel to verify an identity over), but it means every action the server takes is attributed to something more useful than a generic label in the audit trail.",
+      "status": "tested",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01",
+      "evidence": [
+        {
+          "file": "packages/mcp-server/src/server.test.ts",
+          "contains": "process.env.PURIX_MCP_AGENT_ID = \"  ci-orchestrator-7  \""
+        }
+      ],
+      "note": "Evidence level: ran on Linux with a faked model. "
+    },
+    {
+      "id": "R7Y-README-36",
+      "source": "README.md",
+      "text": "Because the source is open, a modified copy can also skip its own checks, so anything that must hold for every user has to be enforced by the server.",
+      "status": "stated-limit",
+      "evidenceLevel": "not run",
+      "checked": "2026-12-01",
+      "note": "Evidence level: not run. A limit, with nothing to run."
+    },
+    {
+      "id": "R7Y-BETA-01",
+      "source": "BETA_SCOPE.md",
+      "text": "Waivers for the security gate and the trust gate: wired into `modify`, a change set and `ingest` on 2026-12-02 and tested on Linux with a faked model, including in real child processes, and never with a real model. The security gate inside the sandbox still passes none.",
+      "status": "stated-limit",
+      "evidenceLevel": "ran in real child processes on Linux, faked model",
+      "checked": "2026-12-04",
+      "evidence": [
+        {
+          "file": "packages/core/src/gates/waiver_wiring.test.ts",
+          "contains": "a waiver for the one reason commits, says so, and records one use"
+        },
+        {
+          "file": "packages/cli/src/cli/commands/waived_change.process.test.ts",
+          "contains": "waive"
+        }
+      ],
+      "note": "Evidence level: ran on Linux with a faked model. Same basis as R7Y-README-19; no real-process run of a waived change."
+    },
+    {
+      "id": "R7Y-BETA-02",
+      "source": "BETA_SCOPE.md",
+      "text": "Isolation on Windows and macOS: Windows runs checks with no sandbox, and macOS (`sandbox-exec`) was never run in a session. Bubblewrap on Linux was run for real on 2026-12-01 (session S, one machine, one small project) and the repository's own tests still use a stand-in program.",
+      "status": "stated-limit",
+      "evidenceLevel": "ran against a real tool",
+      "checked": "2026-12-02",
+      "evidence": [
+        {
+          "file": "packages/core/src/sandbox/sandbox_exec_platform.test.ts",
+          "contains": "fake executable"
+        },
+        {
+          "file": "docs/HANDOFF-2026-12-01-R7-S.md",
+          "contains": "Ran against a real tool, before and after."
+        }
+      ],
+      "note": "Evidence level: ran on Linux with a faked model. See R7Y-README-23. Merge 2026-12-02: updated from session S's handoff."
+    },
+    {
+      "id": "R7Y-BETA-03",
+      "source": "BETA_SCOPE.md",
+      "text": "Tests against the real Jest, Vitest and Mocha exist (`tests_baseline_runners.test.ts`); they need the runners installed and are skipped otherwise, they were run by earlier sessions (see the R3-E and R4-E2 handoffs), and they were not re-run for this file.",
+      "status": "stated-limit",
+      "evidenceLevel": "not run",
+      "checked": "2026-12-01",
+      "evidence": [
+        {
+          "file": "packages/core/src/verify/tests_baseline_runners.test.ts",
+          "contains": "RUNNERS_NODE_MODULES"
+        }
+      ],
+      "note": "Evidence level: not run. Ran against real tools in earlier rounds, per the handoffs. R7-Y did not re-run them, so for this session the level is not run."
+    },
+    {
+      "id": "R7Y-BETA-04",
+      "source": "BETA_SCOPE.md",
+      "text": "Components Purix created, and components added with `adopt`, get edges from the JavaScript and TypeScript imports found at that time (`manifest/edges.ts`).",
+      "status": "tested",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01",
+      "evidence": [
+        {
+          "file": "packages/core/src/manifest/edges.test.ts",
+          "contains": "gives the new component its forward edges and the governed components it imports their reverse edge"
+        }
+      ],
+      "note": "Evidence level: ran on Linux with a faked model. Replaces the old limit that adopted components had no edges. R7-Y ran edges.test.ts and commit_edges.test.ts (14 of 14 pass). See F05-01."
+    },
+    {
+      "id": "R7Y-BETA-05",
+      "source": "BETA_SCOPE.md",
+      "text": "It now reads the reports of pnpm 10 and 11, Yarn 1 and 4 and npm 10, and says \"skipped\" for anything else.",
+      "status": "simulated",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01",
+      "evidence": [
+        {
+          "file": "packages/core/src/security/deps_audit.real_output.test.ts",
+          "contains": "pnpm"
+        }
+      ],
+      "note": "Evidence level: ran on Linux with a faked model. Stand-in package managers replay recorded real output. No real pnpm ran in R7-Y. SECURITY.md now says what the audit line checked and what it did not (R9-X2)."
+    },
+    {
+      "id": "R7Y-BETA-06",
+      "source": "BETA_SCOPE.md",
+      "text": "Mutation testing exists only as a report, off unless `PURIX_MUTATION_CHECK=report` is set (`verify/mutation_run.ts`), and it blocks nothing.",
+      "status": "tested",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01",
+      "evidence": [
+        {
+          "file": "packages/core/src/verify/mutation_run.test.ts",
+          "contains": "report"
+        }
+      ],
+      "note": "Evidence level: ran on Linux with a faked model. The old line listed mutation testing as not in Release 1. It exists as an opt-in report. Read in docs/ENVIRONMENT.md and verify/mutation_run.ts. R7-Y ran mutation_run.test.ts on Linux, passes."
+    },
+    {
+      "id": "R7Y-BETA-07",
+      "source": "BETA_SCOPE.md",
+      "text": "it becomes a gate only if the coverage policy is set to `block` (the default is `warn`, see README.md)",
+      "status": "tested",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01",
+      "evidence": [
+        {
+          "file": "packages/core/src/verify/coverage_policy.test.ts",
+          "contains": "warn only reports the same change, and says nothing is blocked"
+        }
+      ],
+      "note": "Evidence level: ran on Linux with a faked model. The old line said coverage was never a gate. Since round 4 it can be one, by choice."
+    },
+    {
+      "id": "R7Y-WIN-01",
+      "source": "docs/WINDOWS.md",
+      "text": "OpenCode with Purix connected and its hook installed, one run, on win32-x64 on 2026-11-03.",
+      "status": "stated-limit",
+      "evidenceLevel": "ran against a real tool",
+      "checked": "2026-12-01",
+      "evidence": [
+        {
+          "file": "docs/client-runs.json",
+          "contains": "\"os\": \"win32-x64\""
+        }
+      ],
+      "note": "Evidence level: ran against a real tool. Ran against a real tool, once, on version 0.4.0-beta.0. Not re-run by R7-Y, which cannot reach Windows."
+    },
+    {
+      "id": "R7Y-WIN-02",
+      "source": "docs/WINDOWS.md",
+      "text": "**No isolation.** `sandbox/sandbox_exec.ts` says in its own message that a sandbox needs bubblewrap on Linux or `sandbox-exec` on macOS, and that Windows has none.",
+      "status": "stated-limit",
+      "evidenceLevel": "not run",
+      "checked": "2026-12-01",
+      "evidence": [
+        {
+          "file": "packages/core/src/sandbox/sandbox_exec.ts",
+          "contains": "Windows has none"
+        }
+      ],
+      "note": "Evidence level: not run. Read in the source. No Windows run."
+    },
+    {
+      "id": "R7Y-WIN-03",
+      "source": "docs/WINDOWS.md",
+      "text": "With no isolation the trust gate does not auto-commit, even at high confidence.",
+      "status": "tested",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01",
+      "evidence": [
+        {
+          "file": "packages/core/src/gates/trustgate.test.ts",
+          "contains": "does not auto-commit when verification ran with no isolation"
+        }
+      ],
+      "note": "Evidence level: ran on Linux with a faked model. R7-Y ran trustgate.test.ts (39 pass)."
+    },
+    {
+      "id": "R7Y-WIN-04",
+      "source": "docs/WINDOWS.md",
+      "text": "`PURIX_STRICT_ISOLATION=1` makes a step refuse to run without a sandbox, so on Windows it stops those steps.",
+      "status": "tested",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01",
+      "evidence": [
+        {
+          "file": "packages/core/src/sandbox/sandbox_strict.test.ts",
+          "contains": "refuses to run when strict mode is on and no sandbox tool is found, and does not start the command"
+        }
+      ],
+      "note": "Evidence level: ran on Linux with a faked model. R7-Y ran sandbox_strict.test.ts (16 pass) on Linux with the sandbox tool absent. The Windows consequence follows from that and from there being no Windows sandbox branch."
+    },
+    {
+      "id": "R7Y-WIN-05",
+      "source": "docs/WINDOWS.md",
+      "text": "On a time limit or an output cap, `platform/spawn_sync.ts` runs `taskkill /pid <pid> /T /F` on Windows and signals the process group on Linux.",
+      "status": "simulated",
+      "evidenceLevel": "ran in a real process",
+      "checked": "2026-12-01",
+      "evidence": [
+        {
+          "file": "packages/core/src/platform/spawn_tree_kill.test.ts",
+          "contains": "SIGKILL"
+        },
+        {
+          "file": "packages/core/src/platform/spawn_sync.ts",
+          "contains": "taskkill"
+        }
+      ],
+      "note": "Evidence level: ran in a real process. The Linux branch ran in a real process (4 of 4 pass). The Windows branch was read and has not run."
+    },
+    {
+      "id": "R7Y-WIN-06",
+      "source": "docs/WINDOWS.md",
+      "text": "`platform/fs_retry.ts` wraps `rmSync` with retries because Windows can refuse to delete a file just after it closes.",
+      "status": "simulated",
+      "evidenceLevel": "not run",
+      "checked": "2026-12-01",
+      "evidence": [
+        {
+          "file": "packages/core/src/platform/fs_retry.ts",
+          "contains": "maxRetries"
+        }
+      ],
+      "note": "Evidence level: not run. Read in the source. The Windows failure it targets was never reproduced in R7-Y."
+    },
+    {
+      "id": "R7Y-WIN-07",
+      "source": "docs/WINDOWS.md",
+      "text": "`E:\\p\\.purix\\a\\b.db` counts as inside `E:\\p\\.purix`, and `E:\\p\\.purix-notes` does not.",
+      "status": "tested",
+      "evidenceLevel": "ran on Linux with a faked model",
+      "checked": "2026-12-01",
+      "evidence": [
+        {
+          "file": "packages/core/src/hooks/decide_windows_paths.test.ts",
+          "contains": "a sibling that only shares the prefix is not under it"
+        }
+      ],
+      "note": "Evidence level: ran on Linux with a faked model. Windows-shaped strings on Linux. R7-Y ran decide_windows_paths.test.ts and adopt_windows_paths.test.ts (22 pass between them)."
+    },
+    {
+      "kind": "finding",
+      "obtained": "run",
+      "checked": "2026-12-07",
+      "by": "H-7 session (round 2, session 5, 2026-12-07); it did not write these tests",
+      "id": "H7-WAIVER-STEPS-PROCESS",
+      "source": "docs/claims.json",
+      "text": "A trust waiver given through `purix change --steps` is honoured in a real child process with a faked model: an active waiver leaves exactly one use on the audit chain for each reason it waived, no waiver leaves none, a waiver for only one of two reasons records nothing because it decided nothing, and an expired waiver changes nothing.",
+      "status": "tested",
+      "where": "S6.10 proof (merge of 2026-12-02); docs/HANDOFF-2026-12-04-R10-Z.md finding F4 said the S6.10 rows could cite the process tests",
+      "evidence": [
+        {
+          "file": "packages/cli/src/cli/commands/change_steps.waivers.process.test.ts",
+          "contains": "with active waivers the change lands and each reason waived has exactly one use on the audit chain"
+        },
+        {
+          "file": "packages/cli/src/cli/commands/change_steps.waivers.process.test.ts",
+          "contains": "with no waiver nothing is recorded as waived"
+        },
+        {
+          "file": "packages/cli/src/cli/commands/change_steps.waivers.process.test.ts",
+          "contains": "a waiver for only one of two reasons records nothing, because it decided nothing"
+        },
+        {
+          "file": "packages/cli/src/cli/commands/change_steps.waivers.process.test.ts",
+          "contains": "an expired waiver changes nothing"
+        }
+      ],
+      "evidenceLevel": "ran in a real child process on Linux with a faked model",
+      "note": "Evidence level: ran in real child processes on Linux with a fake model over HTTP. Run on 2026-12-07: this file with three other process files (change_steps.waivers, waived_dependency_advisory, coverage_override, waived_change), 30 of 30 passed, none skipped. The harness approves every prompt (AUTO_CONFIRM=1), so landing does not show that a waiver acted; the audit chain does. Not covered, as the file header says: a security: waiver in a real process through change --steps. Not run with a real model, on Windows or on macOS."
+    },
+    {
+      "kind": "finding",
+      "obtained": "run",
+      "checked": "2026-12-07",
+      "by": "H-7 session (round 2, session 5, 2026-12-07); it did not write these tests",
+      "id": "H7-INGEST-ADVISORY-PROCESS",
+      "source": "docs/claims.json",
+      "text": "`purix ingest` shows an open dependency advisory before the person is asked to apply the diff, says when a waiver for a rule it reads has ended, and shows a live security waiver as waived with one SecurityGate record, in a real child process with a faked model, a fake registry and a fake OSV.",
+      "status": "tested",
+      "where": "S6.10; F2 and F3 of docs/HANDOFF-2026-12-05-R10-MERGE7.md",
+      "evidence": [
+        {
+          "file": "packages/cli/src/cli/commands/waived_dependency_advisory.process.test.ts",
+          "contains": "F2: an open advisory is shown before the person is asked to apply the diff"
+        },
+        {
+          "file": "packages/cli/src/cli/commands/waived_dependency_advisory.process.test.ts",
+          "contains": "F3: an expired waiver is reported as ended, and the finding counts again"
+        },
+        {
+          "file": "packages/cli/src/cli/commands/waived_dependency_advisory.process.test.ts",
+          "contains": "live waiver: the advisory is shown as waived, a person still approves, one SecurityGate record exists"
+        }
+      ],
+      "evidenceLevel": "ran in a real child process on Linux with a faked model, registry and OSV",
+      "note": "Evidence level: ran in real child processes on Linux, fake model, fake registry and fake OSV. Run on 2026-12-07 with the four process files named under H7-WAIVER-STEPS-PROCESS: 30 of 30 passed, none skipped (the file has a skip condition for a harness whose symlinked tsx does not resolve; it did not apply here). The F2 and F3 fixes are from docs/HANDOFF-2026-12-05-R10-MERGE7.md; its statement that removing both fixes turns four of the six tests red was not re-run by this session. Not run with a real model, a real registry, Windows or macOS."
+    },
+    {
+      "kind": "finding",
+      "obtained": "run",
+      "checked": "2026-12-07",
+      "by": "H-7 session (round 2, session 5, 2026-12-07); it did not write these tests",
+      "id": "H7-LOOKUP-BEFORE-SECURITY-GATE",
+      "source": "docs/claims.json",
+      "text": "In `purix change --steps` and in create, on the CLI and over MCP, the dependency lookup is awaited before the set or component is verified, so a dependency advisory is not reported as 'not checked' when the lookup is on.",
+      "status": "tested",
+      "where": "F1 of docs/HANDOFF-2026-12-05-R10-MERGE7.md",
+      "evidence": [
+        {
+          "file": "packages/core/src/entrypoints/lookup_wiring.test.ts",
+          "contains": "with the lookup on, a manifest in the plan reaches OSV"
+        },
+        {
+          "file": "packages/core/src/entrypoints/lookup_wiring.test.ts",
+          "contains": "change_set.ts awaits the prefetch before it verifies the set"
+        },
+        {
+          "file": "packages/core/src/entrypoints/lookup_wiring.test.ts",
+          "contains": "the CLI and the MCP server await prefetchLookupForPlan before verifyNewComponent"
+        }
+      ],
+      "evidenceLevel": "ran on Linux; the create helper by behaviour with a stubbed fetch, the other three doors by the order of the source text",
+      "note": "Evidence level: partly by behaviour, partly by reading source order. Run on 2026-12-07 with sandbox_waivers.test.ts and protection_summary_coverage_accepted.test.ts: 13 of 13 passed. Only the create helper is exercised (a stubbed fetch sees the request); for the change-set door and the two create callers the test checks that the await comes before the verify call in the file, which would not catch a call that is skipped at run time. No real registry or OSV was contacted."
+    },
+    {
+      "kind": "finding",
+      "obtained": "run",
+      "checked": "2026-12-07",
+      "by": "H-7 session (round 2, session 5, 2026-12-07); it did not write these tests",
+      "id": "H7-SANDBOX-WAIVER-LIMITS",
+      "source": "docs/claims.json",
+      "text": "A security waiver does not rescue a change that the sandbox security gate blocks, a waiver file carried inside the change being verified waives nothing, and an expired waiver changes nothing.",
+      "status": "tested",
+      "where": "S6.10, second half (R9-X2)",
+      "evidence": [
+        {
+          "file": "packages/core/src/sandbox/sandbox_waivers.test.ts",
+          "contains": "a change the gate blocks is not rescued by a waiver for every waivable category, and no use is recorded"
+        },
+        {
+          "file": "packages/core/src/sandbox/sandbox_waivers.test.ts",
+          "contains": "a waiver file carried in the change (the copy being verified) waives nothing"
+        },
+        {
+          "file": "packages/core/src/sandbox/sandbox_waivers.test.ts",
+          "contains": "an expired waiver changes nothing"
+        }
+      ],
+      "evidenceLevel": "ran on Linux (unit tests, no model, no bubblewrap)",
+      "note": "Evidence level: ran on Linux on 2026-12-07 (13 of 13 with the two other core files named under H7-LOOKUP-BEFORE-SECURITY-GATE). Unit tests of the gate, not a run of a real sandbox: no bubblewrap was present."
+    },
+    {
+      "kind": "finding",
+      "obtained": "run",
+      "checked": "2026-12-07",
+      "by": "H-7 session (round 2, session 5, 2026-12-07); it did not write these tests",
+      "id": "H7-COVERAGE-ACCEPTED",
+      "source": "docs/claims.json",
+      "text": "A coverage block that a waiver or a one-run override let through is shown on the protection summary as a line of its own saying who accepted it and why, the measured figure no longer reads as one the policy was happy with, an ordinary warning does not set it, and `--override-coverage` lifts a block in a real child process.",
+      "status": "tested",
+      "where": "S2.13 (round 5, N2) and its process proof (R10-Z)",
+      "evidence": [
+        {
+          "file": "packages/core/src/entrypoints/protection_summary_coverage_accepted.test.ts",
+          "contains": "prints who accepted the block and why, as a line of its own under the summary"
+        },
+        {
+          "file": "packages/core/src/entrypoints/protection_summary_coverage_accepted.test.ts",
+          "contains": "the measured figure no longer reads as one the policy was happy with"
+        },
+        {
+          "file": "packages/core/src/entrypoints/protection_summary_coverage_accepted.test.ts",
+          "contains": "does not set it for an ordinary warning"
+        },
+        {
+          "file": "packages/cli/src/cli/commands/coverage_override.process.test.ts",
+          "contains": "--override-coverage lifts a coverage block"
+        }
+      ],
+      "evidenceLevel": "ran on Linux; the summary by unit tests, the override in a real child process with a faked model",
+      "note": "Evidence level: the summary tests are unit tests (13 of 13 core run of 2026-12-07); the override ran in real child processes with a fake model (the 30 of 30 process run of 2026-12-07). Not run with a real model, Windows or macOS."
+    },
+    {
+      "kind": "finding",
+      "obtained": "run",
+      "checked": "2026-12-07",
+      "by": "H-7 session (round 2, session 5, 2026-12-07); it did not write these tests",
+      "id": "H7-SINGLE-POINT-PRINT",
+      "source": "docs/claims.json",
+      "text": "A new console or stdout or stderr write in a file of packages/core fails `pnpm single-point-check`, and so does a rise in the count of a file that already has one; the total for that rule (R1) was 38 on 2026-12-07, taken from the check's own output.",
+      "status": "tested",
+      "where": "S1.6 (R9-X2, R10-Z); the baseline is scripts/single-point-baseline.json",
+      "evidence": [
+        {
+          "gate": "pnpm run single-point-check (rule R1: console.* and process.stdout or stderr .write in core, counted per file, a count may only fall)",
+          "file": "scripts/check-single-point.ts"
+        },
+        {
+          "file": "scripts/check-single-point.test.ts",
+          "contains": "fails when a count rises"
+        },
+        {
+          "file": "scripts/check-single-point.test.ts",
+          "contains": "fails when a new file starts violating"
+        }
+      ],
+      "evidenceLevel": "ran on Linux",
+      "note": "Evidence level: ran on Linux. The 38 is the line `single-point-check: ok (R1=38 R2=0 R3=0 R4=0 R5=0 R6=0 R7=0 R8=0)` printed on 2026-12-07 on the tree this row was added to; it will change when a file is folded to one print point, and this row's number is then stale. The gate counts text, it is not a parser (limits in the header of the script)."
+    },
+    {
+      "kind": "finding",
+      "obtained": "read+run",
+      "checked": "2026-12-07",
+      "by": "H-7 session (round 2, session 5, 2026-12-07); it did not write these tests",
+      "id": "H7-SDK-1.32.1-PROTOCOL",
+      "source": "docs/claims.json",
+      "text": "`@modelcontextprotocol/sdk` 1.32.1, the version this repo resolves, offers protocol versions up to 2025-11-25 and nothing newer, so a client that offers 2026-07-28 is answered with 2025-11-25.",
+      "status": "simulated",
+      "where": "docs/MCP_SPIKE-2026-12-05.md, protocol-versions row",
+      "evidence": [
+        {
+          "file": "docs/MCP_SPIKE-2026-12-05.md",
+          "contains": "`LATEST_PROTOCOL_VERSION = '2025-11-25'`"
+        },
+        {
+          "file": "scripts/spikes/mcp-sdk-spike.mjs",
+          "contains": "2026-07-28"
+        },
+        {
+          "file": "pnpm-lock.yaml",
+          "contains": "'@modelcontextprotocol/sdk@1.32.1':"
+        }
+      ],
+      "evidenceLevel": "read in the installed SDK, and run with a hand-written initialize payload against the built server over stdio; no real client",
+      "note": "Read on 2026-12-07 in the installed SDK (packages/mcp-server/node_modules/@modelcontextprotocol/sdk, version 1.32.1), dist/esm/types.js: `export const LATEST_PROTOCOL_VERSION = '2025-11-25';` and `export const SUPPORTED_PROTOCOL_VERSIONS = [LATEST_PROTOCOL_VERSION, '2025-06-18', '2025-03-26', '2024-11-05', '2024-10-07'];`. Run on 2026-12-07 by this session: `node packages/cli/dist/cli.js mcp-serve` on Linux, a single initialize request offering protocolVersion 2026-07-28 returned protocolVersion 2025-11-25. The probe script was a throwaway outside the repository; scripts/spikes/mcp-sdk-spike.mjs is the repository's script for the same question (section B). Not run: any real agent client. Newer 1.x versions were not re-checked here (docs/MCP_SPIKE-2026-12-05.md covers 1.32.2)."
+    },
+    {
+      "kind": "finding",
+      "obtained": "read",
+      "checked": "2026-12-07",
+      "by": "H-7 session (round 2, session 5, 2026-12-07)",
+      "id": "H7-PRICE-ANTHROPIC-HAIKU-4-5",
+      "source": "docs/claims.json",
+      "text": "The registry price for Anthropic `claude-haiku-4-5-20251001` ($1.00 input, $5.00 output, $0.10 cache hit per million tokens) matches the Haiku 4.5 row of Anthropic's pricing page as read on 2026-12-07.",
+      "status": "unverified",
+      "where": "registry entry: anthropic low",
+      "evidence": [
+        {
+          "file": "packages/core/src/llm/providers.ts",
+          "contains": "low: { input: 1.00, output: 5.00, cachedInput: 0.10 }"
+        }
+      ],
+      "evidenceLevel": "read through a summarising fetch tool, from a stored copy of the page; not run",
+      "note": "Page https://platform.claude.com/en/docs/about-claude/pricing, no 'last updated' date shown. Row as returned (the tool's link markup around the model name removed): `| Claude Haiku 4.5 | $1 / MTok | $5 / MTok | $1.25 / MTok | $2 / MTok | $0.10 / MTok |` (columns: input, output, 5m writes, 1h writes, hits and refreshes). The cache-write price is $1.25 per MTok (5 minutes) and $2 (1 hour); the code does not price cache writes (WP-1.3, not settled). The fetch tool summarises pages with a small model and returned these lines as quotations; the shell cannot reach vendor hosts, so the raw page was not read. Status stays unverified because nothing in the repository asserts a vendor price. The registry line is cited as evidence of what the code holds, not of what the vendor charges. If providers.ts price lines change (WP-1.2 refreshes them), the evidence string here must follow."
+    },
+    {
+      "kind": "finding",
+      "obtained": "read",
+      "checked": "2026-12-07",
+      "by": "H-7 session (round 2, session 5, 2026-12-07)",
+      "id": "H7-PRICE-ANTHROPIC-SONNET-5",
+      "source": "docs/claims.json",
+      "text": "The registry price for Anthropic `claude-sonnet-5` ($2.00 input, $10.00 output, $0.20 cache hit per million tokens) matches the Sonnet 5 row of Anthropic's pricing page as read on 2026-12-07.",
+      "status": "unverified",
+      "where": "registry entry: anthropic high",
+      "evidence": [
+        {
+          "file": "packages/core/src/llm/providers.ts",
+          "contains": "high: { input: 2.00, output: 10.00, cachedInput: 0.20 }"
+        }
+      ],
+      "evidenceLevel": "read through a summarising fetch tool, from a stored copy of the page; not run",
+      "note": "Page https://platform.claude.com/en/docs/about-claude/pricing. Row as returned (link markup around the model name removed): `| Claude Sonnet 5 | $2 / MTok | $10 / MTok | $2.50 / MTok | $4 / MTok | $0.20 / MTok |`. Difference from the WP-1.3 handoff: it recorded a footnote saying the $3/$15 rise 'will not occur'; asked for any footnote or note about Sonnet 5 pricing, the fetch tool answered that the page has none, so that footnote was not seen on 2026-12-07. The disagreement with Anthropic's price PDF dated 2026-10-22 ($2.50 / $12.50) is not settled here (WP-1.2). The fetch tool summarises pages with a small model and returned these lines as quotations; the shell cannot reach vendor hosts, so the raw page was not read. Status stays unverified because nothing in the repository asserts a vendor price. The registry line is cited as evidence of what the code holds, not of what the vendor charges. If providers.ts price lines change (WP-1.2 refreshes them), the evidence string here must follow."
+    },
+    {
+      "kind": "finding",
+      "obtained": "read",
+      "checked": "2026-12-10",
+      "by": "Decisions session (2026-12-10)",
+      "id": "H7-PRICE-OPENAI-GPT-6-LUNA",
+      "source": "docs/claims.json",
+      "text": "The registry price for OpenAI `gpt-6-luna` ($0.10 input, $0.50 output, $0.01 cached input per million tokens) matches the model page as read on 2026-12-09 and 2026-12-10.",
+      "status": "unverified",
+      "where": "registry entry: openai low",
+      "evidence": [
+        {
+          "file": "packages/core/src/llm/providers.ts",
+          "contains": "low: { input: 0.10, output: 0.50, cachedInput: 0.01 }"
+        }
+      ],
+      "evidenceLevel": "read through a summarising fetch tool, from a stored copy of the page; not run",
+      "note": "Page https://developers.openai.com/api/docs/models/gpt-6-luna, copies stored 2026-12-09 05:13 UTC and read again 2026-12-10 through a summarising fetch tool: input $0.10, cached input $0.01, cache writes $0.125, output $0.50, 128,000 max output tokens. The deprecation page names this model as the replacement for gpt-4.1 and gpt-4.1-mini (shutdown 2027-01-14). Cache writes are billed by the vendor and not counted by Purix. Status stays unverified: the repository asserts no vendor price; the registry line is cited as what the code holds. If the price line in providers.ts changes, this evidence string must follow."
+    },
+    {
+      "kind": "finding",
+      "obtained": "read",
+      "checked": "2026-12-10",
+      "by": "Decisions session (2026-12-10); price read by round 3 session D",
+      "id": "H7-PRICE-OPENAI-GPT-6-2-SOL",
+      "source": "docs/claims.json",
+      "text": "The registry price for OpenAI `gpt-6.2-sol` ($2.00 input, $10.00 output, $0.10 cached input per million tokens) matches the pricing page as read on 2026-12-09.",
+      "status": "unverified",
+      "where": "registry entry: openai high",
+      "evidence": [
+        {
+          "file": "packages/core/src/llm/providers.ts",
+          "contains": "high: { input: 2.00, output: 10.00, cachedInput: 0.10 }"
+        }
+      ],
+      "evidenceLevel": "read through a summarising fetch tool, from a stored copy of the page; not run",
+      "note": "Pricing page https://developers.openai.com/api/docs/pricing, standard table row, read by round 3 session D on 2026-12-09 (docs/MODEL_CANDIDATES-2026-12-09-ADDENDUM.md section 2.2); not re-read on 2026-12-10. The deprecation page calls this the replacement for gpt-5 and o3; the model page calls it OpenAI's go-to model for everyday work. Cache writes are billed by the vendor and not counted by Purix. Status stays unverified for the same reason as the Luna row."
+    },
+    {
+      "kind": "finding",
+      "obtained": "read",
+      "checked": "2026-12-07",
+      "by": "H-7 session (round 2, session 5, 2026-12-07)",
+      "id": "H7-PRICE-GEMINI-3-5-FLASH-LITE",
+      "source": "docs/claims.json",
+      "text": "The registry price for Gemini `gemini-3.5-flash-lite` ($0.30 input, $2.50 output per million tokens, no cached price) matches Google's launch post of 2026-07-21 as read on 2026-12-07.",
+      "status": "unverified",
+      "where": "registry entry: gemini low",
+      "evidence": [
+        {
+          "file": "packages/core/src/llm/providers.ts",
+          "contains": "low: { input: 0.30, output: 2.50 }"
+        }
+      ],
+      "evidenceLevel": "read through a summarising fetch tool, from a stored copy of the page; not run",
+      "note": "Page https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-3-6-flash-3-5-flash-lite-3-5-flash-cyber/ (published Jul 21, 2026; the copy returned was stored 2026-12-06 19:40 UTC). Sentence as returned, cut by the tool at about 125 characters: `Priced at $0.3/1M input tokens and $2.5/1M output tokens`. The registry names a different page as its source (ai.google.dev/gemini-api/docs/whats-new-gemini-3.6); that page could not be opened in this session (it was not returned by search), and the ai.google.dev pricing page copy that could be read does not list 3.5 Flash-Lite or 3.6 Flash. No cached-input price was found. The fetch tool summarises pages with a small model and returned these lines as quotations; the shell cannot reach vendor hosts, so the raw page was not read. Status stays unverified because nothing in the repository asserts a vendor price. The registry line is cited as evidence of what the code holds, not of what the vendor charges. If providers.ts price lines change (WP-1.2 refreshes them), the evidence string here must follow."
+    },
+    {
+      "kind": "finding",
+      "obtained": "read",
+      "checked": "2026-12-07",
+      "by": "H-7 session (round 2, session 5, 2026-12-07)",
+      "id": "H7-PRICE-GEMINI-3-6-FLASH",
+      "source": "docs/claims.json",
+      "text": "The registry price for Gemini `gemini-3.6-flash` ($1.50 input, $7.50 output per million tokens, no cached price) matches Google's launch post of 2026-07-21 as read on 2026-12-07; an introductory Vertex price was not checked.",
+      "status": "unverified",
+      "where": "registry entry: gemini high",
+      "evidence": [
+        {
+          "file": "packages/core/src/llm/providers.ts",
+          "contains": "high: { input: 1.50, output: 7.50 }"
+        }
+      ],
+      "evidenceLevel": "read through a summarising fetch tool, from a stored copy of the page; not run",
+      "note": "Page https://blog.google/innovation-and-ai/models-and-research/gemini-models/gemini-3-6-flash-3-5-flash-lite-3-5-flash-cyber/ (published Jul 21, 2026; stored copy 2026-12-06 19:40 UTC). Sentence as returned, cut by the tool at about 125 characters: `At $1.50/1M input tokens and $7.50/1M output tokens, 3.6 Flash reduces the overall cost`. The Vertex introductory price of $0.75 / $3.75 through 2026-12-31 that the WP-1.3 handoff mentions was not found: the Vertex model page copy returned shows navigation text only. That disagreement is WP-1.2's. The fetch tool summarises pages with a small model and returned these lines as quotations; the shell cannot reach vendor hosts, so the raw page was not read. Status stays unverified because nothing in the repository asserts a vendor price. The registry line is cited as evidence of what the code holds, not of what the vendor charges. If providers.ts price lines change (WP-1.2 refreshes them), the evidence string here must follow."
+    },
+    {
+      "kind": "finding",
+      "obtained": "run",
+      "checked": "2026-12-08",
+      "by": "round 3 coordinator (2026-12-08)",
+      "id": "R3-NOINPUT-DIFF-APPROVAL",
+      "source": "docs/claims.json",
+      "text": "A diff approval is not answered without a person: with closed input it ends without landing, `--no-input` stops even the first question, `PURIX_YES=1` changes nothing, and `--yes` and `-y` are usage errors on `change`.",
+      "status": "tested",
+      "where": "WP-3.3 contract (session 3, 2026-12-07); docs/NON_INTERACTIVE.md",
+      "evidence": [
+        {
+          "file": "packages/cli/src/cli/commands/non_interactive.process.test.ts",
+          "contains": "a diff approval is not answered without a person"
+        }
+      ],
+      "evidenceLevel": "ran in a real child process on Linux with a faked model and stdin closed",
+      "note": "Not run with a pseudo-terminal: 'a terminal is attached and --no-input is given' is shown by piping a waiting y. Not run on Windows or macOS. The exit code after an unanswerable question is 0 at several sites and is a decision (PD-7b)."
+    },
+    {
+      "kind": "finding",
+      "obtained": "run",
+      "checked": "2026-12-08",
+      "by": "round 3 coordinator (2026-12-08)",
+      "id": "R3-EXIT-DOC-MATCHES-CODE",
+      "source": "docs/claims.json",
+      "text": "`docs/EXIT_CODES.md` lists exactly the codes and words in `EXIT` and `EXIT_WORDS`, and a test fails when a row is dropped or a word differs.",
+      "status": "tested",
+      "where": "WP-3.2 applied part (round 3)",
+      "evidence": [
+        {
+          "file": "packages/core/src/cli-io/exit_codes_doc.test.ts",
+          "contains": "EXIT_CODES.md"
+        }
+      ],
+      "evidenceLevel": "ran on Linux; the test was shown failing on a deliberately dropped row",
+      "note": "Code 6 (approval needed) is not in the applied tree: it is a proposal waiting for PD-7(b)."
+    },
+    {
+      "kind": "finding",
+      "obtained": "run",
+      "checked": "2026-12-08",
+      "by": "round 3 coordinator (2026-12-08)",
+      "id": "R3-JSON-SCHEMA-SNAPSHOT",
+      "source": "docs/claims.json",
+      "text": "The JSON Schema of every `--json` output defined in `json_schemas.ts` is recorded in a committed snapshot, and a test fails when a field is removed or its type changes but not when a field or a whole schema is added.",
+      "status": "tested",
+      "where": "WP-3.6 (round 3)",
+      "evidence": [
+        {
+          "file": "packages/cli/src/cli/json_schemas.snapshot.test.ts",
+          "contains": "removed"
+        }
+      ],
+      "evidenceLevel": "ran on Linux; shown failing on a deliberate removal and a type change, passing on an addition",
+      "note": "Check, doctor, digest and provider list and status keep their Zod schemas in a test file, so they are not in the snapshot. `status --json` has no schema."
     }
   ]
 }

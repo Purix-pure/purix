@@ -44,7 +44,8 @@ describe("Gemini adapter generate()", () => {
     });
     const provider = getProvider("gemini");
     const first = await provider.generate("hi", "low");
-    expect(first).toEqual({ text: "hello from gemini", usage: { inputTokens: 7, outputTokens: 4 } });
+    // WP-0.2: the reply's `finishReason: "STOP"` is now carried as a normalized stop reason plus the vendor's own code.
+    expect(first).toEqual({ text: "hello from gemini", usage: { inputTokens: 7, outputTokens: 4 }, stopReason: "complete", stopCode: "STOP" });
     const second = await provider.generate("again", "high");
     expect(second.text).toBe("hello from gemini");
     expect(calls).toBe(2);
@@ -65,6 +66,46 @@ describe("Gemini adapter generate()", () => {
     });
     await expect(getProvider("gemini").generate("hi", "low")).rejects.toThrow(/GEMINI_API_KEY isn't available/);
     expect(called).toBe(false);
+  });
+});
+
+describe("Gemini adapter thinking tokens (2026-12-10)", () => {
+  it("counts thoughtsTokenCount as output, because Google bills thinking tokens at the output price", async () => {
+    process.env.GEMINI_API_KEY = "gk-test";
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: "x" }] }, finishReason: "STOP" }], usageMetadata: { promptTokenCount: 10, candidatesTokenCount: 4, thoughtsTokenCount: 30 } }), { status: 200 }));
+    expect((await getProvider("gemini").generate("hi", "low")).usage).toMatchObject({ inputTokens: 10, outputTokens: 34 });
+  });
+});
+
+describe("Gemini adapter stop reason and output limit (WP-0.2)", () => {
+  const reply = (finishReason?: string) =>
+    new Response(JSON.stringify({ candidates: [{ content: { parts: [{ text: "x" }] }, ...(finishReason ? { finishReason } : {}) }], usageMetadata: { promptTokenCount: 1, candidatesTokenCount: 1 } }), { status: 200 });
+
+  it("maps STOP to complete and MAX_TOKENS to truncated, keeping the vendor's code", async () => {
+    process.env.GEMINI_API_KEY = "gk-test";
+    globalThis.fetch = (async () => reply("STOP"));
+    expect(await getProvider("gemini").generate("hi", "low")).toMatchObject({ stopReason: "complete", stopCode: "STOP" });
+    globalThis.fetch = (async () => reply("MAX_TOKENS"));
+    expect(await getProvider("gemini").generate("hi", "low")).toMatchObject({ stopReason: "truncated", stopCode: "MAX_TOKENS" });
+  });
+  it("maps a block to refused and anything unlisted to other; a reply with no code has no stop reason", async () => {
+    process.env.GEMINI_API_KEY = "gk-test";
+    globalThis.fetch = (async () => reply("SAFETY"));
+    expect((await getProvider("gemini").generate("hi", "low")).stopReason).toBe("refused");
+    globalThis.fetch = (async () => reply("SOMETHING_NEW"));
+    expect(await getProvider("gemini").generate("hi", "low")).toMatchObject({ stopReason: "other", stopCode: "SOMETHING_NEW" });
+    globalThis.fetch = (async () => reply());
+    expect((await getProvider("gemini").generate("hi", "low")).stopReason).toBeUndefined();
+  });
+  it("sends no generationConfig unless a limit is given, and then sends maxOutputTokens", async () => {
+    process.env.GEMINI_API_KEY = "gk-test";
+    const bodies: any[] = [];
+    globalThis.fetch = (async (_u: any, init: any) => { bodies.push(JSON.parse(init.body)); return reply("STOP"); });
+    await getProvider("gemini").generate("hi", "low");
+    await getProvider("gemini").generate("hi", "low", undefined, { maxOutputTokens: 8192 });
+    expect(bodies[0]).toEqual({ contents: [{ role: "user", parts: [{ text: "hi" }] }] });
+    expect(bodies[1].generationConfig).toEqual({ maxOutputTokens: 8192 });
   });
 });
 

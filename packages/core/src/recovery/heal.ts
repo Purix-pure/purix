@@ -42,12 +42,21 @@ export interface HealResult {
    * whose check could not run (infrastructureStop) says nothing about the code and is not here.
    */
   triedStates?: { path: string; content: string }[][];
+  /** S1.6: every line this loop says to the person, in order. The same text it used to print itself. */
+  output?: string[];
 }
 
 /** Seams for tests: the model call and the sandbox. Production callers pass nothing and get the real ones. */
 export interface HealDeps {
   classifyRepair: typeof classifyRepair;
   verify: typeof verifyInSandbox;
+  /** S1.6: receives each line as it is said (so a door can show progress live). Without it the line is printed, as before. */
+  emit: (line: string) => void;
+}
+
+/** The one place this file prints. Everything it says goes through `say`, which also keeps the line for the result. */
+function printLine(line: string): void {
+  console.log(line);
 }
 
 /** Paths whose current content is not what the component had before the patch: the files the patch touched. */
@@ -77,6 +86,12 @@ export async function runSelfHealingLoop(
 ): Promise<HealResult> {
   const callRepair = deps.classifyRepair ?? classifyRepair;
   const verify = deps.verify ?? verifyInSandbox;
+  const emit = deps.emit ?? printLine;
+  const output: string[] = [];
+  const say = (line: string): void => {
+    output.push(line);
+    emit(line);
+  };
   const attempts: HealAttemptLog[] = [{ attempt: 0, result: "fail", reason: firstFailureReason }];
 
   const currentByPath = new Map(originalFiles.map((f) => [f.path, f.content]));
@@ -97,7 +112,7 @@ export async function runSelfHealingLoop(
 
   const partialPaths = new Set<string>();
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-    console.log(`\n🩹 Self-healing attempt ${attempt}/${MAX_ATTEMPTS}...`);
+    say(`\n🩹 Self-healing attempt ${attempt}/${MAX_ATTEMPTS}...`);
     const failingSnapshot = [...currentByPath.entries()].map(([path, content]) => ({ path, content }));
 
     // AI-12: the prompt carries the shaped failure (errors in the files the patch touched, a count of the rest), never the raw
@@ -124,7 +139,7 @@ export async function runSelfHealingLoop(
       });
     } catch (err) {
       const reason = `repair classification threw: ${err instanceof Error ? err.message : String(err)}`;
-      console.log(`   ❌ ${reason}`);
+      say(`   ❌ ${reason}`);
       attempts.push({ attempt, result: "fail", reason });
       finishRound("no usable reply", [], null);
       continue;
@@ -132,13 +147,13 @@ export async function runSelfHealingLoop(
     const kinds = repair.edits.map((e) => e.kind);
     const target = repair.edits[0]?.path ?? null;
 
-    console.log(`   Reasoning: ${repair.reasoning}`);
+    say(`   Reasoning: ${repair.reasoning}`);
     const repairResult = applyEdits(repair.edits, failingSnapshot);
     recordAnchorOutcome(componentId, repairResult);
     // Every applied round builds on the one before, so a flag from an earlier round still describes the final text.
     if (repairResult.ok) for (const p of repairResult.partialLinePaths ?? []) partialPaths.add(p);
     if (!repairResult.ok) {
-      console.log(`   ❌ repair edits didn't apply: ${repairResult.reason}`);
+      say(`   ❌ repair edits didn't apply: ${repairResult.reason}`);
       attempts.push({ attempt, result: "fail", reason: repairResult.reason, reasoning: repair.reasoning });
       finishRound(repair.edits.length === 0 ? "no edits proposed" : "edits did not apply", kinds, target);
       continue;
@@ -147,19 +162,19 @@ export async function runSelfHealingLoop(
     const { candidateFiles, oscillation } = applyEditsAndCheckOscillation(currentByPath, repairResult.files, oscillationGuard);
 
     if (oscillation.hit) {
-      console.log(`   🔁 ${oscillation.reason}`);
+      say(`   🔁 ${oscillation.reason}`);
       attempts.push({ attempt, result: "fail", reason: oscillation.reason, reasoning: repair.reasoning });
       finishRound("same state as before", kinds, target);
       // The states verified before this round still failed; escalation needs them (the repeated one is not added: it was never verified twice).
-      return { ok: false, attempts, triedStates };
+      return { ok: false, attempts, triedStates, output };
     }
 
     const verification = verify(componentId, candidateFiles, targetDir);
     if (verification.status === "pass") {
-      console.log(`   ✅ attempt ${attempt} passes verification.`);
+      say(`   ✅ attempt ${attempt} passes verification.`);
       recordEvent("verification_pass", { component_id: componentId, operation, detail: { stage: "self_heal", attempt, isolation: verification.isolation, ...(verification.notTested ? { not_tested: verification.notTested } : {}), ...searchCutDetail(verification), ...securityNotesDetail(verification), ...metricsDetail(verification) } });
       attempts.push({ attempt, result: "pass", reasoning: repair.reasoning });
-      return { ok: true, files: candidateFiles, attempts, verification, ...(partialPaths.size > 0 ? { partialLinePaths: [...partialPaths] } : {}) };
+      return { ok: true, files: candidateFiles, attempts, verification, ...(partialPaths.size > 0 ? { partialLinePaths: [...partialPaths] } : {}), output };
     }
 
     // A8-1: a check that could not run says nothing about the code, and the next round would send the same unfixable problem to the model.
@@ -167,10 +182,10 @@ export async function runSelfHealingLoop(
     if (stop) {
       recordEvent("verification_failure", { component_id: componentId, operation, detail: { stage: "self_heal", attempt, reason: verification.reason, infrastructure: stop.kind, repair_skipped: true } });
       attempts.push({ attempt, result: "fail", reason: verification.reason, reasoning: repair.reasoning });
-      return { ok: false, attempts, infrastructureStop: { ...stop, attempt } };
+      return { ok: false, attempts, infrastructureStop: { ...stop, attempt }, output };
     }
 
-    console.log(`   ❌ still failing: ${verification.reason}`);
+    say(`   ❌ still failing: ${verification.reason}`);
     triedStates.push(candidateFiles.map((f) => ({ path: f.path, content: f.new_content })));
     recordEvent("verification_failure", { component_id: componentId, operation, detail: { stage: "self_heal", attempt, reason: verification.reason } });
     const previous = shaped;
@@ -187,10 +202,10 @@ export async function runSelfHealingLoop(
         detail: { stage: "self_heal", attempt, error_class: after.errorClass, location: firstLocation(after) },
       });
       // No console output here (core returns data), and no extra attempt entry: the last entry's reason is the real failure, and escalation is handed that.
-      return { ok: false, attempts, triedStates, stoppedEarly: { attempt, errorClass: after.errorClass, location: firstLocation(after) } };
+      return { ok: false, attempts, triedStates, stoppedEarly: { attempt, errorClass: after.errorClass, location: firstLocation(after) }, output };
     }
   }
 
-  console.log(`\n🛑 Self-healing capped at ${MAX_ATTEMPTS} attempts — handing back to you. No real files were touched.`);
-  return { ok: false, attempts, triedStates };
+  say(`\n🛑 Self-healing capped at ${MAX_ATTEMPTS} attempts — handing back to you. No real files were touched.`);
+  return { ok: false, attempts, triedStates, output };
 }
