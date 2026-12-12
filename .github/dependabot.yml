@@ -11,9 +11,12 @@ updates:
     # Major versions are moved by hand, in their own change, with the full gate run. Two automatic ones failed CI on 2026-11-17:
     # eslint 9 -> 10 and @types/node 22 -> 26. @types/node must also stay on the Node floor in package.json "engines" (22.13),
     # or the types describe APIs the oldest supported Node does not have. Security updates are not affected by this rule.
+    # The MCP SDK moves only by hand (PD-14): the claim ledger names the exact version it was checked on.
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+      - dependency-name: "@modelcontextprotocol/sdk"
+      - dependency-name: "@types/node"
     groups:
       minor-and-patch:
         update-types: ["minor", "patch"]
