@@ -102,11 +102,13 @@ export function setBudgetOverride(reason?: string): void {
 }
 
 export function assertBudgetAvailable(estimatedCost = 0.05): number {
-  ensureBudgetTable();
   const ceiling = getCeiling();
 
   let success: boolean;
   try {
+    // Inside the try on purpose: when two processes open a new ledger at once, it is the table set-up that can stay busy longest, and its
+    // SqliteRetryExhaustedError must become the same honest "refusing this call" result as a busy reserve below, not a raw error.
+    ensureBudgetTable();
     success = withSqliteRetry(() => {
       const db = getDb();
       const repoId = getProjectId();

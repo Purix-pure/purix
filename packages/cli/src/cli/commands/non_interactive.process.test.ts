@@ -40,6 +40,7 @@ function run(p: Project, args: string[], opts: { input?: string; env?: Record<st
     ...opts.env,
   };
   delete env.PURIX_COST_CEILING_USD;
+  delete env.FORCE_COLOR; // with NO_COLOR set it makes Node print a warning at the start of every child, and the words no longer match
   for (const k of ["PURIX_YES", "PURIX_NO_INPUT"]) if (!(opts.env && k in opts.env)) delete env[k];
   return new Promise((resolve) => {
     const started = Date.now();

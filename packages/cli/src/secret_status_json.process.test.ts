@@ -13,7 +13,7 @@ import { SecretStatusDoc } from "./cli/json_schemas.js";
 const tsx = pathToFileURL(createRequire(import.meta.url).resolve("tsx")).href;
 let base = "", home = "", dir = "";
 const run = (args: string[], input?: string) => {
-  const env: NodeJS.ProcessEnv = { ...process.env, HOME: home, USERPROFILE: home, PURIX_USER_DIR: join(home, "pu"), NO_COLOR: "1" };
+  const env: NodeJS.ProcessEnv = { ...process.env, HOME: home, USERPROFILE: home, PURIX_USER_DIR: join(home, "pu"), NO_COLOR: "1", FORCE_COLOR: undefined };
   for (const k of ["OPENAI_API_KEY", "PURIX_LLM_PROVIDER"]) delete env[k];
   return spawnSync(process.execPath, ["--import", tsx, join(import.meta.dirname, "cli.ts"), ...args], { cwd: dir, env, encoding: "utf8", input, timeout: 120_000 });
 };

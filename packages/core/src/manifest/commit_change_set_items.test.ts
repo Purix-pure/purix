@@ -156,9 +156,12 @@ describe("landVerifiedChangeSet: refuses before it writes anything", () => {
     const clash = mixedSet({ createPath: "src/a.ts" });
     const r = await landVerifiedChangeSet(clash, { targetDir: root });
     expect(!r.ok && r.reason).toContain("both change src/a.ts");
-    const out = await landVerifiedChangeSet(mixedSet({ createPath: "../escape.ts" }), { targetDir: root });
+    // A name of its own: the folder above the project is the shared temp folder, and a plain "escape.ts" left there by any earlier or parallel run
+    // would make this fail although nothing wrote it now.
+    const escapeName = `escape-${process.pid}-${Date.now()}.ts`;
+    const out = await landVerifiedChangeSet(mixedSet({ createPath: `../${escapeName}` }), { targetDir: root });
     expect(out.ok).toBe(false);
-    expect(existsSync(join(root, "..", "escape.ts"))).toBe(false);
+    expect(existsSync(join(root, "..", escapeName))).toBe(false);
     expect(read("src/a.ts")).toBe("export const a = 0;\n");
   });
   it("no change set to land, and no repository lock", async () => {

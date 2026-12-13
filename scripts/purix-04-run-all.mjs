@@ -66,9 +66,16 @@ const hasEslintConfig = readdirSync(root).some((f) => /^eslint\.config\.(js|mjs|
 
 // group: what --only / --skip select. slow: left out by `--skip slow`.
 const SLOW = new Set(["speed", "coverage", "conformance", "flows", "release", "windows", "network"]);
+// The environment every stage runs in: this process's, minus FORCE_COLOR. Many tests start the CLI with NO_COLOR=1 and compare its output word for
+// word; a FORCE_COLOR in the shell (some terminals and editors set it) makes Node print a warning at the start of each child and every comparison fails.
+const stageEnv = (extra) => {
+  const env = { ...process.env, ...(extra ?? {}) };
+  delete env.FORCE_COLOR;
+  return env;
+};
 const nodeTest = (pkg) =>
   serial
-    ? `pnpm --filter @purix/${pkg} exec node --import tsx --test --test-concurrency=1 "src/**/*.test.ts"`
+    ? `pnpm --filter @purix/${pkg} exec node --import ./scripts/test_user_dir.mjs --import tsx --test --test-concurrency=1 "src/**/*.test.ts"`
     : `pnpm --filter @purix/${pkg} test`;
 
 
@@ -246,7 +253,7 @@ for (const s of selected) {
   let r = null;
   for (const part of parts) {
     if (parts.length > 1) writeSync(fd, `\n$ ${part}\n`);
-    const one = spawnSync(part, { cwd: root, shell: true, stdio: ["ignore", fd, fd], timeout: s.min * 60_000, env: { ...process.env, ...(s.env ?? {}) } });
+    const one = spawnSync(part, { cwd: root, shell: true, stdio: ["ignore", fd, fd], timeout: s.min * 60_000, env: stageEnv(s.env) });
     if (r === null || (!failedRun(r) && failedRun(one))) r = one;
     if (one.error) break; // a timeout: nothing more can be said about this stage
   }

@@ -187,7 +187,7 @@ describe("Part 2: scheduler hot reload — real end-to-end across processes", { 
     // Fast polling so this test finishes in well under a second of real
     // time instead of needing production's 30s cadence — see
     // PURIX_SCHEDULER_POLL_MS's doc comment in scheduler.ts.
-    const commandParts = [...tsxCommand, workerPath, dir, "15000", logPath];
+    const commandParts = [...tsxCommand, workerPath, dir, "90000", logPath]; // lives long enough for a slow cold start; the finally below kills it
     const [command, ...args] = commandParts;
     if (!command) throw new Error("empty spawn command");
     const worker = spawn(command, args, {
@@ -209,12 +209,14 @@ describe("Part 2: scheduler hot reload — real end-to-end across processes", { 
       // resolution + esbuild transform) is itself variable — this test
       // cares about eventual behavior, not startup latency.
       let afterStartup = 0;
-      for (let i = 0; i < 120; i++) {
+      // Up to 60 s: on a loaded machine (many test processes at once, Windows) tsx alone can need well over the 6 s this used to allow.
+      for (let i = 0; i < 1200; i++) {
         afterStartup = countTicks();
         if (afterStartup >= 1) break;
+        if (worker.exitCode !== null) break; // it died: no point waiting, and its stderr says why
         await sleep(50);
       }
-      expect(afterStartup).toBeGreaterThanOrEqual(1);
+      if (afterStartup < 1) throw new Error(`the worker never ticked: exit=${worker.exitCode}; stderr=${workerStderr}`);
       // Phase 2: a SEPARATE, short-lived process rewrites the SAME
       // config file to make the task fire every 15ms. The worker started
       // above is never touched — same PID, same process, the whole time.

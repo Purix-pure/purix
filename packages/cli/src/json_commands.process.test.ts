@@ -35,7 +35,7 @@ let proj = "";
 
 type Result = { status: number | null; stdout: string; stderr: string };
 function run(args: string[], cwd: string, extraEnv: Record<string, string> = {}): Result {
-  const env: NodeJS.ProcessEnv = { ...process.env, HOME: home, USERPROFILE: home, PURIX_USER_DIR: join(home, "purix-user"), NO_COLOR: "1", DO_NOT_TRACK: "1", FAKE_KEY: "sk-fake", ...extraEnv };
+  const env: NodeJS.ProcessEnv = { ...process.env, HOME: home, USERPROFILE: home, PURIX_USER_DIR: join(home, "purix-user"), NO_COLOR: "1", FORCE_COLOR: undefined, DO_NOT_TRACK: "1", FAKE_KEY: "sk-fake", ...extraEnv };
   for (const k of ["PURIX_LLM_PROVIDER", "OPENAI_API_KEY"]) if (!(k in extraEnv)) delete env[k];
   const r = spawnSync(process.execPath, ["--import", tsxLoader, join(import.meta.dirname, "cli.ts"), ...args], { cwd, env, encoding: "utf8", timeout: 120_000 });
   return { status: r.status, stdout: r.stdout, stderr: r.stderr };
@@ -113,7 +113,7 @@ describe("library --json", () => {
     const mod = import.meta.resolve("@purix/core/manifest/library");
     const seed = join(base, "seed-library.mjs");
     writeFileSync(seed, `import { promoteOperation } from ${JSON.stringify(mod)};\npromoteOperation({ component_id: "greet", operation: "modify_code", task_signature: "sig-1", description: "say hi", language: "typescript", edits: [{ path: "greet.ts", kind: "prompt_text", old_text: "SECRET-OLD-CODE", new_text: "SECRET-NEW-CODE" }] });\n`);
-    const env: NodeJS.ProcessEnv = { ...process.env, HOME: home, PURIX_USER_DIR: join(home, "purix-user"), NO_COLOR: "1" };
+    const env: NodeJS.ProcessEnv = { ...process.env, HOME: home, PURIX_USER_DIR: join(home, "purix-user"), NO_COLOR: "1", FORCE_COLOR: undefined };
     const s = spawnSync(process.execPath, ["--import", tsxLoader, seed], { cwd: proj, env, encoding: "utf8" });
     expect(s.status).toBe(0);
     const { doc, r, text } = json(LibraryDoc, ["library"], proj);

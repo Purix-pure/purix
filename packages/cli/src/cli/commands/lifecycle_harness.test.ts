@@ -106,6 +106,7 @@ export async function makeProject(model: FakeModel, opts: { withTest?: boolean }
     NO_COLOR: "1",
   };
   delete baseEnv.PURIX_COST_CEILING_USD;
+  delete baseEnv.FORCE_COLOR; // with NO_COLOR set it makes Node print a warning at the start of every child, and the words no longer match
 
   const run = (args: string[], env: Record<string, string> = {}, cwd = dir, input?: string): Promise<RunResult> =>
     new Promise((resolve) => {
@@ -184,7 +185,7 @@ export async function makeProject(model: FakeModel, opts: { withTest?: boolean }
 /** Runs the real CLI with stdout and stderr kept apart (Project.run joins them), for tests of `--json`, where stdout must hold one document and nothing else.
  *  `autoConfirm` "" means nobody can answer a question. Moved here from action_json.process.test.ts so that every `--json` process test shares one runner. */
 export function runSeparate(p: Project, args: string[], autoConfirm: "1" | "" = "1"): Promise<{ status: number | null; stdout: string; stderr: string }> {
-  const env = { ...process.env, PURIX_USER_DIR: join(dirname(p.dir), "user"), FAKE_KEY: "sk-fake", NODE_ENV: "test", AUTO_CONFIRM: autoConfirm, PURIX_LLM_PROVIDER: "custom", NO_COLOR: "1" };
+  const env = { ...process.env, PURIX_USER_DIR: join(dirname(p.dir), "user"), FAKE_KEY: "sk-fake", NODE_ENV: "test", AUTO_CONFIRM: autoConfirm, PURIX_LLM_PROVIDER: "custom", NO_COLOR: "1", FORCE_COLOR: undefined };
   return new Promise((resolve) => {
     const child = spawn(process.execPath, ["--import", TSX, CLI_ENTRY, ...args], { cwd: p.dir, env });
     let stdout = "";

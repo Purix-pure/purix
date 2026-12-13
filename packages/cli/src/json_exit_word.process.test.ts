@@ -50,7 +50,7 @@ let proj = "";
 
 type Result = { status: number | null; stdout: string; stderr: string };
 function run(args: string[], cwd: string, extraEnv: Record<string, string> = {}): Result {
-  const env: NodeJS.ProcessEnv = { ...process.env, HOME: home, USERPROFILE: home, PURIX_USER_DIR: join(home, "purix-user"), NO_COLOR: "1", DO_NOT_TRACK: "1", FAKE_KEY: "sk-fake", ...extraEnv };
+  const env: NodeJS.ProcessEnv = { ...process.env, HOME: home, USERPROFILE: home, PURIX_USER_DIR: join(home, "purix-user"), NO_COLOR: "1", FORCE_COLOR: undefined, DO_NOT_TRACK: "1", FAKE_KEY: "sk-fake", ...extraEnv };
   for (const k of ["PURIX_LLM_PROVIDER", "OPENAI_API_KEY"]) if (!(k in extraEnv)) delete env[k];
   const r = spawnSync(process.execPath, ["--import", tsxLoader, join(import.meta.dirname, "cli.ts"), ...args], { cwd, env, encoding: "utf8", timeout: 120_000 });
   return { status: r.status, stdout: r.stdout, stderr: r.stderr };

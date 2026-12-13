@@ -17,7 +17,7 @@ const tsxLoader = pathToFileURL(require.resolve("tsx")).href;
 const cliEntry = join(import.meta.dirname, "cli.ts");
 
 function run(args: string[], cwd: string, home: string, input?: string) {
-  const env: NodeJS.ProcessEnv = { ...process.env, HOME: home, USERPROFILE: home, APPDATA: join(home, "AppData", "Roaming"), LOCALAPPDATA: join(home, "AppData", "Local"), NO_COLOR: "1" };
+  const env: NodeJS.ProcessEnv = { ...process.env, HOME: home, USERPROFILE: home, APPDATA: join(home, "AppData", "Roaming"), LOCALAPPDATA: join(home, "AppData", "Local"), NO_COLOR: "1", FORCE_COLOR: undefined };
   delete env.CI;
   delete env.PURIX_USER_DIR;
   const r = spawnSync(process.execPath, ["--import", tsxLoader, cliEntry, ...args], { cwd, env, input, encoding: "utf8", timeout: 90_000 });

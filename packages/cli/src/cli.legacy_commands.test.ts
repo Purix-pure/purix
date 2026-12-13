@@ -16,7 +16,7 @@ const TSX = pathToFileURL(createRequire(import.meta.url).resolve("tsx")).href;
 const cli = join(dirname(fileURLToPath(import.meta.url)), "cli.ts");
 const run = (args: string[]) => {
   const dir = mkdtempSync(join(tmpdir(), "purix-legacy-"));
-  return spawnSync(process.execPath, ["--import", TSX, cli, ...args], { encoding: "utf8", cwd: dir, env: { ...process.env, PURIX_USER_DIR: join(dir, "u"), NO_COLOR: "1" } });
+  return spawnSync(process.execPath, ["--import", TSX, cli, ...args], { encoding: "utf8", cwd: dir, env: { ...process.env, PURIX_USER_DIR: join(dir, "u"), NO_COLOR: "1", FORCE_COLOR: undefined } });
 };
 
 describe("create and modify are hidden, not removed (S1.5)", () => {

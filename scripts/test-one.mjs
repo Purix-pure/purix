@@ -23,7 +23,9 @@ for (let i = 0; i < argv.length; i++) {
 }
 if (files.length === 0) {
   console.error("usage: node scripts/test-one.mjs <test file> [more files] [--name <part of a test name>]");
-  process.exit(2);
+  // A bare `node --test` finds this file by its name (test-*.mjs) and runs it with no arguments. That is not a failing test,
+  // so under a test runner (Node sets NODE_TEST_CONTEXT) the usage line is printed and the run carries on. By hand, no file is still an error.
+  process.exit(process.env.NODE_TEST_CONTEXT ? 0 : 2);
 }
 
 const abs = files.map((f) => resolve(root, f));

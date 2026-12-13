@@ -25,7 +25,7 @@ export function normalise(text: string): string {
 }
 
 function purix(...args: string[]): { status: number | null; text: string } {
-  const r = spawnSync(process.execPath, ["--import", TSX, CLI, ...args], { cwd, encoding: "utf8", env: { ...process.env, NO_COLOR: "1", PURIX_USER_DIR: join(cwd, "user") } });
+  const r = spawnSync(process.execPath, ["--import", TSX, CLI, ...args], { cwd, encoding: "utf8", env: { ...process.env, NO_COLOR: "1", FORCE_COLOR: undefined, PURIX_USER_DIR: join(cwd, "user") } });
   return { status: r.status, text: normalise(`${r.stdout}${r.stderr}`) };
 }
 

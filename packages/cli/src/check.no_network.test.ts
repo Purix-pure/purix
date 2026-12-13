@@ -33,7 +33,7 @@ for (const m of ["node:http", "node:https"]) { const mod = require(m); for (cons
 `;
 
 function run(args: string[], cwd: string, home: string, probeLog: string, preload: string) {
-  const env: NodeJS.ProcessEnv = { ...process.env, HOME: home, USERPROFILE: home, APPDATA: join(home, "AppData", "Roaming"), LOCALAPPDATA: join(home, "AppData", "Local"), PURIX_NET_PROBE_LOG: probeLog, NO_COLOR: "1" };
+  const env: NodeJS.ProcessEnv = { ...process.env, HOME: home, USERPROFILE: home, APPDATA: join(home, "AppData", "Roaming"), LOCALAPPDATA: join(home, "AppData", "Local"), PURIX_NET_PROBE_LOG: probeLog, NO_COLOR: "1", FORCE_COLOR: undefined };
   delete env.CI;
   return spawnSync(process.execPath, ["--require", preload, "--import", tsxLoader, cliEntry, ...args], { cwd, env, encoding: "utf8", timeout: 120_000 });
 }
