@@ -7,7 +7,7 @@
 // "full sandbox pass" rather than "compiles".
 import { describe, it, beforeEach, afterEach } from "node:test";
 import { expect } from "expect";
-import { mkdtempSync, writeFileSync, symlinkSync } from "node:fs";
+import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ManifestEntry } from "../manifest/schema";
@@ -16,6 +16,7 @@ import { computeSyncHash } from "./hash";
 import { closeDb } from "../manifest/store";
 import { resolveRealNodeModules } from "../test-support/real_node_modules";
 import { safeRmSync } from "../platform/fs_retry.js";
+import { linkNodeModules } from "../sandbox/sandbox.js";
 
 const REAL_NODE_MODULES = resolveRealNodeModules();
 
@@ -52,7 +53,7 @@ beforeEach(() => {
   writeFileSync(join(tmpDir, "component.test.ts"), TEST_CONTENT);
   if (REAL_NODE_MODULES) {
     try {
-      symlinkSync(REAL_NODE_MODULES, join(tmpDir, "node_modules"), "junction");
+      linkNodeModules(REAL_NODE_MODULES, join(tmpDir, "node_modules"));
     } catch {
       // best-effort, same fallback sandbox.ts itself tolerates
     }
@@ -90,7 +91,8 @@ describe("acceptDrift — full sandbox pass as the trust bar for a new baseline"
 
     const result = await acceptDrift(entry, liveFiles, liveHash, tmpDir);
 
-    expect(result.ok).toBe(true);
+    // toMatchObject, not `.ok` alone: on a failure the whole result prints, so the sandbox's own reason is in the log (a Windows run showed only "expected true").
+    expect(result).toMatchObject({ ok: true });
     expect(entry.current_version).toBe(2);
     expect(entry.last_synced_hash).toBe(liveHash);
   });

@@ -10,11 +10,11 @@
 // WHAT THIS DOES NOT SHOW: synthetic code and tests (small, fast, no I/O); a real project's tests take longer per run and the per-mutant time
 // grows with them one for one. Linux only. JavaScript runs node:test through this repo's tsx; Python runs the machine's real pytest through
 // the tool broker (a one-line wrapper stands in for the installed binary). The tool install is placed in the copy by the script.
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { spawnSync } from "node:child_process";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { populateVerificationCopy } from "../packages/core/src/sandbox/sandbox.js";
+import { populateVerificationCopy, linkNodeModules } from "../packages/core/src/sandbox/sandbox.js";
 import { runMutationCheck, DEFAULT_MUTATION_BUDGET } from "../packages/core/src/verify/mutation_run.js";
 import { runMutantTests } from "../packages/core/src/verify/tests.js";
 import { resolveRealNodeModules } from "../packages/core/src/test-support/real_node_modules.js";
@@ -138,7 +138,7 @@ async function measure(lang: "js" | "py"): Promise<void> {
     const copyMs = Number(process.hrtime.bigint() - t0) / 1e6;
     if (lang === "js") {
       const nm = resolveRealNodeModules("tsx");
-      if (nm && !existsSync(join(dst, "node_modules"))) symlinkSync(nm, join(dst, "node_modules"), "junction");
+      if (nm && !existsSync(join(dst, "node_modules"))) linkNodeModules(nm, join(dst, "node_modules"));
     } else {
       const which = spawnSync("sh", ["-c", "command -v pytest"], { encoding: "utf8" }).stdout.trim();
       const bin = placeFakeInstall(dst, "pytest");

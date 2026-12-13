@@ -10,7 +10,7 @@ import { mkdtempSync, mkdirSync, writeFileSync, existsSync, readFileSync, symlin
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { reVerifyDependents, baselineFromBefore } from "./impact.js";
-import { makeVerificationCopy } from "../sandbox/sandbox.js";
+import { makeVerificationCopy, linkNodeModules } from "../sandbox/sandbox.js";
 import { closeDb } from "../manifest/store.js";
 import { safeRmSync } from "../platform/fs_retry.js";
 import { typescriptProvider } from "../language/providers/typescript.js";
@@ -34,7 +34,8 @@ beforeEach(() => {
   dir = mkdtempSync(join(tmpdir(), "purix-cascade-base-"));
   mkdirSync(join(dir, "src"));
   writeFileSync(join(dir, "package.json"), JSON.stringify({ name: "p", dependencies: {}, devDependencies: { mocha: "*" } }));
-  symlinkSync(runners ?? "/nonexistent", join(dir, "node_modules"), "junction");
+  if (runners) linkNodeModules(runners, join(dir, "node_modules"));
+  else symlinkSync("/nonexistent", join(dir, "node_modules"), "junction"); // a dangling link on purpose: no runners installed
   writeFileSync(join(dir, "src", "dep.js"), DEP);
   writeFileSync(join(dir, "src", "dep.test.js"), TEST);
 });

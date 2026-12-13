@@ -1,13 +1,14 @@
 // verifyInSandbox() end to end with the repo's real tsc: copy filtering, language routing and each early-return branch.
 import { describe, it, beforeEach, afterEach } from "node:test";
 import { expect } from "expect";
-import { mkdtempSync, mkdirSync, writeFileSync, symlinkSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { closeDb } from "../manifest/store";
 import { verifyInSandbox, cleanupSandboxTempRoots } from "./sandbox";
 import { resolveRealNodeModules } from "../test-support/real_node_modules";
 import { safeRmSync } from "../platform/fs_retry.js";
+import { linkNodeModules } from "./sandbox.js";
 
 const realModules = resolveRealNodeModules("typescript");
 const skip = realModules ? false : "no node_modules with typescript found";
@@ -27,7 +28,7 @@ beforeEach(() => {
   mkdirSync(join(dir, ".purix"));
   mkdirSync(join(dir, "src"));
   writeFileSync(join(dir, "src", "existing.ts"), "export const existing = 1;\n");
-  if (realModules) symlinkSync(realModules, join(dir, "node_modules"), "junction");
+  if (realModules) linkNodeModules(realModules, join(dir, "node_modules"));
   warn = console.warn;
   log = console.log;
   console.warn = () => {};

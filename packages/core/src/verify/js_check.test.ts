@@ -2,7 +2,7 @@
 // Before this change a correct .js file failed verification with TS6504 ("enable allowJs"). Linux only so far; not run on Windows.
 import { describe, it, beforeEach, afterEach } from "node:test";
 import { expect } from "expect";
-import { mkdtempSync, mkdirSync, writeFileSync, symlinkSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { closeDb } from "../manifest/store";
@@ -10,6 +10,7 @@ import { verifyInSandbox, cleanupSandboxTempRoots } from "../sandbox/sandbox";
 import { resolveRealNodeModules } from "../test-support/real_node_modules";
 import { safeRmSync } from "../platform/fs_retry.js";
 import { parseJsDiagnostics, hasProjectTsConfig, isPlainJsFile, MAX_JS_FINDINGS, runJsTypeCheck } from "./js_check";
+import { linkNodeModules } from "../sandbox/sandbox.js";
 
 const realModules = resolveRealNodeModules("typescript");
 const skip = realModules ? false : "no node_modules with typescript found";
@@ -81,7 +82,7 @@ describe("plain JavaScript through verifyInSandbox", { skip }, () => {
     writeFileSync(join(dir, "typed.d.ts"), "export function add(a: number, b: number): number;\nexport interface Box { size: number }\nexport function box(): Box;\n");
     writeFileSync(join(dir, "typed.js"), "export function add(a, b) { return a + b; }\nexport function box() { return { size: 1 }; }\n");
     writeFileSync(join(dir, "f.js"), "export const old = 1;\n");
-    if (realModules) symlinkSync(realModules, join(dir, "node_modules"), "junction");
+    if (realModules) linkNodeModules(realModules, join(dir, "node_modules"));
     warn = console.warn;
     log = console.log;
     console.warn = () => {};

@@ -8,12 +8,13 @@
 // compiler flags behave as claimed; mocking tsc would test nothing real.
 import { describe, it, beforeEach, afterEach } from "node:test";
 import { expect } from "expect";
-import { mkdtempSync, writeFileSync, symlinkSync } from "node:fs";
+import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { verifyComponent } from "./verify";
 import { resolveRealNodeModules } from "../test-support/real_node_modules";
 import { safeRmSync } from "../platform/fs_retry.js";
+import { linkNodeModules } from "../sandbox/sandbox.js";
 
 const REAL_NODE_MODULES = resolveRealNodeModules();
 
@@ -23,7 +24,7 @@ beforeEach(() => {
   tmpDir = mkdtempSync(join(tmpdir(), "purix-verify-test-"));
   if (REAL_NODE_MODULES) {
     try {
-      symlinkSync(REAL_NODE_MODULES, join(tmpDir, "node_modules"), "junction");
+      linkNodeModules(REAL_NODE_MODULES, join(tmpDir, "node_modules"));
     } catch {
       // best-effort, same as sandbox.ts — falls through to bunx if this fails
     }

@@ -1,10 +1,10 @@
 // WP-4.6: how long one sandbox verification takes, on three fixture sizes, ten runs each. No model call.
 // Fixtures are generated TypeScript projects (small, medium, large); the change under verification touches one file.
 // Usage: node --import tsx scripts/measure-verification.ts [runs]
-import { mkdtempSync, mkdirSync, writeFileSync, symlinkSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { verifyInSandbox, cleanupSandboxTempRoots } from "../packages/core/src/sandbox/sandbox.ts";
+import { verifyInSandbox, cleanupSandboxTempRoots, linkNodeModules } from "../packages/core/src/sandbox/sandbox.ts";
 import { resolveRealNodeModules } from "../packages/core/src/test-support/real_node_modules.ts";
 
 const runs = Number(process.argv[2] ?? 10);
@@ -16,7 +16,7 @@ function fixture(files: number): string {
   const dir = mkdtempSync(join(tmpdir(), "purix-dur-"));
   writeFileSync(join(dir, "package.json"), JSON.stringify({ name: "p", type: "module", devDependencies: { "@types/node": "*" } }));
   mkdirSync(join(dir, ".git")); mkdirSync(join(dir, ".purix")); mkdirSync(join(dir, "src"));
-  symlinkSync(modules!, join(dir, "node_modules"), "junction");
+  linkNodeModules(modules!, join(dir, "node_modules"));
   for (let i = 0; i < files; i++) {
     const body = Array.from({ length: 30 }, (_, k) => `export function f${i}_${k}(x: number): number { return x * ${k + 1} + ${i}; }`).join("\n");
     writeFileSync(join(dir, "src", `m${i}.ts`), `${i > 0 ? `import { f${i - 1}_0 } from "./m${i - 1}.js";\nexport const dep${i} = f${i - 1}_0(1);\n` : ""}${body}\n`);

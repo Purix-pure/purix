@@ -3,20 +3,46 @@
 // Every installed hook runs the bare command `purix`. When Purix is run from a checkout (`node packages/cli/dist/cli.js`) and is not
 // on PATH, the hook cannot start and fails closed: the agent is blocked on EVERY edit, with a message that only makes sense to
 // someone who already knows why (found in the first live OpenCode run, 2026-11-03). Say so at install time instead.
-import { spawnSync } from "../platform/spawn_sync.js";
+import { accessSync, constants, statSync } from "node:fs";
+import { delimiter, extname, join } from "node:path";
+import { envSnapshot } from "../platform/env.js";
 
-/** How long `command --version` may take before it counts as not starting. A cold `node` start of a global CLI can take seconds. */
-const RESOLVE_DEADLINE_MS = 15_000;
+/** The file names `command` can be found under in one PATH folder: on Windows with each PATHEXT extension (purix.cmd, purix.exe), elsewhere as written. */
+function candidateNames(command: string, env: NodeJS.ProcessEnv): string[] {
+  if (process.platform !== "win32") return [command];
+  const exts = (env.PATHEXT ?? env.Pathext ?? ".COM;.EXE;.BAT;.CMD").split(";").filter((e) => e !== "");
+  // `purix.cmd` typed in full is looked up as written; a bare `purix` is tried with every extension, as the shell does.
+  return extname(command) !== "" ? [command, ...exts.map((e) => command + e)] : exts.map((e) => command + e);
+}
+
+function isRunnableFile(path: string): boolean {
+  try {
+    if (!statSync(path).isFile()) return false;
+    if (process.platform !== "win32") accessSync(path, constants.X_OK);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /**
- * True when `command --version` starts and exits 0 within the deadline. A command that cannot be found or started, that is stopped
- * (deadline, output cap, signal) or that exits non-zero is false. A5 (problem catalogue 2026-11-07): this used to call node's
- * spawnSync directly, outside the shared spawn rail; it now runs through platform/spawn_sync.ts like every other child process.
- * cross-spawn there finds `purix.cmd` on Windows, which the old call needed `shell: true` for.
+ * True when `command` is found in a PATH folder. This is a lookup, not a run: it used to start `command --version`, which for
+ * `purix` is a whole second Node start of the CLI inside `purix hooks install` (and `connect`). That doubled the time of the
+ * command: the speed test measured a median of 4194 ms against a 2277 ms budget for `hooks install claude-code` on Windows, while
+ * every other light write stayed under it. What the install-time warning is about is a `purix` that cannot be FOUND (found in the
+ * first live OpenCode run, 2026-11-03); a command that is found but fails to start is what `purix hooks doctor` checks, with a
+ * canary run of the installed command. A5 (2026-11-07) had moved the old spawn onto the shared spawn rail; with no spawn there is
+ * nothing left to put on it.
  */
-export function commandResolves(command: string = "purix", deadlineMs: number = RESOLVE_DEADLINE_MS): boolean {
-  const r = spawnSync([command, "--version"], { tier: "T0", deadlineMs, stdout: "pipe", stderr: "pipe" });
-  return r.exitCode === 0 && r.stopped === undefined;
+export function commandResolves(command: string = "purix", env: NodeJS.ProcessEnv = envSnapshot()): boolean {
+  if (command === "") return false;
+  const path = env.PATH ?? env.Path ?? "";
+  const names = candidateNames(command, env);
+  for (const dir of path.split(delimiter)) {
+    if (dir === "") continue;
+    for (const name of names) if (isRunnableFile(join(dir.replace(/^"(.*)"$/, "$1"), name))) return true;
+  }
+  return false;
 }
 
 export const PURIX_NOT_ON_PATH_WARNING =

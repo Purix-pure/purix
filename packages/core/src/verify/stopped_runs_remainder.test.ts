@@ -10,7 +10,7 @@
 // program INSIDE a sandbox, and how bwrap reports it, is not shown here. Only a signal that ends the direct child is.
 import { describe, it, beforeEach, afterEach } from "node:test";
 import { expect } from "expect";
-import { mkdtempSync, mkdirSync, writeFileSync, symlinkSync, realpathSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "../platform/spawn_sync.js";
@@ -25,6 +25,7 @@ import { closeDb, writeManifest, readManifest } from "../manifest/store.js";
 import type { ManifestEntry } from "../manifest/schema.js";
 import { resolveRealNodeModules } from "../test-support/real_node_modules.js";
 import { safeRmSync } from "../platform/fs_retry.js";
+import { linkNodeModules } from "../sandbox/sandbox.js";
 
 const unix = { skip: process.platform === "win32" ? "needs a POSIX shell" : false };
 const SELF_KILL = ["sh", "-c", "kill -9 $$"];
@@ -198,7 +199,7 @@ describe("the dependents re-check with the REAL test runner flooding its report"
     writeFileSync(join(dir, "package.json"), JSON.stringify({ name: "p", type: "module", devDependencies: { "@types/node": "*" } }));
     mkdirSync(join(dir, "src"));
     writeFileSync(join(dir, "src", "dep.ts"), "export const d = 1;\n");
-    symlinkSync(realModules!, join(dir, "node_modules"), "junction");
+    linkNodeModules(realModules!, join(dir, "node_modules"));
     writeFileSync(join(dir, "src", "dep.test.ts"), `import { test } from "node:test";\nfor (let i = 0; i < 3000; i++) test("t" + i + "x".repeat(1000), () => {});\n`);
     process.chdir(dir);
     writeManifest(dependentEntry("pass"));

@@ -11,6 +11,7 @@ import { runMutationCheck, mutantDeadlineMs, mutationNote, mutationSetting, type
 import { runMutantTests, type MutantOutcome } from "./tests.js";
 import { resolveRealNodeModules } from "../test-support/real_node_modules.js";
 import { safeRmSync } from "../platform/fs_retry.js";
+import { linkNodeModules } from "../sandbox/sandbox.js";
 
 let root: string;
 beforeEach(() => { root = mkdtempSync(join(tmpdir(), "purix-mut-")); mkdirSync(join(root, "src")); });
@@ -121,7 +122,7 @@ describe("runMutationCheck on a real node:test project (real tsx)", { skip }, ()
     writeFileSync(join(root, "package.json"), JSON.stringify({ name: "p", type: "module" }));
     writeFileSync(join(root, "src", "price.ts"), PRICE);
     writeFileSync(join(root, "src", "price.test.ts"), head + testBody);
-    if (realModules && !existsSync(join(root, "node_modules"))) symlinkSync(realModules, join(root, "node_modules"), "junction");
+    if (realModules && !existsSync(join(root, "node_modules"))) linkNodeModules(realModules, join(root, "node_modules"));
   }
   const check = () => runMutationCheck({ root, files: [{ path: "src/price.ts", changedLines: [1, 2, 3] }], testFiles: ["src/price.test.ts"], initialRunMs: 1500 });
 

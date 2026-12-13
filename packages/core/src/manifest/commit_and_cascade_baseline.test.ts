@@ -10,6 +10,7 @@ import { closeDb, writeManifest } from "./store";
 import { safeRmSync } from "../platform/fs_retry.js";
 import { typescriptProvider } from "../language/providers/typescript.js";
 import type { ManifestEntry } from "./schema";
+import { linkNodeModules } from "../sandbox/sandbox.js";
 
 const runners = process.env["RUNNERS_NODE_MODULES"];
 const skip = runners && existsSync(join(runners, ".bin", "mocha")) ? false : "set RUNNERS_NODE_MODULES to a node_modules holding mocha";
@@ -33,7 +34,8 @@ beforeEach(() => {
   process.chdir(dir);
   mkdirSync(join(dir, "src"));
   writeFileSync(join(dir, "package.json"), JSON.stringify({ name: "p", dependencies: {}, devDependencies: { mocha: "*" } }));
-  symlinkSync(runners ?? "/nonexistent", join(dir, "node_modules"), "junction");
+  if (runners) linkNodeModules(runners, join(dir, "node_modules"));
+  else symlinkSync("/nonexistent", join(dir, "node_modules"), "junction"); // a dangling link on purpose: no runners installed
   writeFileSync(join(dir, "src", "dep.js"), DEP);
   lines = [];
   realLog = console.log;

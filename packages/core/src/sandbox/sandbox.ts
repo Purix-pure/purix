@@ -9,7 +9,7 @@ import { isPythonFile, isPythonTestPath } from "../verify/python_test_discovery.
 import { precheckEdits } from "../verify/precheck.js";
 import { recordEvent } from "../manifest/events.js";
 import { storeExists } from "../manifest/store.js";
-import { mkdtempSync, cpSync, mkdirSync, writeFileSync, symlinkSync, existsSync, realpathSync, statSync, readFileSync } from "node:fs";
+import { mkdtempSync, cpSync, mkdirSync, writeFileSync, symlinkSync, readdirSync, existsSync, realpathSync, statSync, readFileSync } from "node:fs";
 import { safeRmSync } from "../platform/fs_retry.js";
 import { dependencyGateOptions } from "../security/dep_lookup.js";
 import { resolveSafePath } from "../gates/path_guard.js";
@@ -64,6 +64,51 @@ function warnLinkFailed(what: string, err: unknown): void {
 }
 
 /**
+ * Makes `dest` (a node_modules folder in the verification copy) reach everything the real `source` holds, without the copy's
+ * folder being ONE link to `source`.
+ *
+ * Why not one junction: pnpm's entries in `source` (typescript, tsx, expect ...) are symlinks with RELATIVE targets
+ * ("../../../node_modules/.pnpm/typescript@5.7.2/..."). Windows resolves a relative target against the path the link was reached
+ * through, and here that is the copy in the temp folder, so the target lands in the wrong place and the file is "not found"
+ * (diagnosed on Windows 2026-12-13: `node <temp>\node_modules\typescript\bin\tsc` failed with MODULE_NOT_FOUND although the same
+ * folder one level up from the repo worked, by coincidence of depth). So `dest` is a real folder, and each entry in it is a link to
+ * that entry's FINAL location (realpath), where no relative link is left to resolve. Files in `source` (lock files) are not linked.
+ * Windows has no sandbox tool (no binds), so nothing else depends on the shape of this folder there.
+ */
+export function linkNodeModules(source: string, dest: string): void {
+  // Only Windows needs this. On Linux and macOS the kernel resolves a relative link against the link's own physical folder, so one link
+  // is correct there, and the sandbox tools' binds (verify/tests.ts nodeModulesBinds, sandbox/tool_run.ts toolReadOnlyBinds) are built
+  // on the copy's node_modules being that one link: they bind its real target.
+  if (process.platform !== "win32") {
+    try {
+      symlinkSync(source, dest, "junction");
+    } catch (err) {
+      warnLinkFailed("node_modules", err);
+    }
+    return;
+  }
+  try {
+    mkdirSync(dest, { recursive: true });
+    for (const name of readdirSync(source)) {
+      let target: string;
+      try {
+        target = realpathSync(join(source, name));
+        if (!statSync(target).isDirectory()) continue;
+      } catch {
+        continue; // a dangling link in the real node_modules: nothing to link, and the tool that needs it reports it
+      }
+      try {
+        symlinkSync(target, join(dest, name), "junction");
+      } catch (err) {
+        warnLinkFailed(`node_modules/${name}`, err);
+      }
+    }
+  } catch (err) {
+    warnLinkFailed("node_modules", err);
+  }
+}
+
+/**
  * Fills `tmpRoot` with a copy of the project to verify in: no .env or other credential file (copy_exclusions.ts), no .git, no node_modules or .purix (except .purix/tmp), with
  * node_modules and the installed-tools folder linked to the real ones. Shared by the sandbox and the dependents re-check
  * (verify/impact.ts), so both copy the same way and neither ever hands a tool the person's real project folder.
@@ -107,11 +152,7 @@ export function populateVerificationCopy(targetDir: string, tmpRoot: string): st
     try {
       realNodeModules = realpathSync(realNodeModules);
     } catch { /* realpath is a best-effort resolution; fall back to the original path on failure */ }
-    try {
-      symlinkSync(realNodeModules, join(tmpRoot, "node_modules"), "junction");
-    } catch (err) {
-      warnLinkFailed("node_modules", err);
-    }
+    linkNodeModules(realNodeModules, join(tmpRoot, "node_modules"));
   }
 
   // Tools installed through `purix tools` live in the user's tools state (T1: never in the project), keyed by the real project.

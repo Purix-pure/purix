@@ -7,7 +7,7 @@
 // project is `base`. Counters are files outside both folders, so the number of runner starts can be read back.
 import { describe, it, beforeEach, afterEach } from "node:test";
 import { expect } from "expect";
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, symlinkSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { closeDb } from "../manifest/store";
@@ -15,6 +15,7 @@ import { runTestsWithQuarantine, BASELINE_RUNS } from "./tests";
 import { makeVerificationCopy } from "../sandbox/sandbox.js";
 import { resolveRealNodeModules } from "../test-support/real_node_modules";
 import { safeRmSync } from "../platform/fs_retry.js";
+import { linkNodeModules } from "../sandbox/sandbox.js";
 
 const realModules = resolveRealNodeModules("tsx");
 const skip = realModules ? false : "no node_modules with tsx found";
@@ -26,7 +27,7 @@ function project(root: string, aValue: number): void {
   writeFileSync(join(root, "package.json"), JSON.stringify({ name: "p", type: "module", devDependencies: { "@types/node": "*" } }));
   mkdirSync(join(root, "src"), { recursive: true });
   writeFileSync(join(root, "src", "a.ts"), `export const a = ${aValue};\n`);
-  if (realModules && !existsSync(join(root, "node_modules"))) symlinkSync(realModules, join(root, "node_modules"), "junction");
+  if (realModules && !existsSync(join(root, "node_modules"))) linkNodeModules(realModules, join(root, "node_modules"));
 }
 
 beforeEach(() => {

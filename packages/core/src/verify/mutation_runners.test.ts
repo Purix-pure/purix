@@ -2,12 +2,13 @@
 // return-value edit is caught, and the file is put back. Skipped unless RUNNERS_NODE_MODULES points at a node_modules holding the three.
 import { describe, it, beforeEach, afterEach } from "node:test";
 import { expect } from "expect";
-import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, symlinkSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { closeDb } from "../manifest/store.js";
 import { runMutationCheck } from "./mutation_run.js";
 import { safeRmSync } from "../platform/fs_retry.js";
+import { linkNodeModules } from "../sandbox/sandbox.js";
 
 const runners = process.env["RUNNERS_NODE_MODULES"];
 const has = (n: string) => Boolean(runners && existsSync(join(runners, ".bin", n)));
@@ -31,7 +32,7 @@ for (const fw of ["jest", "vitest", "mocha"] as const) {
       writeFileSync(join(root, "package.json"), JSON.stringify(c.pkg));
       writeFileSync(join(root, "src", "a.js"), c.src);
       writeFileSync(join(root, "src", "a.test.js"), c.test);
-      symlinkSync(runners!, join(root, "node_modules"), "junction");
+      linkNodeModules(runners!, join(root, "node_modules"));
       const r = runMutationCheck({ root, files: [{ path: "src/a.js", changedLines: [1, 2, 3, 4] }], testFiles: ["src/a.test.js"], initialRunMs: 3000 });
       expect(r.errored).toBe(0);
       expect(r.survived.map((s) => s.description)).toEqual(["> became >="]);

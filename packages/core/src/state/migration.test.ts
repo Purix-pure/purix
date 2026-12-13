@@ -10,7 +10,7 @@
 // about the gap this file exists to close.
 import { describe, it, beforeEach, afterEach } from "node:test";
 import { expect } from "expect";
-import { mkdtempSync, writeFileSync, readFileSync, symlinkSync } from "node:fs";
+import { mkdtempSync, writeFileSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { stageMigration, activateMigration } from "./migration";
@@ -18,6 +18,7 @@ import { getMigration } from "../manifest/migrations";
 import { closeDb } from "../manifest/store";
 import { resolveRealNodeModules } from "../test-support/real_node_modules";
 import { safeRmSync } from "../platform/fs_retry.js";
+import { linkNodeModules } from "../sandbox/sandbox.js";
 
 const REAL_NODE_MODULES = resolveRealNodeModules();
 
@@ -42,7 +43,7 @@ beforeEach(() => {
   writeFileSync(join(tmpDir, "component.test.ts"), TEST_CONTENT);
   if (REAL_NODE_MODULES) {
     try {
-      symlinkSync(REAL_NODE_MODULES, join(tmpDir, "node_modules"), "junction");
+      linkNodeModules(REAL_NODE_MODULES, join(tmpDir, "node_modules"));
     } catch {
       // best-effort, same fallback sandbox.ts itself tolerates
     }
@@ -91,7 +92,8 @@ describe("activateMigration — pre-write sandbox pass", () => {
 
     const result = await activateMigration(id, tmpDir);
 
-    expect(result.ok).toBe(true);
+    // toMatchObject, not `.ok` alone: on a failure the whole result prints, so the sandbox's own reason is in the log (a Windows run showed only "expected true").
+    expect(result).toMatchObject({ ok: true });
     expect(readFileSync(join(tmpDir, "component.ts"), "utf-8")).toBe(AFTER_CONTENT_CLEAN);
     expect(getMigration(id)?.status).toBe("active");
   });

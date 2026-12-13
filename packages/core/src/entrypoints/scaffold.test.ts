@@ -7,7 +7,7 @@
 // fixes: a scaffold plan whose FIRST file isn't the representative one.
 import { describe, it, beforeEach, afterEach } from "node:test";
 import { expect } from "expect";
-import { mkdtempSync, writeFileSync, existsSync, mkdirSync, symlinkSync } from "node:fs";
+import { mkdtempSync, writeFileSync, existsSync, mkdirSync, symlinkSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -104,7 +104,7 @@ describe("writeScaffold", () => {
     // recursively cpSync-ing the whole typescript package on every single
     // test run.
     mkdirSync(join(tmpDir, "node_modules"));
-    symlinkSync(resolve(thisDir, "../../node_modules/typescript"), join(tmpDir, "node_modules", "typescript"), "junction");
+    symlinkSync(realpathSync(resolve(thisDir, "../../node_modules/typescript")), join(tmpDir, "node_modules", "typescript"), "junction"); // the final folder, not pnpm's relative link: see sandbox.ts linkNodeModules
   });
 
   afterEach(() => {

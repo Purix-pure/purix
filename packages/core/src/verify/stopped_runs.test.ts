@@ -10,7 +10,7 @@
 // "not installed" and a timeout is no longer called that. Linux, real child processes, no real bwrap on this machine.
 import { describe, it, beforeEach, afterEach } from "node:test";
 import { expect } from "expect";
-import { mkdtempSync, mkdirSync, writeFileSync, symlinkSync, realpathSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { runIsolated } from "../sandbox/sandbox_exec.js";
@@ -22,6 +22,7 @@ import { runTestsWithQuarantine } from "./tests.js";
 import { closeDb } from "../manifest/store.js";
 import { resolveRealNodeModules } from "../test-support/real_node_modules.js";
 import { safeRmSync } from "../platform/fs_retry.js";
+import { linkNodeModules } from "../sandbox/sandbox.js";
 
 const unix = { skip: process.platform === "win32" ? "needs a POSIX shell" : false };
 const HANG = ["node", "-e", "setTimeout(()=>{}, 8000)"];
@@ -109,7 +110,7 @@ describe("runTestsWithQuarantine, a run whose report floods the output", { skip:
     writeFileSync(join(dir, "package.json"), JSON.stringify({ name: "p", type: "module", devDependencies: { "@types/node": "*" } }));
     mkdirSync(join(dir, "src"));
     writeFileSync(join(dir, "src", "a.ts"), "export const a = 1;\n");
-    symlinkSync(realModules!, join(dir, "node_modules"), "junction");
+    linkNodeModules(realModules!, join(dir, "node_modules"));
     writeFileSync(
       join(dir, "src", "a.test.ts"),
       // The runner's own report is what grows: a test's stdout is swallowed by the node:test reporter, but every test is a line of the

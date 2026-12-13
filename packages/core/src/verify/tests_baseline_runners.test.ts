@@ -4,13 +4,14 @@
 // repo itself installs none of them.
 import { describe, it, beforeEach, afterEach } from "node:test";
 import { expect } from "expect";
-import { mkdtempSync, mkdirSync, writeFileSync, existsSync, symlinkSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { closeDb } from "../manifest/store";
 import { runTestsWithQuarantine } from "./tests";
 import { makeVerificationCopy } from "../sandbox/sandbox.js";
 import { safeRmSync } from "../platform/fs_retry.js";
+import { linkNodeModules } from "../sandbox/sandbox.js";
 
 const runners = process.env["RUNNERS_NODE_MODULES"];
 const has = (n: string) => Boolean(runners && existsSync(join(runners, ".bin", n)));
@@ -48,7 +49,7 @@ function build(root: string, fw: Fw, aValue: number, testExtra: string): void {
   writeFileSync(join(root, "package.json"), JSON.stringify(FILES[fw].pkg));
   writeFileSync(join(root, "src", "a.js"), FILES[fw].src(aValue));
   writeFileSync(join(root, "src", "a.test.js"), FILES[fw].test(testExtra));
-  symlinkSync(runners!, join(root, "node_modules"), "junction");
+  linkNodeModules(runners!, join(root, "node_modules"));
 }
 
 for (const fw of ["jest", "vitest", "mocha"] as const) {

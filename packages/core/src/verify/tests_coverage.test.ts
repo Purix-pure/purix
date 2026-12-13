@@ -2,7 +2,7 @@
 // a passing run ran. Real tsx, tiny projects. Off by default; never changes the verdict; leaves no file behind.
 import { describe, it, beforeEach, afterEach } from "node:test";
 import { expect } from "expect";
-import { mkdtempSync, mkdirSync, writeFileSync, symlinkSync, readdirSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { closeDb } from "../manifest/store";
@@ -10,6 +10,7 @@ import { runTestsWithQuarantine } from "./tests";
 import { changedLineNumbers } from "./changed_line_coverage";
 import { resolveRealNodeModules } from "../test-support/real_node_modules";
 import { safeRmSync } from "../platform/fs_retry.js";
+import { linkNodeModules } from "../sandbox/sandbox.js";
 
 const realModules = resolveRealNodeModules("tsx");
 const skip = realModules ? false : "no node_modules with tsx found";
@@ -43,7 +44,7 @@ beforeEach(() => {
     join(dir, "src", "g.test.ts"),
     `import { test } from "node:test";\nimport assert from "node:assert/strict";\nimport { g } from "./g.ts";\ntest("g small", () => { assert.equal(g({ a: 1 }), 1); });\n`
   );
-  if (realModules) symlinkSync(realModules, join(dir, "node_modules"), "junction");
+  if (realModules) linkNodeModules(realModules, join(dir, "node_modules"));
   warn = console.warn;
   log = console.log;
   console.warn = () => {};
