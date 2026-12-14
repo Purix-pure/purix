@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
+import { createRequire } from "node:module";
 
 const scratch = mkdtempSync(join(tmpdir(), "purix-mcp-test-"));
 const lines = [];
@@ -53,14 +54,28 @@ const cliDistEntry = join(repoRoot, "packages", "cli", "dist", "cli.js");
 // `npm install -g purix` / `npx purix` user never takes.
 function buildCli() {
   console.log(`Building @purix/cli (and its workspace deps) via turbo in ${repoRoot} ...`);
-  const result = spawnSync("npx", ["turbo", "run", "build", "--filter=@purix/cli..."], {
-    cwd: repoRoot,
-    stdio: "inherit",
-    shell: process.platform === "win32",
-  });
+  // turbo is started with THIS node, through the launcher file inside the installed package: no `npx`, no .cmd shim, no shell. On the
+  // Windows runners `npx turbo` died inside Node with "Cannot find module ... requireStack: []" (a launcher whose entry file was not
+  // where it looked), while `pnpm run build` in the same job worked. Running the launcher directly is the same on every system.
+  // If turbo cannot be resolved from the repo root, fall back to `pnpm exec turbo`, which finds it the way every other stage does.
+  const buildArgs = ["run", "build", "--filter=@purix/cli..."];
+  let command;
+  let args;
+  let shell = false;
+  try {
+    const turboBin = join(dirname(createRequire(join(repoRoot, "package.json")).resolve("turbo/package.json")), "bin", "turbo");
+    if (!existsSync(turboBin)) throw new Error("turbo launcher not found");
+    command = process.execPath;
+    args = [turboBin, ...buildArgs];
+  } catch {
+    command = "pnpm";
+    args = ["exec", "turbo", ...buildArgs];
+    shell = process.platform === "win32"; // pnpm is a .cmd file there
+  }
+  const result = spawnSync(command, args, { cwd: repoRoot, stdio: "inherit", shell });
   if (result.status !== 0) {
     throw new Error(
-      `turbo build failed (exit ${result.status}). Fix the build before trusting this smoke test — ` +
+      `turbo build failed (exit ${result.status}${result.error ? `, ${result.error.message}` : ""}${result.signal ? `, signal ${result.signal}` : ""}; ran: ${command} ${args.join(" ")}). Fix the build before trusting this smoke test — ` +
         `do not fall back to running src/cli.ts through tsx, that tests a path real users never hit.`,
     );
   }

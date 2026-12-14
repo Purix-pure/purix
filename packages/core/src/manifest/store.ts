@@ -215,6 +215,10 @@ export function getDb(): DatabaseSync {
   // connection.
   let db = new DatabaseSync(dbPath);
   try {
+    // The busy timeout comes FIRST. Switching to (or confirming) WAL, and the integrity check below, need a lock too, and with the
+    // default timeout of 0 they fail at once with "database is locked" when another process opens the store at the same moment
+    // (reproduced: 6 processes opening one store in a loop, 1 of them failed 17 times; with the timeout set first, none did).
+    db.exec(`PRAGMA busy_timeout = 5000;`);
     db.exec(`PRAGMA journal_mode = WAL;`);
     // BUG FIX (paired with sqlite_retry.ts's isRetryableSqliteError() fix):
     // WAL mode alone doesn't set a busy timeout — node:sqlite's default is
@@ -240,8 +244,8 @@ export function getDb(): DatabaseSync {
       errorLine(`   The damaged file was kept at: ${asidePath}`);
       errorLine(`   A new empty store was created. Local-only state (Operation Library, burn-guard ledger, un-synced audit records) starts empty.`);
       db = new DatabaseSync(dbPath);
-      db.exec(`PRAGMA journal_mode = WAL;`);
       db.exec(`PRAGMA busy_timeout = 5000;`);
+      db.exec(`PRAGMA journal_mode = WAL;`);
     }
 
     db.exec(`
