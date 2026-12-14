@@ -42,7 +42,8 @@ function standIn(): { log: string } {
   const sh = `#!/bin/sh
 if [ "$1" = "--version" ]; then echo "Python 3.12.0"; exit 0; fi
 d=$(dirname "$1")
-echo "$1|$d|$(stat -c %a "$d")" >> "${log}"
+mode=$(stat -c %a "$d" 2>/dev/null || stat -f %Lp "$d")
+echo "$1|$d|$mode" >> "${log}"
 echo '{"assertionCount":1,"assertionTargets":[],"skipCount":0,"weakeners":{}}'
 `;
   for (const name of ["python3", "python"]) { writeFileSync(join(bin, name), sh); chmodSync(join(bin, name), 0o755); }

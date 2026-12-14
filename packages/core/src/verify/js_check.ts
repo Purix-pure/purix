@@ -14,7 +14,7 @@
 //    report-only until its false-positive rate is known; see docs/HANDOFF-2026-11-28-R3-F.md for the measured rate).
 //  - Not strict: `noImplicitAny` and `strict` are off, because untyped JavaScript fails them everywhere and they say nothing about a bug.
 //  - A missing input reads "not checked": no compiler installed, or a run that did not finish, is reported as such, never as a pass.
-import { existsSync } from "node:fs";
+import { existsSync, realpathSync } from "node:fs";
 import { builtinModules } from "node:module";
 import { join, relative, resolve } from "node:path";
 import { locateTool, missingToolHint } from "../tools/broker.js";
@@ -66,14 +66,24 @@ function isNodeBuiltinMissing(code: string, message: string): boolean {
   return NODE_BUILTINS.has(name) || NODE_BUILTINS.has(name.split("/")[0] ?? "");
 }
 
+/** The real path (symlinks resolved) when the path exists, the path itself when it does not. */
+function realOrSame(p: string): string {
+  try { return realpathSync(p); } catch { return p; }
+}
+
 export function parseJsDiagnostics(output: string, baseDir: string, changed: Set<string>): { findings: JsTypeFinding[]; ignoredElsewhere: number } {
   const findings: JsTypeFinding[] = [];
   let ignoredElsewhere = 0;
+  // The compiler names a file relative to ITS working folder, which the operating system reports with symlinks resolved. On macOS the
+  // temp folder is /var/..., a link to /private/var/..., so the same file came back as "../../../private/var/.../f.js" and was
+  // counted as "elsewhere": every finding was dropped. Both sides are therefore compared by real path.
+  const realBase = realOrSame(baseDir);
   for (const raw of output.split(/\r?\n/)) {
     const m = DIAG.exec(raw);
     if (!m) continue;
     const file = m[1] ?? "";
-    const rel = (file.startsWith("/") || /^[A-Za-z]:[\\/]/.test(file) ? relative(baseDir, file) : file).replace(/\\/g, "/");
+    const isAbsolute = file.startsWith("/") || /^[A-Za-z]:[\\/]/.test(file);
+    const rel = (isAbsolute ? relative(realBase, realOrSame(file)) : relative(realBase, realOrSame(resolve(realBase, file)))).replace(/\\/g, "/");
     if (!changed.has(rel)) {
       ignoredElsewhere++;
       continue;

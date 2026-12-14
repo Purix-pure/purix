@@ -218,7 +218,10 @@ describe("the live and compare steps, run with a stub pnpm", { skip: skipBash },
 echo "args: $*" >> "${bp(stubLog)}"
 echo "key_visible_under_provider_name: $([ "\${ANTHROPIC_API_KEY:-}" = "$EXPECT_KEY" ] && echo yes || echo no)" >> "${bp(stubLog)}"
 echo "l2_secret_visible: $([ -n "\${L2_SECRET:-}" ] && echo yes || echo no)" >> "${bp(stubLog)}"
-echo "key_in_args: $(case "$*" in *"$EXPECT_KEY"*) echo yes;; *) echo no;; esac)" >> "${bp(stubLog)}"
+# (a \`case\` inside $( ) is a syntax error in the bash 3.2 that macOS ships, so the answer is set outside it)
+key_in_args=no
+case "$*" in *"$EXPECT_KEY"*) key_in_args=yes;; esac
+echo "key_in_args: $key_in_args" >> "${bp(stubLog)}"
 mkdir -p .eval && : > .eval/l2-live.jsonl && : > .eval/l2-live.md
 `,
     );
