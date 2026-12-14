@@ -143,5 +143,7 @@ jobs:
           path: |
             .eval/l2-live.jsonl
             .eval/l2-live.md
+          # .eval is a hidden folder, which upload-artifact v4 skips unless told otherwise.
+          include-hidden-files: true
           if-no-files-found: ignore
           retention-days: 90

@@ -60,6 +60,8 @@ jobs:
         with:
           name: test-logs-validate-node-${{ matrix.node }}
           path: .test-logs
+          # .test-logs starts with a dot: upload-artifact v4 skips hidden files and folders unless told otherwise, and the stage logs were lost.
+          include-hidden-files: true
           if-no-files-found: ignore
 
   conformance:
@@ -125,6 +127,8 @@ jobs:
         with:
           name: test-logs-${{ matrix.os }}
           path: .test-logs
+          # .test-logs starts with a dot: upload-artifact v4 skips hidden files and folders unless told otherwise, and the stage logs were lost.
+          include-hidden-files: true
           if-no-files-found: ignore
 
   # W-2 (PURIX-36): the dependency audit must DETECT a known vulnerable package against the live registries. The runner says NOT CHECKED,
