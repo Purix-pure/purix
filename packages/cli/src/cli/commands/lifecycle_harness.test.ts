@@ -10,7 +10,7 @@
 import { createServer, type Server } from "node:http";
 import { spawn } from "node:child_process";
 import { createRequire } from "node:module";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, symlinkSync, writeFileSync } from "node:fs";
+import { closeSync, cpSync, mkdirSync, mkdtempSync, openSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -108,16 +108,23 @@ export async function makeProject(model: FakeModel, opts: { withTest?: boolean }
   delete baseEnv.PURIX_COST_CEILING_USD;
   delete baseEnv.FORCE_COLOR; // with NO_COLOR set it makes Node print a warning at the start of every child, and the words no longer match
 
+  // stdout and stderr go to ONE file that the child writes through a shared descriptor, so `out` holds the lines in the order the
+  // program wrote them. Reading two separate pipes and joining the chunks as they arrive does not: under load the reader can see
+  // stderr's chunk before or after stdout's, and a warning written with console.warn (stderr) moved up or down by a line or two,
+  // which failed the golden comparisons (modify_output_equality: "--dry-run", "security gate blocks") now and then.
+  let runCount = 0;
   const run = (args: string[], env: Record<string, string> = {}, cwd = dir, input?: string): Promise<RunResult> =>
     new Promise((resolve) => {
-      const child = spawn(process.execPath, ["--import", TSX, CLI_ENTRY, ...args], { cwd, env: { ...baseEnv, ...env } });
-      let out = "";
-      child.stdout.on("data", (d) => (out += d));
-      child.stderr.on("data", (d) => (out += d));
-      if (input !== undefined) child.stdin.end(input);
+      const outFile = join(root, `run-${++runCount}.out`);
+      const outFd = openSync(outFile, "w");
+      const child = spawn(process.execPath, ["--import", TSX, CLI_ENTRY, ...args], { cwd, env: { ...baseEnv, ...env }, stdio: ["pipe", outFd, outFd] });
+      closeSync(outFd); // the child holds its own copy
+      if (input !== undefined) child.stdin?.end(input);
       const timer = setTimeout(() => child.kill("SIGKILL"), 120_000);
       child.on("close", (status) => {
         clearTimeout(timer);
+        const out = readFileSync(outFile, "utf8");
+        rmSync(outFile, { force: true });
         resolve({ status, out });
       });
     });
