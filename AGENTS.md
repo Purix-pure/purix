@@ -36,7 +36,7 @@ scripts/        — boundary-check, single-point-check, artifact-check, benchmar
 docs/compliance/ — SOC2/EU-AI-Act-adjacent documentation; not architecture, don't confuse the two.
 ```
 
-Package manager: `pnpm@12.4.1` (pinned in root `package.json`). Node `>=22.13.0`. Task runner:
+Package manager: `pnpm@12.29.0` (pinned in root `package.json`). Node `>=22.13.0`. Task runner:
 Turborepo (`turbo.json`). Install with `pnpm install --frozen-lockfile` — do not let it re-resolve
 the lockfile silently.
 

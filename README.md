@@ -186,7 +186,7 @@ Installs always need a human to confirm; agents (MCP) can only request one. A pi
 
 ## Quick start
 
-This repository pins pnpm 12.4.1 (root `package.json`). Use the pinned version here, so the lockfile is not rewritten.
+This repository pins pnpm 12.29.0 (root `package.json`). Use the pinned version here, so the lockfile is not rewritten.
 
 ```bash
 pnpm install

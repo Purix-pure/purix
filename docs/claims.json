@@ -6234,11 +6234,11 @@
     {
       "kind": "finding",
       "obtained": "read+run",
-      "checked": "2026-12-07",
-      "by": "H-7 session (round 2, session 5, 2026-12-07); it did not write these tests",
+      "checked": "2026-12-15",
+      "by": "H-7 session (round 2, session 5, 2026-12-07); it did not write these tests. Re-checked on 1.32.2 by the dependency-update session, 2026-12-15",
       "id": "H7-SDK-1.32.1-PROTOCOL",
       "source": "docs/claims.json",
-      "text": "`@modelcontextprotocol/sdk` 1.32.1, the version this repo resolves, offers protocol versions up to 2025-11-25 and nothing newer, so a client that offers 2026-07-28 is answered with 2025-11-25.",
+      "text": "`@modelcontextprotocol/sdk` 1.32.2, the version this repo resolves, offers protocol versions up to 2025-11-25 and nothing newer, so a client that offers 2026-07-28 is answered with 2025-11-25.",
       "status": "simulated",
       "where": "docs/MCP_SPIKE-2026-12-05.md, protocol-versions row",
       "evidence": [
@@ -6252,11 +6252,11 @@
         },
         {
           "file": "pnpm-lock.yaml",
-          "contains": "'@modelcontextprotocol/sdk@1.32.1':"
+          "contains": "'@modelcontextprotocol/sdk@1.32.2':"
         }
       ],
       "evidenceLevel": "read in the installed SDK, and run with a hand-written initialize payload against the built server over stdio; no real client",
-      "note": "Read on 2026-12-07 in the installed SDK (packages/mcp-server/node_modules/@modelcontextprotocol/sdk, version 1.32.1), dist/esm/types.js: `export const LATEST_PROTOCOL_VERSION = '2025-11-25';` and `export const SUPPORTED_PROTOCOL_VERSIONS = [LATEST_PROTOCOL_VERSION, '2025-06-18', '2025-03-26', '2024-11-05', '2024-10-07'];`. Run on 2026-12-07 by this session: `node packages/cli/dist/cli.js mcp-serve` on Linux, a single initialize request offering protocolVersion 2026-07-28 returned protocolVersion 2025-11-25. The probe script was a throwaway outside the repository; scripts/spikes/mcp-sdk-spike.mjs is the repository's script for the same question (section B). Not run: any real agent client. Newer 1.x versions were not re-checked here (docs/MCP_SPIKE-2026-12-05.md covers 1.32.2)."
+      "note": "Read on 2026-12-07 in the installed SDK (packages/mcp-server/node_modules/@modelcontextprotocol/sdk, version 1.32.1), dist/esm/types.js: `export const LATEST_PROTOCOL_VERSION = '2025-11-25';` and `export const SUPPORTED_PROTOCOL_VERSIONS = [LATEST_PROTOCOL_VERSION, '2025-06-18', '2025-03-26', '2024-11-05', '2024-10-07'];`. Run on 2026-12-07 by this session: `node packages/cli/dist/cli.js mcp-serve` on Linux, a single initialize request offering protocolVersion 2026-07-28 returned protocolVersion 2025-11-25. The probe script was a throwaway outside the repository; scripts/spikes/mcp-sdk-spike.mjs is the repository's script for the same question (section B). Not run: any real agent client. Re-checked on 2026-12-15 after the repo moved from 1.32.1 to 1.32.2: the installed SDK (packages/mcp-server/node_modules/@modelcontextprotocol/sdk, version 1.32.2), dist/esm/types.js, still has `LATEST_PROTOCOL_VERSION = '2025-11-25'` and the same SUPPORTED_PROTOCOL_VERSIONS list, and a hand-written initialize offering 2026-07-28 to the built `purix mcp-serve` over stdio on Linux again returned 2025-11-25. Versions newer than 1.32.2 were not checked."
     },
     {
       "kind": "finding",

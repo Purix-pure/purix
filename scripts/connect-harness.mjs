@@ -44,8 +44,9 @@ const addMcpDir = realpathSync(join(root, "packages", "cli", "node_modules", "ad
 const addMcpEntry = join(addMcpDir, "dist", "lib.js");
 const requireFromAddMcp = createRequire(join(addMcpDir, "package.json"));
 const jsonc = requireFromAddMcp("jsonc-parser");
-const toml = requireFromAddMcp("@iarna/toml");
-const yaml = requireFromAddMcp("js-yaml");
+// add-mcp 2.8 reads TOML with smol-toml and YAML with yaml; 2.4 to 2.7 used @iarna/toml and js-yaml. The harness parses with what the installed add-mcp uses.
+const toml = requireFromAddMcp("smol-toml");
+const yaml = requireFromAddMcp("yaml");
 const addMcp = await import(pathToUrl(addMcpEntry));
 const addMcpVersion = JSON.parse(readFileSync(join(addMcpDir, "package.json"), "utf-8")).version;
 const requireFromRoot = createRequire(join(root, "package.json"));
@@ -80,8 +81,8 @@ writeFileSync(join(bin, "purix.cmd"), negative ? "@echo off\r\nexit /b 1\r\n" : 
 // ---- reading what each agent's config holds ----
 function parseConfig(format, text) {
   if (format === "toml") return toml.parse(text);
-  // add-mcp 2.6 names Hermes's format "yaml-1.1" (2.4 used "yaml"); both are read with js-yaml.
-  if (typeof format === "string" && format.startsWith("yaml")) return yaml.load(text);
+  // add-mcp 2.6 names Hermes's format "yaml-1.1" (2.4 used "yaml"); both are read with yaml.
+  if (typeof format === "string" && format.startsWith("yaml")) return yaml.parse(text);
   const errors = [];
   const v = jsonc.parse(text, errors, { allowTrailingComma: true });
   if (errors.length > 0 && v === undefined) throw new Error("not valid JSON");

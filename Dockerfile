@@ -14,7 +14,7 @@
 # Run a real `docker build .` once before relying on this in CI/release.
 
 ARG NODE_VERSION=24
-ARG PNPM_VERSION=12.4.1
+ARG PNPM_VERSION=12.29.0
 
 # ---------------------------------------------------------------------------
 # Stage 1: deps — install the full workspace (including devDependencies),

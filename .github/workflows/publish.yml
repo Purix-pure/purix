@@ -46,7 +46,7 @@ jobs:
       # failure (it publishes to the real npm registry on a tag push).
       - uses: pnpm/setup@5d160c5bc68a09337ad0d5654e237e03253b5879 # v1
         with:
-          version: 12.4.1
+          version: 12.29.0
           # pnpm/setup would otherwise run its own `pnpm install` here, before setup-node, on the runner's default Node. The next steps install explicitly.
           install: false
 
@@ -224,7 +224,7 @@ jobs:
           done
 
       # After publishing, ask npm what is really there: all three versions, the dist-tag, the provenance attestation, and a
-      # fresh install of @purix/cli from the registry that runs. Retries for up to ~2.5 minutes while the registry catches up.
+      # fresh install of @purix/cli from the registry that runs. Retries for up to 6 minutes while the registry catches up (npm's CDN caches package documents for up to 5).
       - name: Registry check after publishing (and install from npm)
         run: node scripts/check-registry.mjs post --version "$(node -p "require('./packages/cli/package.json').version")" --tag "${{ steps.dist_tag.outputs.tag }}" --install
 

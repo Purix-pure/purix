@@ -2,9 +2,9 @@
 
 ## Prerequisites
 - Node.js 22.13.0+ on the 22 line, or 24+ (see `docs/NODE_SUPPORT_POLICY.md`)
-- pnpm@12.4.1 (see `packageManager` in the root `package.json`; install via `corepack enable`
-  or `npm install -g pnpm@12.4.1` if you don't already have it)
-  This repository pins 12.4.1 and its lockfile was written by that version. Use the pinned version here so the lockfile
+- pnpm@12.29.0 (see `packageManager` in the root `package.json`; install via `corepack enable`
+  or `npm install -g pnpm@12.29.0` if you don't already have it)
+  This repository pins 12.29.0 and its lockfile was written by that version. Use the pinned version here so the lockfile
   is not rewritten. The closed-source hosted API lives in a separate repository with its own workspace; what it pins
   cannot be checked from this one, so this file does not state it.
 

@@ -161,7 +161,7 @@ const STAGES = [
 
 // Preflight: without pnpm every stage would fail for the same reason. Say so once instead.
 if (!listOnly && spawnSync("pnpm --version", { shell: true, stdio: "ignore" }).status !== 0) {
-  console.error("pnpm is not on PATH. Install the version in package.json (\"packageManager\"), for example: npm install -g pnpm@12.4.1");
+  console.error("pnpm is not on PATH. Install the version in package.json (\"packageManager\"), for example: npm install -g pnpm@12.29.0");
   process.exit(2);
 }
 

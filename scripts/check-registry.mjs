@@ -7,7 +7,7 @@
 //   node scripts/check-registry.mjs post --version 0.4.0-beta.2 --tag beta [--install]
 //       After publishing. Fails unless all three packages show that version, the dist-tag points at it, and the version
 //       carries a provenance attestation. With --install it also installs @purix/cli from the registry into an empty
-//       folder and checks `purix --version`. Retries for a few minutes, because the registry can lag behind a publish.
+//       folder and checks `purix --version`. Retries for up to 6 minutes, because the registry can lag behind a publish.
 //
 // Exit 0 = fine, 1 = the registry disagrees, 2 = bad usage. PURIX_REGISTRY overrides the registry URL (used by the tests).
 import { execFileSync } from "node:child_process";
@@ -26,7 +26,12 @@ export function expectedTag(version) {
 }
 
 export async function fetchPackument(name, registry = process.env.PURIX_REGISTRY ?? "https://registry.npmjs.org") {
-  const res = await fetch(`${registry}/${name.replace("/", "%2f")}`, { headers: { accept: "application/json" }, signal: AbortSignal.timeout(20000) });
+  // npm's CDN keeps a package's document for up to 5 minutes ("cache-control: public, max-age=300"). The "pre" step reads these same
+  // documents before publishing, so the "post" step could be shown that old copy for minutes after the publish, longer than its retries,
+  // and fail a release that was fine (0.4.0-beta.6: core and cli were reported missing while they were on npm). A throwaway query
+  // value makes every request a different cache entry, so it always gets a fresh copy of the same document.
+  const fresh = `cb=${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
+  const res = await fetch(`${registry}/${name.replace("/", "%2f")}?${fresh}`, { headers: { accept: "application/json", "cache-control": "no-cache" }, signal: AbortSignal.timeout(20000) });
   if (res.status === 404) return null; // package (or its first version) does not exist yet
   if (!res.ok) throw new Error(`registry answered HTTP ${res.status} for ${name}`);
   return res.json();
@@ -69,10 +74,12 @@ async function main() {
     return;
   }
   let problems = [];
-  for (let attempt = 1; attempt <= 10; attempt++) {
+  // 24 tries 15 s apart = 6 minutes: longer than the CDN's 5-minute cache, in case a cached copy is returned anyway.
+  const ATTEMPTS = 24;
+  for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
     problems = checkPost(await load(), version, tag);
     if (!problems.length) break;
-    if (attempt < 10) { console.log(`registry not ready yet (${problems.length} difference(s)); retrying in 15s (${attempt}/10)`); await sleep(15000); }
+    if (attempt < ATTEMPTS) { console.log(`registry not ready yet (${problems.length} difference(s)); retrying in 15s (${attempt}/${ATTEMPTS})`); await sleep(15000); }
   }
   if (problems.length) { console.error(problems.map((p) => `FAIL  ${p}`).join("\n")); process.exit(1); }
   console.log(`PASS  all ${PACKAGES.length} packages are on npm at ${version}, tag "${tag}" points at it, provenance present`);
