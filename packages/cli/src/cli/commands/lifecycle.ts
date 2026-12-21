@@ -663,6 +663,7 @@ export async function runModify(componentId: string, instruction: string, option
     provenance: { source_type: "instruction", source_agent: null },
     targetDir: process.cwd(),
     reRunCommandHint: `"purix modify"`,
+    editPath: "purix_model",
   });
   if (!result.ok) return;
   const newVersion = result.newVersion;
@@ -719,7 +720,7 @@ export function registerLifecycleCommands(program: Command) {
   addCoverageOverrideOption(addOverrideOptions(
     program
       .command("modify <componentId> <instruction>", { hidden: LEGACY_COMMANDS_HIDDEN })
-      .description("Modify an existing component via the Instruction Path ( Brownfield )")
+      .description("Modify an existing component via the Instruction Path ( Brownfield ). Purix's own model writes the change; if you already have the edit, use `purix ingest`")
   ))
     .option("-n, --dry-run", "Run planning and verification, show the diff and the gate decision, then stop (writes nothing)")
     .action(async (componentId: string, instruction: string, options: ModifyOptions) => {
@@ -732,7 +733,7 @@ export function registerLifecycleCommands(program: Command) {
   // ---------------------------------------------------------------------------
   program
     .command("ingest <componentId> <diffFile>")
-    .description("Ingest an external diff (PR patch, pre-commit hook output, agent-authored diff) against a tracked component")
+    .description("Check your own edit (a diff file: PR patch, agent-authored diff) against a tracked component in a copy and apply it only if the checks pass. The default for an agent that already wrote its change: no Purix model call")
     .option("-a, --agent <name>", "the upstream agent that produced this diff (cursor, claude-code, devin, human, ...)")
     .action(async (componentId: string, diffFile: string, opts: { agent?: string }) => {
       await runIngest(componentId, diffFile, opts);

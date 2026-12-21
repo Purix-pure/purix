@@ -34,7 +34,7 @@ import { expect } from "expect";
 import { mkdtempSync, mkdirSync, writeFileSync, chmodSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { runIsolated } from "./sandbox_exec";
+import { networkReadOnlyBinds, runIsolated } from "./sandbox_exec";
 import { safeRmSync } from "../platform/fs_retry.js";
 
 const linuxOnly = {
@@ -75,6 +75,14 @@ function prependFakeBinToPath() {
   process.env.PATH = `${fakeBinDir}:${originalPath ?? ""}`;
 }
 
+describe("networkReadOnlyBinds (pure)", () => {
+  it("returns only the files that exist, and never /etc itself", () => {
+    expect(networkReadOnlyBinds((p) => p === "/etc/resolv.conf" || p === "/etc/ssl")).toEqual(["/etc/resolv.conf", "/etc/ssl"]);
+    expect(networkReadOnlyBinds(() => false)).toEqual([]);
+    expect(networkReadOnlyBinds(() => true)).not.toContain("/etc");
+  });
+});
+
 describe("runIsolated — Linux bwrap path", () => {
   it("builds and runs a real bwrap invocation when bwrap is on PATH (hasBinary + isolation build)", linuxOnly, () => {
     fakeBinary("bwrap", `#!/usr/bin/env node\nconsole.log(process.argv.slice(2).join("\\n"));\nprocess.exit(0);\n`);
@@ -93,6 +101,30 @@ describe("runIsolated — Linux bwrap path", () => {
     expect(res.stdout).toContain("--bind");
     expect(res.stdout).toContain(cwd);
     expect(res.stdout).toContain("echo");
+  });
+
+  it("allowNetwork leaves out --unshare-net, mounts only the name and certificate files, and labels the run filesystem-only", linuxOnly, () => {
+    fakeBinary("bwrap", `#!/usr/bin/env node\nconsole.log(process.argv.slice(2).join("\\n"));\nprocess.exit(0);\n`);
+    prependFakeBinToPath();
+
+    const res = runIsolated(["echo", "hi"], { cwd, writableDir: cwd, allowNetwork: true });
+
+    expect(res.isolation).toBe("filesystem-only");
+    expect(res.stdout).not.toContain("--unshare-net");
+    expect(res.stdout).toContain("--unshare-pid"); // everything else about the sandbox is unchanged
+    expect(res.stdout).toContain("--die-with-parent");
+    const lines = res.stdout.split("\n");
+    expect(lines).not.toContain("/etc"); // never the whole /etc
+    expect(lines).toContain("--ro-bind");
+    expect(lines).toContain(cwd);
+  });
+
+  it("without allowNetwork the network stays denied and the run is labelled network-namespace", linuxOnly, () => {
+    fakeBinary("bwrap", `#!/usr/bin/env node\nconsole.log(process.argv.slice(2).join("\\n"));\nprocess.exit(0);\n`);
+    prependFakeBinToPath();
+    const res = runIsolated(["echo", "hi"], { cwd, writableDir: cwd, allowNetwork: false });
+    expect(res.isolation).toBe("network-namespace");
+    expect(res.stdout).toContain("--unshare-net");
   });
 
   it("creates any missing extraReadOnlyBinds directories before invoking bwrap", linuxOnly, () => {

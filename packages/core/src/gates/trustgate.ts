@@ -8,6 +8,17 @@ import { matchAnyPath } from "./path_match.js";
 import { POLICY_PATH } from "../config/policy.js";
 import { recordGovernanceEvent } from "../security/audit_events.js";
 import { BUILTIN_TEST_FILE_RULES } from "../language/provider-kit.js";
+import {
+  CI_SETTINGS_PATTERNS,
+  SNAPSHOT_PATTERNS,
+  TEST_SETTINGS_EXTRA_PATTERNS,
+  buildRouteByPattern,
+  cheatRouteReason,
+  isSnapshotPath,
+  isSnapshotPattern,
+  snapshotChangeIsExplained,
+  type CheatRoute,
+} from "./test_cheat_routes.js";
 
 export type TrustGateAction = "auto_commit" | "human_confirm" | "abort";
 
@@ -50,6 +61,12 @@ export interface TrustGateInput {
   changedLineCoverage?: number;
   /** A2a-1: filled by A6. Test counts before the change, so "tests that passed before now fail" can be a rule later. Not read yet. */
   testBaseline?: { passed: number; failed: number; skipped: number };
+  /**
+   * C1: "none" means no model rated this change (an agent's own edit, which Purix checks without a model call of its own). `confidence` is
+   * then a placeholder that is never read, and a person confirms the change once the safety reasons above have been checked. Absent: a
+   * model rated it, as before.
+   */
+  classifier?: "none";
 }
 
 /**
@@ -81,6 +98,13 @@ export function evaluateTrustGate(input: TrustGateInput): TrustGateDecision {
     return {
       action: "human_confirm",
       reason: `high model confidence, but the modified file has no test coverage`,
+    };
+  }
+
+  if (input.classifier === "none") {
+    return {
+      action: "human_confirm",
+      reason: `no model rated this edit (the agent made it and Purix made no model call of its own), so a person confirms it`,
     };
   }
 
@@ -169,6 +193,9 @@ function testConfigFloorPatterns(): string[] {
   return [...out];
 }
 
+/** Which cheat route (test settings, test setup, CI settings, saved snapshot) a floor pattern belongs to, for the plain-language reason. */
+const ROUTE_BY_PATTERN: ReadonlyMap<string, CheatRoute> = buildRouteByPattern(testConfigFloorPatterns().filter((p) => !isSnapshotPattern(p)));
+
 // The floor: paths a person must always look at, whatever the classifier says. Matching is the shared matcher's
 // (gates/path_match.ts): separators and case are normalised first, so a backslash path and a differently cased folder name
 // are the same path as the plain one (research 08 missed both).
@@ -189,11 +216,9 @@ const DEFAULT_DOF_PATTERNS: string[] = [
   "**/*.env*",
   // who may approve, how code is built and shipped
   "**/CODEOWNERS",
-  ".github/workflows/**",
-  ".gitlab-ci.yml",
-  ".circleci/**",
-  "azure-pipelines.yml",
-  "**/Jenkinsfile",
+  // CI settings (workflows, GitLab, CircleCI, Azure, Jenkins and the rest): one list in test_cheat_routes.ts, read by the plain-language
+  // reason too, so the two cannot drift. A CI file decides which checks must pass, so an edit to it is a way to make a build go green.
+  ...CI_SETTINGS_PATTERNS,
   "**/Dockerfile*",
   "**/docker-compose*.yml",
   "**/docker-compose*.yaml",
@@ -225,26 +250,15 @@ const DEFAULT_DOF_PATTERNS: string[] = [
   ".opencode/**",
   ".windsurf/**",
   "opencode.json",
+  "opencode.jsonc",
   // S2.8. The test for each group is the one SafeDep's write-up on config files that run code uses: what triggers the file, with whose
   // authority it runs, and whether its format can carry a command (SafeDep names package.json scripts, Makefile and Taskfile targets,
   // conftest.py, pyproject build backends, committed git hooks, devcontainer commands and .vscode/tasks.json). A hit only turns an
   // auto-commit into a human confirmation. Which names to include is a judgement about what is unambiguous, not a measurement of
   // how often each one is abused.
-  // more CI and release automation (workflows, .gitlab-ci.yml, .circleci and Jenkinsfile are held above). A composite action under
-  // .github/actions runs inside a workflow, and GitHub's own guide asks for review of workflow files (judgement for the actions folder).
-  ".github/actions/**",
+  // more release automation (the CI files themselves are CI_SETTINGS_PATTERNS, above)
   ".github/dependabot.yml",
   ".github/dependabot.yaml",
-  "bitbucket-pipelines.yml",
-  ".travis.yml",
-  "appveyor.yml",
-  "cloudbuild.yaml",
-  "cloudbuild.yml",
-  "buildspec.yml",
-  "buildspec.yaml",
-  ".drone.yml",
-  ".buildkite/**",
-  ".gitlab/**",
   // build and task runners: a target is a shell command run by `make test` or `task build`
   "**/Makefile",
   "**/GNUmakefile",
@@ -293,6 +307,10 @@ const DEFAULT_DOF_PATTERNS: string[] = [
   // what decides whether tests run or what they are compared with. Repair loops already refuse to edit these (language/provider-kit.ts);
   // the same lists are used here so the two cannot drift, and conftest.py (named by SafeDep as code that runs on every pytest start) is added.
   ...testConfigFloorPatterns(),
+  // Session B-cheats: more test-runner settings and setup files (test_cheat_routes.ts), and every saved-snapshot spelling. The snapshot
+  // patterns are conditional: checkDeterministicOverrideFloor leaves them out when a source file changed in the same change.
+  ...TEST_SETTINGS_EXTRA_PATTERNS,
+  ...SNAPSHOT_PATTERNS,
   "**/conftest.py",
 ];
 
@@ -342,6 +360,8 @@ export interface DofCheckResult {
   matchedPattern?: string;
   /** True when the hit is only because a path was longer than the matcher's bound: held, never skipped. */
   overLength?: boolean;
+  /** Session B-cheats: set when the matching pattern is one of the "make a test run pass without fixing the code" routes (test_cheat_routes.ts). */
+  route?: CheatRoute;
 }
 
 /**
@@ -354,10 +374,14 @@ export interface DofCheckResult {
  */
 export function checkDeterministicOverrideFloor(paths: string[], patterns: string[]): DofCheckResult {
   try {
+    // Saved snapshots are the one conditional part of the floor: a snapshot that changed together with a source file is the normal way
+    // a snapshot is updated, so those patterns are left out then. A snapshot changed alone stays held (test_cheat_routes.ts).
+    const effective = paths.some(isSnapshotPath) && snapshotChangeIsExplained(paths) ? patterns.filter((p) => !isSnapshotPattern(p)) : patterns;
     // overLength "match": a path too long to compare holds the change. A 1 MB "path" can only make this stricter.
-    const r = matchAnyPath(paths, patterns, { overLength: "match" });
+    const r = matchAnyPath(paths, effective, { overLength: "match" });
     if (!r.hit) return { hit: false };
-    return { hit: true, matchedPath: r.matchedPath, matchedPattern: r.matchedPattern, ...(r.overLength ? { overLength: true } : {}) };
+    const route = !r.overLength && r.matchedPattern !== undefined ? ROUTE_BY_PATTERN.get(r.matchedPattern) : undefined;
+    return { hit: true, matchedPath: r.matchedPath, matchedPattern: r.matchedPattern, ...(r.overLength ? { overLength: true } : {}), ...(route ? { route } : {}) };
   } catch (err) {
     // A pattern the matcher refuses (longer than its bound) cannot be evaluated. A floor that cannot be evaluated holds the change.
     if (err instanceof RangeError) return { hit: true, matchedPath: paths[0], matchedPattern: "(a floor pattern could not be evaluated)", overLength: true };
@@ -373,10 +397,12 @@ export function checkDeterministicOverrideFloor(paths: string[], patterns: strin
 export function applyDeterministicFloor(decision: TrustGateDecision, paths: string[], baseDir: string = process.cwd()): { decision: TrustGateDecision; floor: DofCheckResult } {
   const floor = checkDeterministicOverrideFloor(paths, loadDofPatterns(baseDir));
   if (floor.hit && decision.action === "auto_commit") {
-    return {
-      decision: { action: "human_confirm", reason: `touches a Deterministic Override Floor path ("${floor.matchedPath}" matches "${floor.matchedPattern}") — always requires confirmation regardless of confidence (§E-DOF)` },
-      floor,
-    };
+    // A path on one of the cheat routes says which route and why in a sentence; every other floor path keeps the older wording.
+    const reason =
+      floor.route !== undefined && floor.matchedPath !== undefined
+        ? cheatRouteReason(floor.matchedPath, floor.route, floor.matchedPattern)
+        : `touches a Deterministic Override Floor path ("${floor.matchedPath}" matches "${floor.matchedPattern}") — always requires confirmation regardless of confidence (§E-DOF)`;
+    return { decision: { action: "human_confirm", reason }, floor };
   }
   return { decision, floor };
 }
@@ -416,7 +442,8 @@ export function recordTrustGateDecision(input: TrustGateInput, decision: TrustGa
       ...(files.length > MAX_LOGGED_FILES ? { files_omitted: files.length - MAX_LOGGED_FILES } : {}),
       floor: ctx.floor ?? null,
       inputs: {
-        confidence: input.confidence,
+        confidence: input.classifier === "none" ? null : input.confidence,
+        ...(input.classifier === "none" ? { classifier: "none" } : {}),
         contract_changing: input.contractChanging,
         has_coverage: input.hasCoverage,
         test_integrity_flagged: input.testIntegrity.flagged,

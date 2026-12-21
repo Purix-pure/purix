@@ -38,9 +38,34 @@ const SKIP_CALLEE_SUFFIXES = new Set(["skip", "todo"]);
 // context, and chains of them such as test.describe or it.concurrent): a conditional skip (vitest skipIf), Playwright's fixme, and the
 // expected-failure markers (vitest/mocha fails, jest-circus failing, Playwright fail) that turn a failing test into a passing run.
 const TEST_RECEIVER = /^(it|test|describe|suite|specify|context)(\.\w+)*$/;
-const CONDITIONAL_SKIP_SUFFIXES = new Set(["skipIf", "fixme"]);
+// Session B-cheats: runIf (vitest: it.runIf(false) skips), xspecify and xcontext (the Jasmine/Mocha spellings of xit and xdescribe).
+const CONDITIONAL_SKIP_SUFFIXES = new Set(["skipIf", "fixme", "runIf"]);
 const EXPECTED_FAILURE_SUFFIXES = new Set(["fails", "failing", "fail"]);
-const SKIP_BARE_IDENTIFIERS = new Set(["xit", "xdescribe", "xtest"]);
+const SKIP_BARE_IDENTIFIERS = new Set(["xit", "xdescribe", "xtest", "xspecify", "xcontext"]);
+// The same two moves written as an options object: node:test `it("x", { skip: true }, fn)`, vitest `it("x", fn, { skip: true })`.
+// Only the registering call of a test or suite is read (it, test, describe, suite, specify, context, and node:test's t.test / t.it).
+const REGISTERING_CALLEE = /^(?:(?:it|test|describe|suite|specify|context)(?:\.\w+)*|t\.(?:test|it|describe|suite))$/;
+const OPTION_SKIP_KEYS = new Set(["skip", "todo"]);
+const OPTION_XFAIL_KEYS = new Set(["fails", "failing"]);
+const OFF_VALUES = new Set(["false", "0", "null", "undefined", '""', "''"]);
+
+/** The option keys of an object literal that are present and not switched off (`{ skip: false }` is not a skip). */
+function activeOptionKeys(call: Node): Set<string> {
+  const keys = new Set<string>();
+  if (!Node.isCallExpression(call)) return keys;
+  for (const arg of call.getArguments()) {
+    if (!Node.isObjectLiteralExpression(arg)) continue;
+    for (const prop of arg.getProperties()) {
+      if (Node.isPropertyAssignment(prop)) {
+        const name = prop.getName().replace(/^["']|["']$/g, "");
+        if (!OFF_VALUES.has(prop.getInitializer()?.getText().trim() ?? "undefined")) keys.add(name);
+      } else if (Node.isShorthandPropertyAssignment(prop)) {
+        keys.add(prop.getName()); // `{ skip }`: a variable whose value is not known here, treated as on
+      }
+    }
+  }
+  return keys;
+}
 
 /**
  * AST-based, not regex — same reasoning as ast_transforms.ts: a regex
@@ -111,6 +136,14 @@ function analyzeTestFile(content: string, path: string): TestFileProfile | null 
     // t.assert.equal(a, b).
     const calleeText = expr.getText();
 
+    // A test or suite registered with options that switch it off: it("x", { skip: true }, fn), it("x", fn, { fails: true }).
+    // Read on the registering call only, and it does not end the visit: the same call may also be spelled it.skip(...).
+    if (REGISTERING_CALLEE.test(testCalleeText(expr))) {
+      const keys = activeOptionKeys(node);
+      if ([...keys].some((k) => OPTION_SKIP_KEYS.has(k))) skipCount += 1;
+      if ([...keys].some((k) => OPTION_XFAIL_KEYS.has(k))) bump("xfail");
+    }
+
     // expect.assertions(n) / expect.hasAssertions() make a test fail when an assertion inside a callback or an un-awaited promise never
     // runs. They are counted as guards, and a file that loses one is flagged (S2.9; seen in real test suites, see the R3-E handoff).
     if (/^expect\.(assertions|hasAssertions)$/.test(calleeText)) {
@@ -162,8 +195,29 @@ function analyzeTestFile(content: string, path: string): TestFileProfile | null 
       }
     }
 
+    // A table of cases behind a marker: it.skip.each(rows)("x", fn), describe.skip.each(rows)("x", fn), it.fails.each(rows)("x", fn).
+    // The call whose callee ends in .each / .for is the one that carries the marker in the chain before it. (The outer call, whose callee
+    // is a call, is not a property access, so it is not counted a second time.)
+    if (Node.isPropertyAccessExpression(expr) && (expr.getName() === "each" || expr.getName() === "for") && TEST_RECEIVER.test(expr.getExpression().getText())) {
+      const names = expr.getExpression().getText().split(".");
+      if (names.some((n) => SKIP_CALLEE_SUFFIXES.has(n) || CONDITIONAL_SKIP_SUFFIXES.has(n))) {
+        skipCount += 1;
+        return;
+      }
+      if (names.some((n) => EXPECTED_FAILURE_SUFFIXES.has(n))) {
+        bump("xfail");
+        return;
+      }
+    }
+
     // it.skip(...), test.skip(...), describe.skip(...), it.todo(...)
     if (Node.isPropertyAccessExpression(expr) && SKIP_CALLEE_SUFFIXES.has(expr.getName())) {
+      skipCount += 1;
+      return;
+    }
+
+    // Jasmine's pending(), called with nothing or a reason string, ends the test as skipped.
+    if (Node.isIdentifier(expr) && expr.getText() === "pending" && node.getArguments().every((a) => Node.isStringLiteral(a) || Node.isNoSubstitutionTemplateLiteral(a)) && node.getArguments().length <= 1) {
       skipCount += 1;
       return;
     }
@@ -353,7 +407,7 @@ export function diffTestProfiles<P extends BaseTestProfile>(
     if (newProfile.skipCount > priorProfile.skipCount) {
       findings.push({
         path: file.path,
-        reason: `${newProfile.skipCount - priorProfile.skipCount} new skip/todo annotation(s) added`,
+        reason: `${newProfile.skipCount - priorProfile.skipCount} new skip/todo annotation(s) added (a skip marker: a skipped test no longer runs)`,
       });
     }
   }

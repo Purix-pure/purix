@@ -3,6 +3,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Provenance } from "../manifest/schema.js";
 import { resolveSafePath } from "../gates/path_guard.js";
+import { checkAgentEditPath } from "./agent_edit_path.js";
 
 export interface IngestedFileChange {
   path: string;
@@ -319,6 +320,11 @@ export async function ingestDiff(
     // valid unified-diff header. Reject before this path is ever used
     // to read the "existing" original off disk or to compute a write
     // target below.
+    // C1: plain project-relative paths only. resolveSafePath alone accepts an absolute path that happens to point inside the project.
+    const plain = checkAgentEditPath(relPath);
+    if (!plain.ok) {
+      return { ok: false, reason: `diff touches "${relPath}": ${plain.reason}` };
+    }
     const pathCheck = resolveSafePath(targetDir, relPath);
     if (!pathCheck.ok) {
       return { ok: false, reason: `diff touches "${relPath}": ${pathCheck.reason}` };

@@ -1,6 +1,9 @@
 // src/cli/commands/lifecycle_ingest.ts
 //
 // H2: `purix ingest` (the Diff Ingestion Path, §3.1), moved out of registerLifecycleCommands unchanged so lifecycle.ts holds only create and modify.
+// C1: this is the agent's own edit path, the default for an agent that has already written its change. Purix checks the edit in a copy and applies
+// it only if the checks pass, and makes NO model call of its own (no classifier, no repair): the agent that wrote the edit pays for its model, not
+// Purix. Purix's own model writes a change only through `purix change` / `purix modify`, the fallback for when no edit is given.
 import { warnRecordProblems } from "./landed.js";
 import { isRuleRead } from "@purix/core/gates/waivers";
 import { formatStopLines } from "../change_summary.js";
@@ -10,7 +13,8 @@ export async function runIngest(componentId: string, diffFile: string, opts: { a
   const {
     confirmGated,
     readManifest,
-    classifyDiff,
+    UNCLASSIFIED_EDIT,
+    EDIT_PATH_AGENT,
     scanDiffForInjectionAttempts,
     checkDrift,
     recordEvent,
@@ -129,36 +133,9 @@ export async function runIngest(componentId: string, diffFile: string, opts: { a
   console.log(`\nIngested diff from ${sourceAgent ?? "(unknown source)"}: ${ingested.files.length} file(s) touched.`);
   for (const f of ingested.files) console.log(`  ${f.status}: ${f.path}`);
 
-  // Node 3b: Change Classifier, diff-classify mode (§3.2). Same
-  // structured verdict shape the Instruction Path's intent-classify
-  // produces, fed by the diff itself instead of a developer
-  // instruction — this is what finally lets TrustGate below run the
-  // real evaluateTrustGate instead of the always-confirm placeholder.
-  console.log(`\nClassifying diff...`);
-  const diffVerdict = await classifyDiff(
-    componentId,
-    sourceAgent,
-    ingested.files.map((f) => ({
-      path: f.path,
-      old_content: f.status === "added" ? null : originalFiles.find((o) => o.path === f.path)?.content ?? null,
-      new_content: f.new_content,
-      status: f.status,
-    }))
-  );
-  console.log(`  operation: ${diffVerdict.operation}`);
-  console.log(`  contract_changing: ${diffVerdict.contract_changing}`);
-  console.log(`  confidence: ${diffVerdict.confidence.toFixed(2)}`);
-  console.log(`  reasoning: ${diffVerdict.reasoning}`);
-
-  if (diffVerdict.suspicious_injected_instruction) {
-    console.log(`  ⚠ Classifier self-reported suspicious instruction-like content inside the diff.`);
-  }
-
-  recordEvent("classification", {
-    component_id: componentId,
-    operation: diffVerdict.operation,
-    detail: { confidence: diffVerdict.confidence, contract_changing: diffVerdict.contract_changing, path: "diff" },
-  });
+  // C1: no classifier. The agent made this edit and Purix made no model call, so nothing rated it: the gate below is told so (UNCLASSIFIED_EDIT)
+  // and a person confirms the change once the checks pass.
+  console.log(`\nChecking the agent's own edit in a copy of the project (Purix makes no model call for this).`);
 
   const finalFiles = [
     ...originalFiles.filter((f) => !deletedPaths.includes(f.path)).map((f) => {
@@ -178,10 +155,12 @@ export async function runIngest(componentId: string, diffFile: string, opts: { a
     `apply ingested diff from ${sourceAgent ?? "unknown source"}`,
     process.cwd(),
     {},
-    deletedPaths
+    deletedPaths,
+    { repair: false }
   );
   if (!("finalFiles" in resolved)) {
     console.error(formatStopLines(resolved).join("\n"));
+    console.error(`  Your edit was not applied and no real files were touched. Purix makes no model call to repair an agent's edit: fix it and run the ingest again.`);
     process.exitCode = 1;
     return;
   }
@@ -253,7 +232,7 @@ export async function runIngest(componentId: string, diffFile: string, opts: { a
   if (!hasCoverage) {
     recordEvent("coverage_gate_flag", { component_id: componentId, operation: "diff_ingest", detail: { changed_files: changedFiles.map((f) => f.path) } });
   }
-  recordEvent("gate_evaluation", { component_id: componentId, operation: "diff_ingest", detail: { path: "diff" } });
+  recordEvent("gate_evaluation", { component_id: componentId, operation: "diff_ingest", detail: { path: "diff", edit_path: EDIT_PATH_AGENT } });
 
   // TrustGate (§6.2) — now fed a real classifier confidence via
   // diff-classify (Node 3b's second mode) instead of the old
@@ -262,9 +241,10 @@ export async function runIngest(componentId: string, diffFile: string, opts: { a
   // uses, per Principle 12 (author-agnostic verification: nothing
   // downstream gets a special case for "this came from a diff").
   const trustInput = {
-    confidence: diffVerdict.confidence,
-    contractChanging: diffVerdict.contract_changing,
-    injectionSuspected: diffVerdict.suspicious_injected_instruction,
+    confidence: UNCLASSIFIED_EDIT.confidence,
+    contractChanging: UNCLASSIFIED_EDIT.contractChanging,
+    classifier: UNCLASSIFIED_EDIT.classifier,
+    injectionSuspected: injectionFindings.length > 0,
       isolation: resolved.verification.status === "pass" ? resolved.verification.isolation : undefined,
     ...(resolved.verification.status === "pass" && resolved.verification.changedCoverage?.ratio !== undefined ? { changedLineCoverage: resolved.verification.changedCoverage.ratio } : {}),
     hasCoverage,
@@ -344,7 +324,7 @@ export async function runIngest(componentId: string, diffFile: string, opts: { a
   // (genuinely unknown, so don't guess "safe"). diff-classify (Node
   // 3b's second mode) now supplies a real verdict for ingested diffs,
   // so this uses that instead of guessing.
-  const contractChanged = diffVerdict.contract_changing;
+  const contractChanged = UNCLASSIFIED_EDIT.contractChanging;
 
   const result = await commitVersionedChange({
     componentId,
@@ -359,6 +339,7 @@ export async function runIngest(componentId: string, diffFile: string, opts: { a
     reRunCommandHint: `"purix ingest"`,
     newFilePaths: newPaths,
     deletedPaths,
+    editPath: EDIT_PATH_AGENT,
   });
   if (!result.ok) return;
   const newVersion = result.newVersion;
@@ -370,7 +351,6 @@ export async function runIngest(componentId: string, diffFile: string, opts: { a
   await printNotTested(ingestNotTested, ingestSearchCut, ingestCutFiles);
   printExcludedForSafety(ingestExcluded);
 
-  if (contractChanged || deletedPaths.length > 0) {
-    reVerifyCascadeDependents(entry, process.cwd(), contractChanged ? " — diff-classify flagged this as contract-changing." : " — this change deleted file(s).");
-  }
+  // Nobody rated the contract (UNCLASSIFIED_EDIT), so it counts as changed and the dependents are re-checked.
+  reVerifyCascadeDependents(entry, process.cwd(), deletedPaths.length > 0 ? " — nobody rated whether this edit changes a contract, and it deleted file(s)." : " — nobody rated whether this edit changes a contract.");
 }

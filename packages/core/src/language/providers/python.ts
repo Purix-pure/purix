@@ -354,12 +354,14 @@ export const pythonProvider: LanguageProvider = {
     // rather than auditing the wrong thing.
     if (!existsSync(reqPath)) return Promise.resolve({ pinning, vulnerabilities: [], ran: false, reason: `no requirements.txt in ${baseDir}` });
 
+    // pip-audit asks the OSV service, so this one step is allowed network (files stay confined as for every other run). Under the default
+    // no-network sandbox it printed no report on Linux, and Python projects there got no dependency audit at all.
     const pipAudit = toolOrHint(baseDir, "pip-audit");
     // No pip-audit means the scan could not run: ran:false, never a clean pass (provider.ts).
     if ("hint" in pipAudit) return Promise.resolve({ pinning, vulnerabilities: [], ran: false, reason: `pip-audit not found: ${pipAudit.hint}` });
     const result = providerKitHooks.runIsolatedOrNotInstalled(
       [...pipAudit.loc.command, "--format=json", "--vulnerability-service=osv", "-r", "requirements.txt"],
-      { cwd: baseDir, writableDir: baseDir, extraReadOnlyBinds: bindsFor(pipAudit.loc) }
+      { cwd: baseDir, writableDir: baseDir, extraReadOnlyBinds: bindsFor(pipAudit.loc), allowNetwork: true }
     );
 
     // "status" in result means pip-audit itself could not run (not installed, isolation unavailable).
@@ -369,7 +371,7 @@ export const pythonProvider: LanguageProvider = {
     // dependency resolution error), so the exit code cannot say whether the audit completed. A failed
     // run prints no JSON report; a completed one always prints {"dependencies": [...]}. Only the
     // report proves the scan happened. "Could not check" must never read as "checked and clean"
-    // (provider.ts); the sandbox denies network, so on isolated runs this is the common failure.
+    // (provider.ts). With the network allowed for this step, a missing report now means the service was unreachable (offline machine) or the resolution failed.
     let report: { dependencies?: unknown } | undefined;
     try { report = JSON.parse(result.stdout); } catch { /* not a report: handled below */ }
     if (!report || !Array.isArray(report.dependencies)) {

@@ -155,7 +155,7 @@ function whyBlocked(ctx: GovernedContext, t: Resolved, dirHits = true): { rule: 
       return {
         rule: "governed-file",
         target: file,
-        reason: `${file} is governed by Purix (component "${component}"). Change it through Purix (the purix_change MCP tool, or \`purix change\` in a terminal) so the change is checked and recorded. Direct edits are not allowed.`,
+        reason: `${file} is governed by Purix (component "${component}"). Change it through Purix so the change is checked and recorded: write your edit and send it with the purix_ingest MCP tool (or \`purix ingest\` in a terminal), which makes no model call of Purix's own; purix_change / \`purix change\` make Purix's model write it instead. Direct edits are not allowed.`,
       };
     }
   }
@@ -216,7 +216,7 @@ function hasGlob(token: string): boolean {
 function globHit(ctx: GovernedContext, cwd: string, token: string): HookDecision | null {
   const rx = globToRegExp(toPosix(relative(ctx.projectRoot, resolve(cwd, token))) || token);
   for (const [file, component] of ctx.governed) {
-    if (rx.test(file)) return { action: "deny", rule: "shell-write", reason: `this command could change ${file}, which Purix governs (component "${component}"). Use \`purix change\`, or the purix_change MCP tool, instead.`, targets: [file] };
+    if (rx.test(file)) return { action: "deny", rule: "shell-write", reason: `this command could change ${file}, which Purix governs (component "${component}"). Send your edit with the purix_ingest MCP tool (or \`purix ingest\`), or use \`purix change\` / purix_change to have Purix write it.`, targets: [file] };
   }
   for (const f of ctx.protectedFiles) {
     if (rx.test(f)) return { action: "deny", rule: "protected-file", reason: `this command could change ${f}, which is part of Purix's own state or hook setup.`, targets: [f] };
@@ -505,7 +505,7 @@ function mentionsPath(text: string, p: string, asDir: boolean): boolean {
 }
 
 const TRIPWIRE_TAIL =
-  " This is a text check on the command, not a guarantee. If the command only reads, run it as a plain read-only command (cat, grep, git diff); to change the file use `purix change` or the purix_change MCP tool.";
+  " This is a text check on the command, not a guarantee. If the command only reads, run it as a plain read-only command (cat, grep, git diff); to change the file send your edit with the purix_ingest MCP tool (or `purix ingest`), or use `purix change` / purix_change.";
 
 /**
  * The whole-command scan (A9-1). `text` is every spelling of the command (variables and braces expanded); `exempt` is the script a

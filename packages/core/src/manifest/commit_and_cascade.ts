@@ -88,6 +88,8 @@ export interface CommitVersionedChangeParams {
    * files back is not a new verification and must not claim one.
    */
   verificationStatus?: VerificationStatus;
+  /** C1: how the change was made, written to the audit record and the receipt. Absent for undo: putting old files back was made by neither. */
+  editPath?: "agent_edit" | "purix_model";
 }
 
 /**
@@ -239,6 +241,7 @@ export async function commitVersionedChange(params: CommitVersionedChangeParams)
       sync_hash: entry.last_synced_hash,
       operation,
       source: provenance.source_agent ?? provenance.source_type,
+      ...(params.editPath ? { edit_path: params.editPath } : {}),
     },
     targetDir
   );

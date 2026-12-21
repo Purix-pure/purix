@@ -287,6 +287,7 @@ export async function loadIngestRuntime() {
     diffFormatModule,
     deletionsModule,
     waiverWiringModule,
+    agentEditModule,
   ] = await Promise.all([
     import("@purix/core/cli-io/gated-confirm"),
     import("@purix/core/manifest/store"),
@@ -304,12 +305,15 @@ export async function loadIngestRuntime() {
     import("@purix/core/entrypoints/ingest_deletions"),
     // R8-X (S6.10): the audited waivers, through the one wiring module.
     import("@purix/core/gates/waiver_wiring"),
+    // C1: the agent's own edit: what the gate is told when no model rated it, and the name the receipt records.
+    import("@purix/core/entrypoints/agent_edit"),
   ]);
 
   return {
     confirmGated: gatedConfirmModule.confirmGated,
     readManifest: manifestStoreModule.readManifest,
-    classifyDiff: classifyModule.classifyDiff,
+    UNCLASSIFIED_EDIT: agentEditModule.UNCLASSIFIED_EDIT,
+    EDIT_PATH_AGENT: agentEditModule.EDIT_PATH_AGENT,
     scanDiffForInjectionAttempts: classifyModule.scanDiffForInjectionAttempts,
     checkDrift: driftModule.checkDrift,
     recordEvent: eventsModule.recordEvent,

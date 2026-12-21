@@ -941,8 +941,8 @@
             "contains": "if (input.confidence >= CONFIRM_THRESHOLD && !input.contractChanging) {"
           },
           {
-            "file": "packages/mcp-server/src/server.ts",
-            "contains": "confidence: diffVerdict.confidence,"
+            "file": "packages/core/src/entrypoints/modify_pipeline.ts",
+            "contains": "confidence: verdict.confidence,"
           }
         ],
         "refs_unchecked": [

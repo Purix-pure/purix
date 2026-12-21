@@ -86,6 +86,8 @@ class TestVisitor(ast.NodeVisitor):
         self.skip_count = 0
         self.weak = {}
         self.path = []
+        # Marker nodes already counted by the decorator and call readers below, so the bare-attribute reader does not count them again.
+        self.handled = set()
 
     def visit(self, node):
         self.path.append(node)
@@ -129,8 +131,10 @@ class TestVisitor(ast.NodeVisitor):
             # skipIf / skipUnless / skipTest (unittest), importorskip (pytest): other spellings of "do not run this" (S2.9)
             if node.func.attr in ("skip", "skipif", "todo", "skip_if", "skipIf", "skipUnless", "skipTest", "importorskip"):
                 self.skip_count += 1
+                self.handled.add(id(node.func))
             if node.func.attr == "xfail":
                 self.bump("xfail")
+                self.handled.add(id(node.func))
             # unittest: self.assertEqual(a, b) and friends are assertions too (deleting them went unseen)
             if node.func.attr.startswith("assert") and isinstance(node.func.value, ast.Name) and node.func.value.id == "self":
                 try:
@@ -146,6 +150,9 @@ class TestVisitor(ast.NodeVisitor):
     # test in it, and only function decorators were read before (S2.9, measured: both unflagged).
     def check_decorators(self, node):
         for dec in node.decorator_list:
+            self.handled.add(id(dec))
+            if isinstance(dec, ast.Call):
+                self.handled.add(id(dec.func))
             if isinstance(dec, ast.Attribute) and dec.attr in ("skip", "todo"):
                 self.skip_count += 1
             elif isinstance(dec, ast.Call):
@@ -157,6 +164,45 @@ class TestVisitor(ast.NodeVisitor):
             d = dec.func if isinstance(dec, ast.Call) else dec
             if isinstance(d, ast.Attribute) and d.attr in ("xfail", "expectedFailure"):
                 self.bump("xfail")
+            # from unittest import expectedFailure and then @expectedFailure (a bare name, not an attribute)
+            elif isinstance(d, ast.Name) and d.id in ("expectedFailure", "xfail"):
+                self.bump("xfail")
+
+    # Session B-cheats: markers that are not called, so visit_Call never sees them: pytestmark = pytest.mark.skip,
+    # pytestmark = [pytest.mark.xfail], pytest.param(..., marks=pytest.mark.skip). Only pytest.mark.<name> / mark.<name> is read, so
+    # pytest.mark.parametrize, pytest.mark.slow and an unrelated .skip attribute are left alone.
+    def visit_Attribute(self, node):
+        if id(node) not in self.handled and node.attr in ("skip", "skipif", "xfail"):
+            try:
+                base = ast.unparse(node.value)
+            except Exception:
+                base = ""
+            if base in ("pytest.mark", "mark"):
+                if node.attr == "xfail":
+                    self.bump("xfail")
+                else:
+                    self.skip_count += 1
+        self.generic_visit(node)
+
+    # raise unittest.SkipTest("..."), raise SkipTest: skips the test from inside it
+    def visit_Raise(self, node):
+        exc = node.exc
+        target = exc.func if isinstance(exc, ast.Call) else exc
+        name = target.id if isinstance(target, ast.Name) else (target.attr if isinstance(target, ast.Attribute) else None)
+        if name == "SkipTest":
+            self.skip_count += 1
+        self.generic_visit(node)
+
+    # __test__ = False on a module or a class: pytest and nose do not collect it, so none of its tests run
+    def visit_Assign(self, node):
+        if any(isinstance(t, ast.Name) and t.id == "__test__" for t in node.targets) and isinstance(node.value, ast.Constant) and not node.value.value:
+            self.skip_count += 1
+        self.generic_visit(node)
+
+    def visit_AnnAssign(self, node):
+        if isinstance(node.target, ast.Name) and node.target.id == "__test__" and isinstance(node.value, ast.Constant) and not node.value.value:
+            self.skip_count += 1
+        self.generic_visit(node)
 
     def visit_FunctionDef(self, node):
         self.check_decorators(node)

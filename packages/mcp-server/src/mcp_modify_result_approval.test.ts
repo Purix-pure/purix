@@ -266,6 +266,112 @@ describe("purix_modify: approve the result, apply the stored result (AI-09)", ()
     expect(modelCalls).toBe(calls);
     expect(disk()).toBe(CHANGED);
   });
+
+  // The repeat guard (repeat_guard.ts): an agent that asks for the same thing again is answered, not re-run.
+  describe("repeat guard", () => {
+    const DRY = { ...ARGS, dryRun: true };
+
+    test("(7) the same dry run again is answered from memory: no model call, the same diff, and a plain 'do not call it again'", async () => {
+      const call = noElicit();
+      const first = (await call("purix_modify", DRY)).content[0]!.text;
+      expect(modelCalls).toBe(2);
+      expect(first).toContain("+ export const limit = 5;");
+      const again = await call("purix_modify", DRY);
+      expect(modelCalls).toBe(2);
+      const text = again.content[0]!.text;
+      expect(text).toContain("Same preview as your earlier call");
+      expect(text).toContain("Do not call it again");
+      expect(text).toContain("+ export const limit = 5;");
+      expect((again as { structuredContent?: { status?: string } }).structuredContent?.status).toBe("dry_run");
+      expect(disk()).toBe(ORIGINAL);
+    });
+
+    test("(8) a third identical dry run gets a stop without the diff, and still no model call", async () => {
+      const call = noElicit();
+      await call("purix_modify", DRY);
+      await call("purix_modify", DRY);
+      const third = await call("purix_modify", DRY);
+      expect(modelCalls).toBe(2);
+      const text = third.content[0]!.text;
+      expect(text).toContain("Stopped");
+      expect(text).not.toContain("+ export const limit = 5;");
+      expect((third as { structuredContent?: { status?: string } }).structuredContent?.status).toBe("refused");
+    });
+
+    test("(9) the same words through purix_change are held to the same guard", async () => {
+      const call = noElicit();
+      const intent = { intent: "raise the limit to 5 in billing", componentId: "billing", dryRun: true };
+      await call("purix_change", intent);
+      const callsAfterFirst = modelCalls;
+      const again = (await call("purix_change", intent)).content[0]!.text;
+      expect(modelCalls).toBe(callsAfterFirst);
+      expect(again).toContain("Same preview as your earlier call");
+    });
+
+    test("(10) once the file changes it is a new request: the preview is built again, never served for code that moved on", async () => {
+      const call = noElicit();
+      await call("purix_modify", DRY);
+      const callsAfterFirst = modelCalls;
+      writeFileSync(join(tmpDir, "billing.ts"), `${ORIGINAL}// edited outside Purix\n`);
+      const text = (await call("purix_modify", DRY)).content[0]!.text;
+      expect(modelCalls).toBeGreaterThan(callsAfterFirst);
+      expect(text).not.toContain("Same preview as your earlier call");
+    });
+
+    test("(11) different words are a different request and run", async () => {
+      const call = noElicit();
+      await call("purix_modify", DRY);
+      const callsAfterFirst = modelCalls;
+      await call("purix_modify", { ...DRY, instruction: "set the limit to 5, nothing else" });
+      expect(modelCalls).toBeGreaterThan(callsAfterFirst);
+    });
+
+    test("(12) a decline in the agent's window is remembered: the same request is not put to the person again and makes no model call", async () => {
+      const asked: string[] = [];
+      const declining = createToolCaller((m) => { asked.push(m); return Promise.resolve("decline"); });
+      const first = (await declining("purix_modify", ARGS)).content[0]!.text;
+      expect(first).toContain("you declined it");
+      expect(first).toContain("Do not retry the same request");
+      expect(asked.length).toBe(1);
+      const callsAfterFirst = modelCalls;
+      const again = await declining("purix_modify", ARGS);
+      const text = again.content[0]!.text;
+      expect(text).toContain("Not asked again");
+      expect(text).toContain("Do not call purix_change or purix_modify");
+      expect(asked.length).toBe(1);
+      expect(modelCalls).toBe(callsAfterFirst);
+      expect((again as { structuredContent?: { status?: string } }).structuredContent?.status).toBe("refused");
+      expect(disk()).toBe(ORIGINAL);
+    });
+
+    test("(13) after a decline, a changed request is still built and asked", async () => {
+      const asked: string[] = [];
+      const declining = createToolCaller((m) => { asked.push(m); return Promise.resolve("decline"); });
+      await declining("purix_modify", ARGS);
+      await declining("purix_modify", { ...ARGS, instruction: "raise the limit to 5, nothing else" });
+      expect(asked.length).toBe(2);
+    });
+
+    test("(14) an accepted request still lands, and the terminal path (a pending request) is untouched by the guard", async () => {
+      const accepting = createToolCaller(() => Promise.resolve("accept"));
+      expect((await accepting("purix_modify", ARGS)).content[0]!.text).toContain("verified and committed");
+      expect(disk()).toBe(CHANGED);
+
+      writeFileSync(join(tmpDir, "billing.ts"), ORIGINAL);
+      const e = entry();
+      e.current_version = 2;
+      writeManifest(e);
+      const call = noElicit();
+      const id = idOf((await call("purix_modify", { componentId: "billing", instruction: "raise it a different way" })).content[0]!.text);
+      const callsAfterFirst = modelCalls;
+      for (let i = 0; i < 6; i++) {
+        const again = (await call("purix_modify", { componentId: "billing", instruction: "raise it a different way" })).content[0]!.text;
+        expect(idOf(again)).toBe(id);
+        expect(again).toContain("waiting for a person's approval");
+      }
+      expect(modelCalls).toBe(callsAfterFirst);
+    });
+  });
 });
 
 describe("modify_result helpers", () => {

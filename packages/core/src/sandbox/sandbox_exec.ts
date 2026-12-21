@@ -6,13 +6,20 @@ import { homedir } from "node:os";
 import { basename, delimiter, dirname } from "node:path";
 import { sandboxEnv, strictIsolation } from "./sandbox_env.js";
 
-export type IsolationLevel = "network-namespace" | "os-sandbox" | "none";
+/** "filesystem-only": files are confined as in the other levels, but the run was allowed network (`allowNetwork`). Never reported for a run that denied the network. */
+export type IsolationLevel = "network-namespace" | "os-sandbox" | "filesystem-only" | "none";
 
 export interface IsolatedRunOptions {
   cwd: string;
   writableDir: string; // the one directory the command is allowed to write to
   extraReadOnlyBinds?: string[]; // real paths that need to resolve inside the sandbox (e.g. a symlink target)
   env?: Record<string, string>;
+  /**
+   * Allow outbound network for this one run. Default false: every run denies network. Only a step whose job is a network lookup (pip-audit asks the
+   * OSV service) sets it. File confinement is unchanged: the project is read-only, one folder is writable, nothing else is mounted except the
+   * few read-only files name lookup and TLS need (see `networkReadOnlyBinds`). The result's isolation is "filesystem-only", never "network-namespace".
+   */
+  allowNetwork?: boolean;
   /** Spawn budget for this run (platform/spawn_sync.ts). Default: the tier default. Only tests and callers with a reason to be tighter set these. */
   deadlineMs?: number;
   maxOutputBytes?: number;
@@ -78,6 +85,14 @@ export function pathWithNode(pathValue: string | undefined, execPath: string = p
   }
   const parts = (pathValue ?? "").split(sep).filter((x) => x !== "");
   return parts.includes(dir) ? parts.join(sep) : [...parts, dir].join(sep);
+}
+
+/**
+ * Read-only files a program needs to resolve a name and check a TLS certificate once the network is allowed. bubblewrap mounts no /etc, so
+ * without these a request fails on DNS or on "unable to get local issuer certificate". Only files that exist are returned; none holds a secret.
+ */
+export function networkReadOnlyBinds(exists: (p: string) => boolean = existsSync): string[] {
+  return ["/etc/resolv.conf", "/etc/hosts", "/etc/nsswitch.conf", "/etc/ssl", "/etc/ca-certificates", "/etc/pki"].filter((p) => exists(p));
 }
 
 function hasBinary(bin: string): boolean {
@@ -198,7 +213,8 @@ export function runIsolated(command: string[], opts: IsolatedRunOptions): Isolat
 
   if (process.platform === "linux" && hasBinary("bwrap")) {
     const nodeBind = nodePrefixBind();
-    const extraBinds = [...(opts.extraReadOnlyBinds ?? []), ...(nodeBind !== null && existsSync(nodeBind) ? [nodeBind] : [])].flatMap((p) => ["--ro-bind", p, p]);
+    const networkBinds = opts.allowNetwork === true ? networkReadOnlyBinds() : [];
+    const extraBinds = [...(opts.extraReadOnlyBinds ?? []), ...(nodeBind !== null && existsSync(nodeBind) ? [nodeBind] : []), ...networkBinds].flatMap((p) => ["--ro-bind", p, p]);
     const bwrapArgs = [
       "bwrap",
       "--ro-bind", "/usr", "/usr",
@@ -222,7 +238,7 @@ export function runIsolated(command: string[], opts: IsolatedRunOptions): Isolat
       "--ro-bind", opts.cwd, opts.cwd,
       "--bind", opts.writableDir, opts.writableDir,
       ...extraBinds,
-      "--unshare-net",
+      ...(opts.allowNetwork === true ? [] : ["--unshare-net"]),
       "--unshare-pid",
       "--die-with-parent",
       "--chdir", opts.cwd,
@@ -237,7 +253,7 @@ export function runIsolated(command: string[], opts: IsolatedRunOptions): Isolat
     if (!result.stopped && isBwrapSetupFailure(result.exitCode, resultStdout, resultStderr)) {
       throw new SandboxUnavailableError(resultStderr);
     }
-    return { exitCode: result.exitCode, stdout: resultStdout, stderr: resultStderr, isolation: "network-namespace", ...(result.stopped ? { stopped: result.stopped } : {}), ...(result.signal ? { signal: result.signal } : {}) };
+    return { exitCode: result.exitCode, stdout: resultStdout, stderr: resultStderr, isolation: opts.allowNetwork === true ? "filesystem-only" : "network-namespace", ...(result.stopped ? { stopped: result.stopped } : {}), ...(result.signal ? { signal: result.signal } : {}) };
   }
 
   if (process.platform === "darwin" && hasBinary("sandbox-exec")) {
@@ -263,6 +279,7 @@ export function runIsolated(command: string[], opts: IsolatedRunOptions): Isolat
       opts.cwd,
       ...(home ? [`${home}/.npm`, `${home}/Library/pnpm`, `${home}/.local/share/pnpm`] : []),
       ...(opts.extraReadOnlyBinds ?? []),
+      ...(opts.allowNetwork === true ? ["/private/etc/hosts", "/private/etc/resolv.conf", "/private/etc/ssl", "/private/var/db/mds", "/Library/Keychains", "/System/Library/Keychains"] : []),
     ];
     const profile = `
 (version 1)
@@ -270,7 +287,7 @@ export function runIsolated(command: string[], opts: IsolatedRunOptions): Isolat
 (allow process-fork)
 ${readAllowSubpaths.map((p) => `(allow file-read* (subpath "${p}"))`).join("\n")}
 (allow file-write* (subpath "${opts.writableDir}"))
-(deny network*)
+${opts.allowNetwork === true ? "(allow network-outbound)\n(allow system-socket)\n(allow mach-lookup)\n(allow sysctl-read)" : "(deny network*)"}
 `.trim();
     const result = spawnSync(["sandbox-exec", "-p", profile, ...command], {
       cwd: opts.cwd,
@@ -279,7 +296,7 @@ ${readAllowSubpaths.map((p) => `(allow file-read* (subpath "${p}"))`).join("\n")
       env: { ...sandboxEnv({ home: opts.writableDir }), ...(opts.env ?? {}) },
       ...budgetOf(opts),
     });
-    return { exitCode: result.exitCode, stdout: result.stdout.toString(), stderr: result.stderr.toString(), isolation: "os-sandbox", ...(result.stopped ? { stopped: result.stopped } : {}), ...(result.signal ? { signal: result.signal } : {}) };
+    return { exitCode: result.exitCode, stdout: result.stdout.toString(), stderr: result.stderr.toString(), isolation: opts.allowNetwork === true ? "filesystem-only" : "os-sandbox", ...(result.stopped ? { stopped: result.stopped } : {}), ...(result.signal ? { signal: result.signal } : {}) };
   }
 
   // A4-1: no sandbox tool on this machine. Strict mode refuses; otherwise it runs unisolated and says so (isolation: "none").

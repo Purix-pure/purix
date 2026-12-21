@@ -9,8 +9,13 @@ allowBuilds:
 
 # pnpm 11 no longer reads the "pnpm" field in package.json, so overrides live here.
 overrides:
-  qs: ">=6.16.0"
-  fast-uri: ">=3.1.6"
+  qs: ">=6.16.1"
+  fast-uri: ">=4.2.3"
+  hono: ">=4.13.16"
+  "@hono/node-server": ">=2.1.6"
+  ip-address: ">=10.7.4"
+  "minimatch@>=10.0.0 <11.0.8": ">=11.0.8"
+  "semver@>=7.0.0 <7.8.6": ">=7.8.6"
   proxy-addr: ">=2.0.8"
   body-parser: ">=2.4.0"
   zod: ">=4.6.6"
@@ -33,10 +38,11 @@ catalog:
 
 # Audit exceptions. Each needs a reason and a date to look at it again; remove it as soon as a fixed release exists.
 # GHSA-fc5q-39xc-vjpf (CVE-2026-33671, picomatch <= 4.0.7, ReDoS from attacker-supplied extglob patterns such as +(*)).
-# Checked 2026-11-18: 4.0.7 is the newest picomatch, so no fixed version exists to upgrade to. The only production path is
+# Checked 2026-11-18 and again 2026-12-21: 4.0.7 is the newest picomatch, so no fixed version exists to upgrade to. The only production path is
 # ts-morph > @ts-morph/common > tinyglobby > picomatch, and Purix only calls ts-morph on an in-memory file system
 # (createSourceFile on a string in verify/test_integrity.ts and verify/ast_transforms.ts): no glob pattern from any input reaches it.
-# Review again by 2026-12-18, or when picomatch publishes a release after 4.0.7.
-auditConfig:
-  ignoreGhsas:
+# Review again by 2027-01-21, or when picomatch publishes a release after 4.0.7.
+# (pnpm 13 no longer reads the old `auditConfig.ignoreGhsas`; `audit.ignore` is the setting that stays.)
+audit:
+  ignore:
     - GHSA-fc5q-39xc-vjpf

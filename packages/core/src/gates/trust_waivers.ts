@@ -34,6 +34,7 @@ type Neutralised = { rule: string; next: TrustGateInput } | null;
 function nextReason(input: TrustGateInput): Neutralised {
   if (input.injectionSuspected) return null;
   if (input.testIntegrity.flagged) return null;
+  if (input.classifier === "none") return null; // C1: "nobody rated this edit" is not a rule a waiver can cover
   if (!input.hasCoverage) return { rule: "trust:no-coverage", next: { ...input, hasCoverage: true } };
   if (input.confidence >= CONFIRM_THRESHOLD && !input.contractChanging && input.isolation === "none") return { rule: "trust:no-isolation", next: { ...input, isolation: "waived" } };
   if (input.confidence >= CONFIRM_THRESHOLD && input.contractChanging) return { rule: "trust:contract-changing", next: { ...input, contractChanging: false } };

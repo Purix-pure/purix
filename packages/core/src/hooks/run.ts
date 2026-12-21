@@ -24,6 +24,7 @@ import { storeExists } from "../manifest/store.js";
 import { runCheck } from "../entrypoints/check.js";
 import { allowAnswer, denyAnswer, parseHookPayload, type HookAgent, type HookAnswer, type HookEvent, type NormalizedCall } from "./protocol.js";
 import { decideHook, type GovernedContext } from "./decide.js";
+import { canBlockAtStop, evaluateStop, REPORT_ONLY_PREFIX, withHandoffNote } from "./stop_guard.js";
 
 /** Hook configuration files an agent must never be able to edit (project-relative). */
 export const PROTECTED_PROJECT_FILES = [
@@ -33,7 +34,8 @@ export const PROTECTED_PROJECT_FILES = [
   ".codex/hooks.json", ".codex/config.toml", // Codex
   ".gemini/settings.json", // Gemini CLI
   ".agents/hooks.json", // Antigravity (workspace)
-  ".opencode/plugins/purix-guard.ts", "opencode.json", // OpenCode
+  // OpenCode reads either name, and `purix connect opencode` creates opencode.jsonc in a project that has neither, so both are protected.
+  ".opencode/plugins/purix-guard.ts", "opencode.json", "opencode.jsonc", // OpenCode
   // A9-1 (research 09): files that start programs or steer the agent without going through a tool call it makes.
   ".mcp.json", // MCP servers the agent will start
   ".vscode/settings.json", // terminal profiles and task auto-run
@@ -200,22 +202,34 @@ function failClosed(agent: HookAgent, why: string): HookAnswer {
 }
 
 function runStop(agent: HookAgent, call: NormalizedCall, root: string): HookAnswer {
-  // Claude Code sets stop_hook_active when it is already continuing because of a Stop hook. Answering again would loop.
-  if (call.stopHookActive) return allowAnswer(agent);
   try {
+    // Session C2: the end-of-turn rule comes first and does NOT honour stop_hook_active, because an agent that is "already continuing"
+    // is exactly the one that must still be refused while the check fails. Its own loop limit (stop_guard.ts) is what ends the loop.
+    let handoff: string | null = null;
+    if (storeExists()) {
+      const out = evaluateStop(agent, root);
+      if (out.answer && out.decision.action === "refuse" && canBlockAtStop(agent)) {
+        recordDenied(agent, call, "unfinished-check-at-stop", out.decision.files ?? []);
+        return out.answer;
+      }
+      if (out.answer) return out.answer; // report-only agent: already says it cannot block
+      handoff = out.handoffNote;
+    }
+    const done = (a: HookAnswer): HookAnswer => (handoff === null ? a : withHandoffNote(agent, a, handoff));
+    // Claude Code sets stop_hook_active when it is already continuing because of a Stop hook. Answering the drift check again would loop.
+    if (call.stopHookActive) return done(allowAnswer(agent));
     const report = runCheck({ baseDir: root, strict: false });
     const bad = report.sections.filter((s) => (s.id === "drift" || s.id === "lock") && (s.outcome === "fail" || s.outcome === "error"));
-    if (bad.length === 0) return allowAnswer(agent);
+    if (bad.length === 0) return done(allowAnswer(agent));
     const lines = bad.flatMap((s) => s.items.filter((i) => i.outcome === "fail" || i.outcome === "error").map((i) => `${i.subject}: ${i.message}`)).slice(0, 10);
     recordDenied(agent, call, "drift-at-stop", lines.map((l) => l.split(":")[0] ?? l));
-    return {
-      exitCode: 2,
-      stdout: "",
-      stderr:
-        "Purix found governed files that changed outside Purix during this session:\n" +
-        lines.map((l) => `  - ${l}`).join("\n") +
-        "\nDo not accept or hide this yourself. Tell the person which files changed and that `purix check` shows the details; they can revert the edit or accept it with Purix.",
-    };
+    const text =
+      "Purix found governed files that changed outside Purix during this session:\n" +
+      lines.map((l) => `  - ${l}`).join("\n") +
+      "\nDo not accept or hide this yourself. Tell the person which files changed and that `purix check` shows the details; they can revert the edit or accept it with Purix.";
+    // Never pretend to block: an agent whose end-of-turn hook cannot refuse gets the same text as a plain report.
+    if (!canBlockAtStop(agent)) return { ...allowAnswer(agent), stderr: `${REPORT_ONLY_PREFIX} ${text}` };
+    return { exitCode: 2, stdout: "", stderr: text };
   } catch (err) {
     return stopCheckErrorAnswer(agent, err);
   }

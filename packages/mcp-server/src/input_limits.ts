@@ -27,6 +27,12 @@ export const INPUT_LIMITS = {
   toolId: 60,
   /** Why a tool is wanted. consent.ts cuts it to this length (MAX_REASON); the schema now says so. */
   reason: 200,
+  /** C1: an inline diff in purix_ingest. The same numbers as AGENT_EDIT_LIMITS in core (a test pins that they match). Decision. */
+  editDiff: 1_000_000,
+  /** C1: files in one purix_ingest edit. Decision. */
+  editFiles: 50,
+  /** C1: the new content of one file in purix_ingest. Decision. */
+  editFileContent: 1_000_000,
   /** One language name. Was already enforced for purix_tools_plan (entries over it were dropped). */
   language: 40,
   /** How many languages one call may name. Decision. */

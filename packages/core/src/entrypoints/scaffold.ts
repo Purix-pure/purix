@@ -6,6 +6,7 @@ import type { TopologyPlan, ManifestEntry } from "../manifest/schema.js";
 import { CURRENT_SCHEMA_VERSION } from "../manifest/schema_migrations.js";
 import { findUnsafePaths } from "../gates/path_guard.js";
 import { scanForSecrets } from "../security/secrets.js";
+import { findIntroducedRedactionMarkers } from "../verify/secret_marker_guard.js";
 import { verifyComponent } from "../verify/verify.js";
 import { getLanguageProvider, resolveLanguage } from "../language/registry.js";
 import { discoverLanguages } from "../language/discovery.js";
@@ -58,6 +59,16 @@ export async function writeScaffold(
     throw new Error(
       `Secrets/entropy scan blocked scaffold — nothing was written:\n` +
         secretFindings.map((f) => `  ${f.path}:${f.line} — ${f.reason} (${f.match})`).join("\n")
+    );
+  }
+
+  // Session A: the model's reply was scrubbed of known secret formats before the plan was read, so a key it wrote is a
+  // "[REDACTED:<format>]" marker here. A new file carrying one tried to write a credential: refuse, as the scan above does.
+  const markerHits = plan.files.map((f) => ({ path: f.path, names: Object.keys(findIntroducedRedactionMarkers("", f.starter_content)) })).filter((h) => h.names.length > 0);
+  if (markerHits.length > 0) {
+    throw new Error(
+      `Hardcoded Secret: the plan writes what looks like a credential, so nothing was written:\n` +
+        markerHits.map((h) => `  ${h.path} (${h.names.join(", ")})`).join("\n")
     );
   }
 

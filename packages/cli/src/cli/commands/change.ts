@@ -16,7 +16,7 @@ export function registerChangeCommands(program: Command): void {
   addCoverageOverrideOption(addOverrideOptions(
     program
       .command("change [intent]")
-      .description("Describe a change in plain words; Purix finds the component and applies it (or proposes a new one)")
+      .description("Describe a change in plain words; Purix's own model writes it, finds the component and applies it (or proposes a new one). If you already have the edit, use `purix ingest`")
       .option("--component <id>", "Skip matching and change this exact component")
       .option("--steps <file>", "Apply several changes from a JSON file (changes to existing components, new components, files brought under Purix): checked together, approved once, applied all or none")
   ))

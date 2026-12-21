@@ -92,7 +92,7 @@ export const AGENT_SPECS: Readonly<Record<HookAgent, AgentSpec>> = {
     note: "Written from third-party sources; it has not been run with a real agy. The Antigravity CLI is reported to ignore the project file (--project), so the default is the global file; hooks are reported to be skipped in always-approve mode.",
   },
   opencode: {
-    label: "OpenCode", kind: "plugin-file", defaultScope: "local", detect: [".opencode", "opencode.json"],
+    label: "OpenCode", kind: "plugin-file", defaultScope: "local", detect: [".opencode", "opencode.json", "opencode.jsonc"],
     paths: { local: [".opencode", "plugins", "purix-guard.ts"] },
     note: "Subagent tool calls are reported to bypass OpenCode plugin hooks; `purix check` and your CI catch those afterwards.",
   },

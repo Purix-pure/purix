@@ -136,6 +136,15 @@ describe("Python Provider Audit Regression", () => {
     expect(argv.slice(argv.indexOf("-r"))).toEqual(["-r", "requirements.txt"]);
   });
 
+  it("pip-audit is run with the network allowed (it asks the OSV service); no other Python step is", async () => {
+    const opts: Array<{ allowNetwork?: boolean }> = [];
+    // @ts-expect-error test-only monkeypatch of a readonly hook, not assignable without a cast
+    providerKit.providerKitHooks.runIsolatedOrNotInstalled = (_cmd: string[], o: { allowNetwork?: boolean }) => { opts.push(o); return { exitCode: 0, stdout: JSON.stringify({ dependencies: [] }), stderr: "" }; };
+    await pythonProvider.auditDependencies(tmpDir);
+    expect(opts).toHaveLength(1);
+    expect(opts[0]?.allowNetwork).toBe(true);
+  });
+
   it("a project with no requirements.txt is ran:false and pip-audit is not run at all", async () => {
     const bare = mkdtempSync(join(tmpdir(), "purix-python-audit-bare-"));
     try {

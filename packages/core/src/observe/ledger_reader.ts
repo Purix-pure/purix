@@ -70,6 +70,10 @@ export interface ChangeRecord {
   costUsd: number;
   landedKind: string | null;
   landedVersion: number | null;
+  /** C1: "agent_edit" or "purix_model" when the landing record says which; absent for a change recorded before the field existed. */
+  editPath?: string | null;
+  /** Session D: the receipt's file fingerprints (`covered_files`, written by landing a checked change; state/fresh.ts), joined over the steps of a change set. Absent when no landing carried one (an older record, or a change that is not a checked change). Raw stored value: read it with receiptLabel(), never by hand. */
+  coveredFiles?: Record<string, unknown>;
   /** S5.5: the change set this change landed as, or null for a change that landed on its own (every change before change sets). */
   changeSetId?: string | null;
   /** S5.5: how many components landed in this change. 0 when it did not land; a change recorded before change sets is a set of one step, so 1. */
@@ -381,8 +385,9 @@ function buildLedger(db: DatabaseSync, stateDir: string): Ledger {
       let failedBeforePass: number | null = null, failures = 0, passed = false;
       let testCounts: TestTotals | null = null, verifyMs: number | null = null, isolation: string | null = null;
       const notTested = new Set<string>(), notChecked = new Set<string>();
-      let advisories = 0, landedKind: string | null = null, landedVersion: number | null = null, helped: boolean | null = null;
+      let advisories = 0, landedKind: string | null = null, landedVersion: number | null = null, helped: boolean | null = null, editPath: string | null = null;
       let changeSetId: string | null = null;
+      let coveredFiles: Record<string, unknown> | undefined;
       const landedComponents: string[] = [];
       let changedCoverage: ChangeCoverage | null = null;
       let dependencies: ChangeDependencies | null = null;
@@ -418,9 +423,11 @@ function buildLedger(db: DatabaseSync, stateDir: string): Ledger {
             break;
           case "change_landed":
             landedKind = str(e.detail["kind"]);
+            editPath = str(e.detail["edit_path"]);
             landedVersion = typeof e.detail["version"] === "number" ? (e.detail["version"] as number) : null;
             if (typeof e.detail["change_set_id"] === "string") changeSetId = e.detail["change_set_id"] as string;
             if (e.componentId) landedComponents.push(e.componentId);
+            { const cf = e.detail["covered_files"]; if (typeof cf === "object" && cf !== null && !Array.isArray(cf)) coveredFiles = { ...(coveredFiles ?? {}), ...(cf as Record<string, unknown>) }; }
             break;
           case "change_feedback":
             if (typeof e.detail["helped"] === "boolean") helped = e.detail["helped"] as boolean;
@@ -442,7 +449,7 @@ function buildLedger(db: DatabaseSync, stateDir: string): Ledger {
         notTested: [...notTested], notChecked: [...notChecked], securityAdvisories: advisories, stops,
         waitedForPersonMs: waitSeen ? waited : null, approvals: { asked, approved, denied },
         modelCalls: c?.calls ?? 0, tokensIn: c?.in ?? 0, tokensOut: c?.out ?? 0, tokensCached: c?.cached ?? 0, costUsd: c?.cost ?? 0,
-        landedKind, landedVersion, changeSetId, landedSteps: landedKind ? Math.max(1, landedComponents.length) : 0, landedComponents, helped, changedCoverage, dependencies,
+        landedKind, landedVersion, editPath, changeSetId, landedSteps: landedKind ? Math.max(1, landedComponents.length) : 0, landedComponents, helped, changedCoverage, dependencies, ...(coveredFiles ? { coveredFiles } : {}),
       });
     }
     out.sort((a, b) => a.startedAt.localeCompare(b.startedAt));

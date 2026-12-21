@@ -64,6 +64,10 @@
       "types": "./dist/doctor/protection_facts.d.ts",
       "default": "./dist/doctor/protection_facts.js"
     },
+    "./entrypoints/agent_edit": {
+      "types": "./dist/entrypoints/agent_edit.d.ts",
+      "default": "./dist/entrypoints/agent_edit.js"
+    },
     "./entrypoints/briefing": {
       "types": "./dist/entrypoints/briefing.d.ts",
       "default": "./dist/entrypoints/briefing.js"
@@ -456,6 +460,10 @@
       "types": "./dist/state/drift.d.ts",
       "default": "./dist/state/drift.js"
     },
+    "./state/fresh": {
+      "types": "./dist/state/fresh.d.ts",
+      "default": "./dist/state/fresh.js"
+    },
     "./state/git_common_dir": {
       "types": "./dist/state/git_common_dir.d.ts",
       "default": "./dist/state/git_common_dir.js"
@@ -487,6 +495,10 @@
     "./state/project_id": {
       "types": "./dist/state/project_id.d.ts",
       "default": "./dist/state/project_id.js"
+    },
+    "./state/receipt_label": {
+      "types": "./dist/state/receipt_label.d.ts",
+      "default": "./dist/state/receipt_label.js"
     },
     "./state/reconcile": {
       "types": "./dist/state/reconcile.d.ts",

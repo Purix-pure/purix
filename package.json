@@ -64,7 +64,6 @@
     "cross-spawn": "catalog:"
   },
   "description": "Governance-first AI coding agent platform. Purix classifies and verifies AI-driven code modifications before they land: in a copy of your project (isolated where a sandbox tool exists), against your test suite, with a person asked to confirm when a gate holds the change, rather than applying a change and hoping it was safe.",
-  "main": "index.js",
   "directories": {
     "doc": "docs"
   },

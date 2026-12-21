@@ -140,7 +140,12 @@ export async function resolveVerification(
   targetDir: string,
   deps: Partial<ResolveVerificationDeps> = {},
   /** Files the change deletes: left out of the verification copy. A failing change that deletes files is not sent to repair (see below). */
-  removedPaths: string[] = []
+  removedPaths: string[] = [],
+  /**
+   * C1: `repair: false` is an agent's own edit. A failing check is reported as it is and Purix makes no model call to mend the agent's work
+   * (self-healing and escalation both call Purix's own model); the agent fixes it and sends it again. Absent or true: as before.
+   */
+  options: { repair?: boolean } = {}
 ): Promise<ResolveVerificationResult | ResolveVerificationFailure> {
   const verify =
     deps.verify ??
@@ -211,6 +216,8 @@ export async function resolveVerification(
   if (verification.status === "fail" && verification.policyBlock) {
     return { ok: false, reason: verification.reason };
   }
+
+  if (options.repair === false) return { ok: false, reason: verification.reason };
 
   const compiledCandidates: CompiledFileChange[] = candidateFiles.map((f) => ({ path: f.path, new_content: f.new_content }));
 

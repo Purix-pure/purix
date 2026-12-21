@@ -183,6 +183,10 @@ describe("files and detection", () => {
     writeFileSync(join(root, "opencode.json"), "{}");
     expect(detectHookAgents(root).sort()).toEqual(["claude-code", "codex", "opencode"]);
   });
+  test("detection also finds OpenCode from opencode.jsonc, the file `purix connect opencode` creates", () => {
+    writeFileSync(join(root, "opencode.jsonc"), "{}");
+    expect(detectHookAgents(root)).toEqual(["opencode"]);
+  });
 });
 
 describe("tamper tests through the shared engine (real store)", () => {
@@ -250,7 +254,8 @@ describe("tamper tests through the shared engine (real store)", () => {
   });
   test("every agent's own hook config is protected from a write tool", () => {
     for (const [agent, tool, key] of [["codex", "Write", "file_path"], ["gemini", "write_file", "file_path"], ["opencode", "write", "filePath"]] as const) {
-      for (const p of [".codex/hooks.json", ".gemini/settings.json", ".agents/hooks.json", ".opencode/plugins/purix-guard.ts"]) {
+      // opencode.json and opencode.jsonc: OpenCode reads either, and `purix connect opencode` creates the .jsonc one in a project with neither.
+      for (const p of [".codex/hooks.json", ".gemini/settings.json", ".agents/hooks.json", ".opencode/plugins/purix-guard.ts", "opencode.json", "opencode.jsonc"]) {
         const r = runHook(agent, "pre-tool-use", JSON.stringify({ tool_name: tool, tool_input: { [key]: p }, cwd: root }));
         const blocked = r.exitCode === 2 || (r.stdout !== "" && JSON.parse(r.stdout).decision === "deny");
         expect(`${agent} ${p} blocked=${blocked}`).toBe(`${agent} ${p} blocked=true`);

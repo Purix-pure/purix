@@ -12,6 +12,7 @@ import { readStoreSnapshot } from "../manifest/store.js";
 import { refreshLockIfPresent } from "./governed_lock.js";
 import { recordEvent } from "../manifest/events.js";
 import { LEDGER_SCHEMA_VERSION } from "../observe/ledger_version.js";
+import { COVERED_FILES_FIELD, fingerprintFiles, projectStateFromDisk } from "./fresh.js";
 
 /** "untrack" (R6-N1b): an adopted component taken out of governance by the undo of a change set. No project file is touched. */
 export type LandedChangeKind = "create" | "modify" | "ingest" | "adopt" | "untrack" | "delete" | "accept_drift";
@@ -31,6 +32,11 @@ export interface LandedChange {
   /** S5.5: this change's place in its set (1-based) and the number of steps in the set. Only with change_set_id. */
   step?: number;
   steps?: number;
+  /**
+   * C1: which way the change was made: "agent_edit" (the agent's own edit, no Purix model call) or "purix_model" (Purix's own model built it).
+   * Optional: a change recorded before this field, and every kind that no model or agent edit made (adopt, delete, undo), has none.
+   */
+  edit_path?: "agent_edit" | "purix_model";
 }
 
 export interface LandedChangeResult {
@@ -38,6 +44,28 @@ export interface LandedChangeResult {
   /** true: rewritten; false: the project keeps no lock; "failed": it keeps one and it could not be refreshed. */
   lock: boolean | "failed";
   problems: string[];
+}
+
+/** Kinds whose landing follows a passing check. An adopt, an untrack, a delete or an accepted drift is not a checked change, so it carries no fingerprint. */
+const CHECKED_KINDS: ReadonlySet<LandedChangeKind> = new Set<LandedChangeKind>(["create", "modify", "ingest"]);
+
+/**
+ * The receipt's fingerprint field (session C2): what each file of the component holds now that the change has landed. Read from the
+ * project on disk, so it is what the check passed on (the landing writes the verified text and nothing else). Never throws: a store or
+ * file that cannot be read gives no field, which the freshness test reads as "unknown", never as fresh.
+ */
+function coveredFilesDetail(change: LandedChange, baseDir: string): Record<string, unknown> {
+  if (!CHECKED_KINDS.has(change.kind)) return {};
+  try {
+    const read = readStoreSnapshot();
+    if (read.state !== "ok") return {};
+    const entry = read.snapshot.manifest.find((e) => e.component_id === change.component_id);
+    if (!entry || !Array.isArray(entry.files)) return {};
+    const covered = fingerprintFiles(entry.files, projectStateFromDisk(baseDir));
+    return Object.keys(covered).length > 0 ? { [COVERED_FILES_FIELD]: covered } : {};
+  } catch {
+    return {};
+  }
 }
 
 export function recordLandedChange(change: LandedChange, baseDir: string = process.cwd()): LandedChangeResult {
@@ -54,10 +82,11 @@ export function recordLandedChange(change: LandedChange, baseDir: string = proce
       source: change.source ?? null,
       // Added only for a change that landed inside a set, so every other record keeps exactly the shape it always had.
       ...(change.change_set_id ? { change_set_id: change.change_set_id, step: change.step ?? null, steps: change.steps ?? null } : {}),
+      ...(change.edit_path ? { edit_path: change.edit_path } : {}),
     });
     audited = true;
     // The closing line of a change's record in the event stream (carries the change id). Identifiers only, like the chain record.
-    recordEvent("change_landed", { component_id: change.component_id, operation: change.operation ?? null, detail: { schema: LEDGER_SCHEMA_VERSION, kind: change.kind, version: change.version ?? null, source: change.source ?? null, ...(change.change_set_id ? { change_set_id: change.change_set_id, step: change.step ?? null, steps: change.steps ?? null } : {}) } });
+    recordEvent("change_landed", { component_id: change.component_id, operation: change.operation ?? null, detail: { schema: LEDGER_SCHEMA_VERSION, kind: change.kind, version: change.version ?? null, source: change.source ?? null, ...(change.change_set_id ? { change_set_id: change.change_set_id, step: change.step ?? null, steps: change.steps ?? null } : {}), ...(change.edit_path ? { edit_path: change.edit_path } : {}), ...coveredFilesDetail(change, baseDir) } });
   } catch (err) {
     problems.push(`could not append to the audit chain: ${err instanceof Error ? err.message : String(err)}`);
   }

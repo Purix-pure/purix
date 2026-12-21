@@ -7,6 +7,7 @@ import { getLanguageProvider, listLanguageIds } from "../language/registry.js";
 import { matchAnchor, type AnchorStage } from "./anchor_match.js";
 import { checkModifyCodeLimits } from "./modify_code.js";
 import { applyConfigValue } from "./config_value.js";
+import { findIntroducedRedactionMarkers } from "./secret_marker_guard.js";
 
 export interface CompiledFileChange {
   path: string;
@@ -194,6 +195,19 @@ export function compilePatch(
     workingByPath.set(edit.path, result.content);
     if (result.stage && result.stage !== "exact") rescues.push({ path: edit.path, stage: result.stage });
     if (result.partialLine && !partialLinePaths.includes(edit.path)) partialLinePaths.push(edit.path);
+  }
+
+  // Session A: the model reply is scrubbed of known secret formats before it gets here, so a credential the model wrote is now a
+  // "[REDACTED:<format>]" marker. An edit that adds one tried to write a secret: refuse it, same as the write-time Hardcoded Secret rule.
+  for (const path of new Set(verdict.edits.map((e) => e.path))) {
+    const added = findIntroducedRedactionMarkers(contentByPath.get(path) ?? "", workingByPath.get(path) ?? "");
+    const names = Object.keys(added);
+    if (names.length > 0) {
+      return {
+        ok: false,
+        reason: `Hardcoded Secret: the change to "${path}" writes what looks like a credential (${names.join(", ")}). Purix replaced it before reading the model's answer and refuses to write it. Nothing was changed. Read the key from an environment variable or a secret store instead.`,
+      };
+    }
   }
 
   const changedPaths = new Set(verdict.edits.map((e) => e.path));

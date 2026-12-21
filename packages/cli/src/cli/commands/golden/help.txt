@@ -12,7 +12,7 @@ Options:
 Start here:
   start                                      Set Purix up in a few questions: choose the model provider, give Purix its own API key, check it, connect your coding agent
   connect [options] [agent]                  Register Purix's MCP server with a coding agent (Claude Code, Cursor, Codex, OpenCode, etc.) — auto-detects the agent(s) in this project if none is given
-  change [options] [intent]                  Describe a change in plain words; Purix finds the component and applies it (or proposes a new one)
+  change [options] [intent]                  Describe a change in plain words; Purix's own model writes it, finds the component and applies it (or proposes a new one). If you already have the edit, use `purix ingest`
   check [options]                            Check that governed files still match what Purix recorded and the audit chain is intact (read-only; no model, no network)
   tools [purpose...]                         Find, install and check the tools Purix runs (pytest, ruff, tsc, ...). Installs always ask you first.
 
@@ -51,7 +51,7 @@ Account and setup:
   panel [options]                            Show the Purix line in OpenCode's sidebar (OpenCode 1.x; writes one plugin file and one tui.json entry)
 
 Advanced and operator:
-  ingest [options] <componentId> <diffFile>  Ingest an external diff (PR patch, pre-commit hook output, agent-authored diff) against a tracked component
+  ingest [options] <componentId> <diffFile>  Check your own edit (a diff file: PR patch, agent-authored diff) against a tracked component in a copy and apply it only if the checks pass. The default for an agent that already wrote its change: no Purix model call
   migration                                  Inspect and manage component migrations and drift
   library [options]                          Show the self-extending local operation library
   mcp-serve                                  Start the local Purix MCP server over stdio transport
@@ -233,8 +233,9 @@ Options:
 $ purix change --help
 Usage: purix change [options] [intent]
 
-Describe a change in plain words; Purix finds the component and applies it (or
-proposes a new one)
+Describe a change in plain words; Purix's own model writes it, finds the
+component and applies it (or proposes a new one). If you already have the edit,
+use `purix ingest`
 
 Options:
   --component <id>              Skip matching and change this exact component
@@ -586,8 +587,9 @@ Options:
 $ purix ingest --help
 Usage: purix ingest [options] <componentId> <diffFile>
 
-Ingest an external diff (PR patch, pre-commit hook output, agent-authored diff)
-against a tracked component
+Check your own edit (a diff file: PR patch, agent-authored diff) against a
+tracked component in a copy and apply it only if the checks pass. The default
+for an agent that already wrote its change: no Purix model call
 
 Options:
   -a, --agent <name>  the upstream agent that produced this diff (cursor,
@@ -787,7 +789,8 @@ Options:
 $ purix modify --help
 Usage: purix modify [options] <componentId> <instruction>
 
-Modify an existing component via the Instruction Path ( Brownfield )
+Modify an existing component via the Instruction Path ( Brownfield ). Purix's
+own model writes the change; if you already have the edit, use `purix ingest`
 
 Options:
   --override-budget <reason>    Skip the cost guard once, with a reason

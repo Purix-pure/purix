@@ -68,6 +68,7 @@ Some names cannot be listed because the data owns them: each model provider's ke
 | `PURIX_MCP_AUTO_APPROVE` | `mcp-server/src/server.ts` | `1` means nobody is asked to approve a gated action in this MCP session. Meant only for CI. |
 | `PURIX_MCP_READ_ALLOW` | `mcp-server/src/server.ts` | Extra directories an agent-supplied read path may point into, split on the operating system's path separator. |
 | `PURIX_MCP_MAX_GATED_ACTIONS` | `mcp-server/src/server.ts` | Limit on gated-action attempts in one MCP session. |
+| `PURIX_MCP_MAX_IDENTICAL_CALLS` | `mcp-server/src/repeat_guard.ts` | How many times one identical change request (same words, same files) may be made in 30 minutes before the server answers "stopped" instead of running it again. Default 3. |
 | `PURIX_MCP_AGENT_ID` | `cli/src/cli/commands/connect_agent.ts` | The agent's name in the audit trail. Written into the MCP server entry that `purix connect` creates. |
 | `PURIX_YES` | `cli/src/cli/commands/index.ts` | `1` pre-answers one command's advisory prompt, like `--yes`. It never affects diff approval on create, modify or change. |
 | `PURIX_QUIET` | `cli/src/cli/output.ts` | `1` turns on quiet output. |

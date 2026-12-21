@@ -66,6 +66,8 @@ export function registerReceiptCommand(program: Command) {
       const { verifyAuditRows } = await import("@purix/core/security/audit_tamper_evidence");
       const { receiptFor, Redactor } = await import("../dashboard/pages.js");
       const { PURIX_VERSION } = await import("../../version.js");
+      const { findProjectRoot } = await import("@purix/core/platform/project_root");
+      const projectRoot = findProjectRoot(process.cwd())?.root ?? null; // the folder whose files the receipt's fingerprints are compared with
       const ledger = openLedger(resolveSharedStateDir());
       if (!ledger) { console.error("The Purix record could not be read. It may not exist yet, or another process may be holding it. Try again in a moment."); process.exitCode = EXIT.USAGE; return; }
       try {
@@ -85,7 +87,7 @@ export function registerReceiptCommand(program: Command) {
         const rows = ledger.auditChainRows();
         const headHash = rows.rows.length > 0 ? rows.rows[rows.rows.length - 1]!.hash : null;
         const text = picked.map((c) => {
-          const r = receiptFor(ledger, c, (x) => verifyAuditRows(x.rows, x.checkpoint), red);
+          const r = receiptFor(ledger, c, (x) => verifyAuditRows(x.rows, x.checkpoint), red, projectRoot);
           return receiptMarkdown({ change: c, lines: r.lines, chain: r.chain, headHash, version: PURIX_VERSION });
         }).join("\n");
         if (opts.out) {

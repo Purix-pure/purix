@@ -9,6 +9,8 @@
 import type { ChangeRecord, Ledger, ProjectSummary, WeekBucket } from "@purix/core/observe/ledger_reader";
 import { SECURITY_CHECK_GROUPS } from "@purix/core/gates/security_gate";
 import { reworkOfChange, type ChangeRework } from "@purix/core/state/rework";
+import { projectStateFromDisk } from "@purix/core/state/fresh";
+import { receiptLabel } from "@purix/core/state/receipt_label";
 import { cardCheckWords, type CardCheckState } from "./check_state.js";
 import { esc, int, ms, page, pill, usd, when, ago, type MetricType } from "./html.js";
 
@@ -419,7 +421,14 @@ export function riskyFilesLine(r: ProjectSummary["riskyFiles"]): string {
   return `Files the secret scan or security gate stopped a change for, by kind of file (stops, not files; a pattern is not a verdict on that kind of file): ${parts.join("; ") || "none named"}.${r.stopsWithoutFiles > 0 ? ` ${int(r.stopsWithoutFiles)} stop(s) named no file.` : ""}`;
 }
 
-export function receiptLines(c: ChangeRecord, s: ProjectSummary, chain: { valid: boolean; recordCount?: number } | null, entryId: number | null, red: Redactor, rework: ChangeRework | null = null): [string, string][] {
+/** C1: which way the edit was made. A change recorded before the field existed says "not recorded", never a guess. */
+export function editPathWords(c: Pick<ChangeRecord, "editPath">): string {
+  return c.editPath === "agent_edit" ? "the agent's own edit (Purix made no model call to write it)"
+    : c.editPath === "purix_model" ? "Purix's own model call (the fallback, used when no edit is given)"
+    : "not recorded";
+}
+
+export function receiptLines(c: ChangeRecord, s: ProjectSummary, chain: { valid: boolean; recordCount?: number } | null, entryId: number | null, red: Redactor, rework: ChangeRework | null = null, stillValid: string | null = null): [string, string][] {
   const tc = c.testCounts;
   const checked = c.failedBeforePass === null ? "no passing verification recorded"
     : tc ? `${tc.passed} tests passed, ${tc.failed} failed, ${tc.skipped} skipped${c.verifyMs !== null ? ` in ${ms(c.verifyMs)}` : ""}` : `checks passed; test counts not recorded${c.verifyMs !== null ? ` (${ms(c.verifyMs)})` : ""}`;
@@ -427,6 +436,7 @@ export function receiptLines(c: ChangeRecord, s: ProjectSummary, chain: { valid:
   const notChecked = [...c.notTested.map((f) => `${red.alias("file", f)} (no test ran it)`), ...c.notChecked.map((f) => `${red.alias("file", f)} (no checker for its language)`)];
   return [
     ["Change", `${c.operation ?? "operation not recorded"}`],
+    ["Edit made by", editPathWords(c)],
     ["Change set", c.changeSetId ? `${c.changeSetId}: ${c.landedSteps ?? 1} step${(c.landedSteps ?? 1) === 1 ? "" : "s"} landed together (${(c.landedComponents ?? []).map((x) => red.alias("component", x)).join(", ")})` : c.landedKind ? "landed on its own (counted as a change set of one step)" : "not landed"],
     ["Agent", `${red.alias("agent", c.agent) || "not recorded"}     Component  ${red.alias("component", c.component) || "none"}     Result  ${changeResultWord(c)}${c.approvals.asked > 0 ? `, ${c.approvals.approved > 0 ? "approved by you" : "not approved"}` : ""}`],
     ["Checked", checked],
@@ -436,6 +446,7 @@ export function receiptLines(c: ChangeRecord, s: ProjectSummary, chain: { valid:
     ["Not checked", notChecked.length === 0 ? "nothing recorded as unchecked for this change (this does not mean everything was checked)" : notChecked.join("; ")],
     ["Changed lines", coverageText(c)],
     ["Dependencies added", dependencyWords(c.dependencies)],
+    ["Still valid?", stillValid ?? "not checked: the project folder was not given, so the files were not compared"],
     ["Rework risk", reworkWords(rework)],
     ["Cost", c.modelCalls > 0 ? `${usd(c.costUsd)} across ${c.modelCalls} model calls, ${int(c.tokensIn)} tokens in, ${int(c.tokensOut)} out (estimated)` : "no model call recorded for this change"],
     ["Time", `${ms(c.durationMs)} from first to last recorded event`],
@@ -457,7 +468,15 @@ export function reworkForReceipt(c: Pick<ChangeRecord, "changeSetId" | "landedSt
 }
 
 /** The receipt lines for one change, with the chain entry matched and the chain checked. One function for the page and for `purix receipt`. */
-export function receiptFor(ledger: Ledger, c: ChangeRecord, verifyChain: DashboardSource["verifyChain"], red: Redactor): { lines: ReturnType<typeof receiptLines>; s: ProjectSummary; chain: { valid: boolean; recordCount?: number } | null; entryId: number | null } {
+/**
+ * Session D: the "Still valid?" value. One of "still valid", "files changed since", "cannot tell" (or "not landed"), from C2's one freshness
+ * definition checked against the files on disk now. `projectRoot` null means the folder cannot be read here: that is "cannot tell", never a guess.
+ */
+export function validityLine(c: ChangeRecord, projectRoot: string | null, red: Redactor): string {
+  return receiptLabel({ landed: c.landedKind !== null, coveredFiles: c.coveredFiles }, projectRoot === null ? null : projectStateFromDisk(projectRoot), (f) => red.alias("file", f)).text;
+}
+
+export function receiptFor(ledger: Ledger, c: ChangeRecord, verifyChain: DashboardSource["verifyChain"], red: Redactor, projectRoot: string | null = null): { lines: ReturnType<typeof receiptLines>; s: ProjectSummary; chain: { valid: boolean; recordCount?: number } | null; entryId: number | null } {
   const s = ledger.summary();
   const rows = ledger.auditChainRows();
   const chain = c.landedKind ? verifyChain(rows) : null;
@@ -471,7 +490,7 @@ export function receiptFor(ledger: Ledger, c: ChangeRecord, verifyChain: Dashboa
   }
   // Same rule as the project-level Rework number (state/rework.ts), asked about this one change. An entry that cannot be matched reads "not judged", never "none".
   const rework = reworkForReceipt(c, () => (c.landedKind && c.component && landedAt ? reworkOfChange(rows.rows, c.component, c.landedKind, landedAt, new Date()) : null));
-  return { lines: receiptLines(c, s, chain, entryId, red, rework), s, chain, entryId };
+  return { lines: receiptLines(c, s, chain, entryId, red, rework, validityLine(c, projectRoot, red)), s, chain, entryId };
 }
 
 export function renderReceipt(src: DashboardSource, p: ProjectRef, changeId: string, view: View): string {
@@ -482,7 +501,7 @@ export function renderReceipt(src: DashboardSource, p: ProjectRef, changeId: str
   try {
     const c = ledger.change(changeId);
     if (!c) return page({ title: "Receipt", version: src.version, body: `${header(src, "Change receipt", view, { from: null, to: null }, crumbs)}<div class="panel">No change with that id is in this project's record.</div>` });
-    const { lines } = receiptFor(ledger, c, src.verifyChain, red);
+    const { lines } = receiptFor(ledger, c, src.verifyChain, red, p.path);
     const width = Math.max(...lines.map(([l]) => l.length)) + 2;
     const text = lines.map(([l, v]) => `${l.padEnd(width)}${v}`).join("\n");
     const body = `${header(src, "Change receipt", view, { from: c.startedAt, to: c.endedAt }, crumbs)}
@@ -509,6 +528,7 @@ const METRICS: [string, MetricType, string, string, string][] = [
   ["tier-saving", "estimated", "Model-tier saving", "Savings ledger: actual cost on the cheaper tier minus what the higher tier would have cost for the same tokens. Only two call types route to the cheaper tier.", "Arithmetic on a hypothetical. Not a saving against a plain agent."],
   ["baseline", "not measured", "Saving against a plain agent", "Needs a measured side-by-side run: tokens, calls, time, and whether the result was correct.", "No figure is shown until that run exists."],
   ["rework", "measured", "Rework", "Audit chain: landed create/modify/ingest changes that had another landed change on the same component within 14 days.", "Per component, not per line; only changes through Purix; changes whose window is still open are left out of both numbers. A correlation, not a cause."],
+  ["still-valid", "measured", "Still valid? (receipt line)", "The receipt's stored file fingerprints (a hash of every file the checks covered, written when the change landed) compared with those files on disk now, by the one freshness rule the end-of-turn check also uses.", "Says 'cannot tell' for a receipt written before fingerprints existed or for a project folder it cannot read, never 'still valid'. A later change through Purix to the same file also reads as 'files changed since': the receipt describes the files as they were then."],
   ["rework-change", "measured", "Rework risk (receipt line)", "The same audit-chain rule as Rework, asked about one change: did another landed change touch the same component within 14 days of this one landing?", "Says 'too recent to judge' while the window is open, never 'none'. Only changes through Purix are seen. A correlation, not a cause."],
   ["deps-change", "measured", "Dependencies added (receipt line)", "The dependency-lookup event stored for the change: package names added or raised, whether the registry knew them, and known advisories for exact versions.", "Recorded only when PURIX_DEP_LOOKUP is on and the change adds a package. Otherwise the line says not recorded, which is not the same as none added."],
   ["reverts", "measured", "Reverts", "Git history: commits written by `git revert`.", "Purix has no revert command. When git cannot answer it says not checked, never none. Never add Purix's own undo of a failed apply to this: that change never landed."],

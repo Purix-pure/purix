@@ -8,6 +8,32 @@ same version number.
 
 ## [Unreleased]
 
+### Fixed (dependency audit, 2026-12-21)
+
+- The Python dependency audit (`pip-audit`) now runs on Linux with bubblewrap. It was started with the network removed, so it could not reach the OSV service, printed no report, and Purix correctly said "scan did not run", which meant no Python audit at all there. That one step is now run with the network allowed (`allowNetwork`); no other step is. Files stay confined as before: the project is read-only, one folder is writable, and the only extra mounts are the read-only name-lookup and certificate files (`/etc/resolv.conf`, `/etc/hosts`, `/etc/nsswitch.conf`, `/etc/ssl`, `/etc/ca-certificates`, `/etc/pki`). Such a run reports isolation `filesystem-only`, not `network-namespace`. Checked on Linux with real bubblewrap (network reached, home folder and `/etc/passwd` not visible, writes outside the project refused) and with unit tests that use a fake bubblewrap. The macOS profile for the same option is written but not run on macOS.
+- Dependency advisories: the lockfile now resolves `hono`, `@hono/node-server`, `fast-uri`, `ip-address`, `qs`, `minimatch` (under `ts-morph`) and `semver` to patched versions through `overrides`; `pnpm audit` reports none. The one ignored advisory (picomatch, no fixed release) was reviewed again and its next review date is 2027-01-21.
+- pnpm 13 compatibility: the audit ignore list moved from `auditConfig.ignoreGhsas` to `audit.ignore`.
+- The root `package.json` no longer names an `index.js` that does not exist.
+
+### Added (checks, 2026-12-20)
+
+- More ways to make a test run pass without fixing the code are now held for a person, with a short reason that names the file and the route (test settings, test setup, CI settings, saved snapshot). Test settings: `pytest.toml`, `noxfile.py`, coverage-gate files (`codecov.yml`, `.nycrc`, `.c8rc`), and the files a runner loads before every test (`jest.setup.*`, `vitest.setup.*`, `setupTests.*`, jest presets). CI settings: nested and `.yaml` spellings of the GitLab, Azure, CircleCI, Travis, AppVeyor, Bitbucket, Drone and Jenkins files, plus Woodpecker, Semaphore, Codefresh, Bitrise and TeamCity. The outcome is the one `conftest.py` always had: a confirmation, never a block.
+- New skip and expected-failure markers are now seen in more spellings. TypeScript: `it.runIf(...)`, `it.skip.each` / `it.fails.each`, `{ skip: true }` and `{ fails: true }` options (node:test and vitest), `pending()`, `xspecify`, `xcontext`. Python: `pytestmark = pytest.mark.skip` without a call, `marks=pytest.mark.xfail` in `pytest.param`, `raise SkipTest`, `__test__ = False`, bare `@expectedFailure`.
+
+### Changed (checks, 2026-12-20)
+
+- A saved snapshot that changes together with a source file in the same change is no longer held by the floor. Before, every snapshot edit was held. A snapshot that changes alone, or with only docs, tests or settings, is still held. This is path-level: it does not check that the source file is the one the snapshot's test exercises.
+- The held reason for `conftest.py` now says it is a test setup file. Reasons for other floor paths are unchanged.
+
+### Changed (agent's own edit, C1)
+
+- An agent's own edit is now the default way a change reaches Purix: `purix_ingest` (MCP) and `purix ingest` check the edit in a copy and apply it only if the checks pass, with no Purix model call (no classifier, no repair of a failed edit). `purix_ingest` takes the edit as `diff`, `files` or `diffFilePath`. Nobody rates the edit, so a person always confirms it, and the dependents are re-checked. `purix_change` / `purix_modify` / `purix change` / `purix modify` are the fallback: Purix's own model writes the change. Paths outside the project, absolute paths, `..`, `.git` and `.purix` are refused. The receipt has a new optional line, "Edit made by"; older changes show "not recorded". The MCP tool fingerprint changed (additive). Checked on Linux with a fake model provider and a fake `tsc`; not run on Windows.
+
+### Changed (MCP server, 2026-12-18)
+
+- An agent that asks for the same change again is answered, not re-run. A dry run of the same request on the same files is served from what the session already built (no model call, no tests), and a third identical call gets a plain "stopped" with the next step. A "no" given in the agent's own window is remembered for ten minutes, so the same request is not put to the person again, and the decline message now says "Do not retry the same request". The limit is `PURIX_MCP_MAX_IDENTICAL_CALLS` (default 3). It is kept in memory for one server process; approval requests on disk are unchanged.
+- `opencode.jsonc` is protected from direct edits and recognised as an OpenCode project, like `opencode.json`. `purix connect opencode` creates the `.jsonc` file in a project that has neither.
+
 ## [0.4.0-beta.6]
 
 ### Changed (2026-12-10)
