@@ -20,7 +20,7 @@ import { detectProjectSignals, guessLanguages } from "./project_signals.js";
 import { matchPurpose } from "./purpose.js";
 import { planNeeds as resolvePlan } from "./resolver.js";
 import { acquireInstallLock, hasLegacyProjectTools, legacyProjectToolsDir, readLock, removeRecord, toolDir, toolsDir, writeRecord } from "./state.js";
-import type { CatalogEntry, Capability, LockRecord, PendingRequest, Platform, PlanResult, RefusalReason, ToolNeed } from "./types.js";
+import type { CatalogEntry, Capability, LockRecord, PendingRequest, Platform, PlannedNeed, PlanResult, RefusalReason, ToolNeed } from "./types.js";
 
 export interface BrokerDeps {
   baseDir: string;
@@ -76,11 +76,38 @@ function installedIdSet(baseDir: string): { ids: Set<string>; corrupt?: string }
 }
 
 /** Read-only: creates nothing, writes nothing, spawns nothing. */
+/** The version of the copy the project installed, read from its node_modules. Null when it cannot be read (Python tools, odd layouts). */
+function projectVersionOf(baseDir: string, entry: CatalogEntry): string | null {
+  if (entry.method !== "npm-ci") return null;
+  try {
+    const { version } = JSON.parse(readFileSync(join(baseDir, "node_modules", entry.package, "package.json"), "utf-8")) as { version?: unknown };
+    // Only a version-shaped value is shown: this file is project data and the text reaches a terminal and an agent.
+    return typeof version === "string" && /^[0-9][0-9A-Za-z.+-]{0,63}$/.test(version) ? version : null;
+  } catch {
+    return null;
+  }
+}
+
+/** The version to show for a planned tool: the project's own when it provides the tool, else the catalog's. */
+export function shownVersion(n: PlannedNeed): string | null {
+  if (!n.chosen) return null;
+  return n.state === "project-provided" ? n.projectVersion ?? null : n.chosen.entry.version;
+}
+
+/** `id@version`, or the bare id when the project's version cannot be read. */
+export function shownTool(n: PlannedNeed): string {
+  const v = shownVersion(n);
+  return v === null ? n.chosen!.entry.id : `${n.chosen!.entry.id}@${v}`;
+}
+
 export function planNeeds(deps: BrokerDeps, needs: readonly ToolNeed[]): PlanResult & { warning?: string } {
   const d = resolved(deps);
   const installed = installedIdSet(d.baseDir);
   const signals = detectProjectSignals(d.baseDir, d.catalog);
-  const plan = resolvePlan(needs, signals, installed.ids, d.catalog);
+  const resolvedPlan = resolvePlan(needs, signals, installed.ids, d.catalog);
+  const plan: PlanResult = {
+    needs: resolvedPlan.needs.map((n) => (n.state === "project-provided" && n.chosen ? { ...n, projectVersion: projectVersionOf(d.baseDir, n.chosen.entry) } : n)),
+  };
   return installed.corrupt ? { ...plan, warning: `The install records in ${toolsDir(d.baseDir)} are unreadable (${installed.corrupt}); showing the plan as if nothing were installed.` } : plan;
 }
 
@@ -235,7 +262,7 @@ export type PurposeState = "installed" | "project-provided" | "missing";
 
 export interface PurposeResult {
   purpose: string;
-  matches: Array<{ entry: CatalogEntry; reasons: string[]; state: PurposeState }>;
+  matches: Array<{ entry: CatalogEntry; reasons: string[]; state: PurposeState; projectVersion?: string | null }>;
 }
 
 /** Catalog tools that fit free text, with each one's state here. Offline and read-only. */
@@ -249,7 +276,8 @@ export function searchPurpose(deps: BrokerDeps, purpose: string): PurposeResult 
       ? "project-provided"
       : "missing";
     const declared = signals.declaredIds.has(m.entry.id);
-    return { entry: m.entry, reasons: declared ? [...m.reasons, "your project already declares it"] : m.reasons, state, declared, score: m.score };
+    const projectVersion = state === "project-provided" ? projectVersionOf(d.baseDir, m.entry) : undefined;
+    return { entry: m.entry, reasons: declared ? [...m.reasons, "your project already declares it"] : m.reasons, state, declared, score: m.score, ...(projectVersion !== undefined ? { projectVersion } : {}) };
   });
   // Best fit first; among tools that fit equally well, the one the project already uses comes first
   // (same rule as `plan`). A tool the user named always outranks one the project merely declares.
@@ -281,7 +309,8 @@ export function formatPurposeResult(result: PurposeResult, opts: { agent?: boole
   for (const m of result.matches) {
     const e = m.entry;
     const next = m.state === "missing" ? (opts.agent ? `, ask for it with purix_tools_request_install (toolId: ${e.id})` : `, install with: purix tools install ${e.id}`) : "";
-    lines.push(`  ${e.id.padEnd(11)} ${e.version.padEnd(8)} ${e.description}`);
+    const version = m.state === "project-provided" ? m.projectVersion ?? "-" : e.version;
+    lines.push(`  ${e.id.padEnd(11)} ${version.padEnd(8)} ${e.description}`);
     lines.push(`  ${" ".repeat(11)} ${PURPOSE_STATE_LABEL[m.state]}${next}`);
     lines.push(`  ${" ".repeat(11)} why: ${m.reasons.join("; ")}`);
   }

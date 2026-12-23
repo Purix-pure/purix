@@ -1,8 +1,8 @@
 # scripts/release.ps1: one command from "the fixes are done" to "the new version is installed on this machine".
 #
-#   .\scripts\release.ps1 -Version 0.4.0-beta.4
-#   .\scripts\release.ps1 -Version 0.4.0-beta.4 -SetLatest     also move npm's `latest` tag to it (needs `npm login`)
-#   .\scripts\release.ps1 -Version 0.4.0-beta.4 -SkipTests     skip test:all (it takes about 10 minutes); the workflow still runs its own checks
+#   .\scripts\release.ps1 -Version 0.4.0-beta.7
+#   .\scripts\release.ps1 -Version 0.4.0-beta.7 -SetLatest     also move npm's `latest` tag to it (needs `npm login`)
+#   .\scripts\release.ps1 -Version 0.4.0-beta.7 -SkipTests     skip test:all (it takes about 10 minutes); the workflow still runs its own checks
 #
 # What it does, in order, and stops at the first problem:
 #   1. checks you are on main, up to date, and the version is not on npm yet

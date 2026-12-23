@@ -107,7 +107,7 @@ describe("MCP tools broker surface", () => {
     const m = /import\s*\{([^}]*)\}\s*from\s*"@purix\/core\/tools\/broker"/.exec(src);
     expect(m).not.toBeNull();
     const imported = m![1]!.split(",").map((x) => x.trim()).filter(Boolean).sort();
-    expect(imported).toEqual(["detectLanguages", "formatPurposeResult", "listCatalog", "planForLanguages", "requestInstall", "searchPurpose"]);
+    expect(imported).toEqual(["detectLanguages", "formatPurposeResult", "listCatalog", "planForLanguages", "requestInstall", "searchPurpose", "shownTool"]);
     expect(src).not.toMatch(/@purix\/core\/tools\/(consent|installer)/);
   });
 });

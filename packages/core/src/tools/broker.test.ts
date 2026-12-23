@@ -2,9 +2,9 @@
 import "../test-support/isolated_home.js"; // S1.7: keep this first; it gives this file an empty home folder when run outside the repo runner
 import { describe, it } from "node:test";
 import { expect } from "expect";
-import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { getToolBinary, installTool, listCatalog, planForLanguages, removeTool, requestInstall, approveRequest, toolStatus, type BrokerDeps } from "./broker.js";
+import { getToolBinary, installTool, listCatalog, planForLanguages, shownTool, removeTool, requestInstall, approveRequest, toolStatus, type BrokerDeps } from "./broker.js";
 import { listPending } from "./consent.js";
 import { lockPath, readLock, toolDir, toolsDir } from "./state.js";
 import { fakeRunner, fixedGate, memoryAudit, npmEntry, pipEntry, tempProject } from "./test_helpers.js";
@@ -235,5 +235,34 @@ describe("removeTool", () => {
       expect(audit.events.map((e) => e.action)).toEqual(["remove"]);
       expect(removeTool(deps(p.dir, { audit }), "demo")).toEqual({ ok: true, removed: false });
     } finally { p.cleanup(); }
+  });
+});
+
+describe("a project-provided tool shows the project's version, not the catalog's", () => {
+  const install = (dir: string, version: string | null) => {
+    mkdirSync(join(dir, "node_modules", ".bin"), { recursive: true });
+    writeFileSync(join(dir, "node_modules", ".bin", "eslint"), "");
+    mkdirSync(join(dir, "node_modules", "eslint"), { recursive: true });
+    if (version !== null) writeFileSync(join(dir, "node_modules", "eslint", "package.json"), JSON.stringify({ version }));
+    writeFileSync(join(dir, "package.json"), JSON.stringify({ devDependencies: { eslint: "*" } }));
+  };
+  const lint = (dir: string) => planForLanguages({ baseDir: dir }, ["typescript"]).needs.find((n) => n.need.capability === "lint")!;
+
+  it("reads it from the project's node_modules", () => {
+    const p = tempProject();
+    try {
+      install(p.dir, "10.2.1");
+      expect(lint(p.dir).state).toBe("project-provided");
+      expect(shownTool(lint(p.dir))).toBe("eslint@10.2.1");
+    } finally { p.cleanup(); }
+  });
+  it("shows no version when it cannot be read or is not version-shaped", () => {
+    for (const version of [null, "10\u001b[2J"]) {
+      const p = tempProject();
+      try {
+        install(p.dir, version);
+        expect(shownTool(lint(p.dir))).toBe("eslint");
+      } finally { p.cleanup(); }
+    }
   });
 });

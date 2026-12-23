@@ -71,6 +71,8 @@ function versionSites() {
   sites.push({ file: "CHANGELOG.md", what: "current-version section name", re: new RegExp("its notes are the " + BT + "\\[" + VER + "\\]" + BT + " section", "g"), min: 1 });
   sites.push({ file: ".github/workflows/publish.yml", what: "workflow input example", re: new RegExp("\\(e\\.g\\. " + VER + "\\)", "g"), min: 1 });
   if (has("pnpm-lock.yaml")) sites.push({ file: "pnpm-lock.yaml", what: "workspace specifiers", re: new RegExp(`specifier:\\s*workspace:\\^${VER}`, "g"), min: 1 });
+  sites.push({ file: "docs/WINDOWS.md", what: "current-version sentence", re: new RegExp("The current version is " + VER + ",", "g"), min: 1 });
+  sites.push({ file: "docs/real-client-runs/README.md", what: "expected --version output", re: new RegExp("should print " + BT + VER + BT, "g"), min: 1 });
   return sites.filter((s) => has(s.file));
 }
 

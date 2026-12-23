@@ -9,7 +9,7 @@
     {
       "id": "README-001",
       "source": "README.md",
-      "text": "Everything in this repo runs without a Purix account.",
+      "text": "Everything in this repo runs without a Purix account except two Pro features: audit export (`purix audit-log trail` and the MCP audit export) and webhook notifications.",
       "status": "tested",
       "evidence": [
         {
@@ -17,7 +17,7 @@
           "contains": "it(\"defaults to free tier when not logged in\""
         }
       ],
-      "note": "Evidence level: ran on Linux with a faked model. Run by R7-Y on 2026-12-01, all named tests pass. Indirect: the whole suite and CI run with no login; no single test asserts 'every command works logged out'.",
+      "note": "Evidence level: ran on Linux with a faked model. Run by R7-Y on 2026-12-01, all named tests pass. Indirect: the whole suite and CI run with no login; no single test asserts 'every command works logged out'. 2026-12-22: the sentence now names the two Pro features; 25 no-model commands were run logged out on Linux from a packed 0.4.0-beta.7, and only `audit-log trail` refused. Webhooks were not exercised.",
       "evidenceLevel": "ran on Linux with a faked model",
       "checked": "2026-12-01"
     },

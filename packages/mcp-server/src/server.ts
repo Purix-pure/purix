@@ -22,6 +22,7 @@ import { INPUT_LIMITS, checkDeclaredInputLimits } from "./input_limits.js";
 import { markApprovalState, markOutcome, withOutcomeSlot, type ChangeOutcome, type ApprovalStateName } from "./outcome.js";
 import { OUTPUT_SCHEMAS } from "./output_schemas.js";
 import { createRepeatGuard, hashFiles, repeatKey } from "./repeat_guard.js";
+import { withProjectLock } from "./project_lock.js";
 import { newChangeId, withChange } from "@purix/core/observe/change_context";
 import { resultLineForChange } from "@purix/core/observe/result_line";
 import { touchProject } from "@purix/core/observe/registry";
@@ -353,7 +354,7 @@ import { readGlobalMemory, formatMemoryLines, GLOBAL_SCOPE, rememberNote, AGENT_
 // ADR-060 D6: the MCP adapter may import ONLY the read-only and "ask" parts of the tools broker.
 // installTool / approveRequest / removeTool / createHumanGate must never be imported here: an agent
 // can request an install, only a human at the CLI can approve one. server.test.ts enforces this.
-import { detectLanguages, formatPurposeResult, listCatalog, planForLanguages, requestInstall, searchPurpose } from "@purix/core/tools/broker";
+import { detectLanguages, formatPurposeResult, listCatalog, planForLanguages, requestInstall, searchPurpose, shownTool } from "@purix/core/tools/broker";
 import { requireEntitlement } from "@purix/core/licensing/tier";
 import { realpath } from "node:fs/promises";
 import { existsSync, readFileSync, realpathSync } from "node:fs";
@@ -1888,7 +1889,7 @@ async function handlePurixIngest(args: ToolArgs, gatedActionBudget: ReturnType<t
   const trackedPaths = new Set(entry.files);
   const untrackedModified = ingestRes.files.filter((f) => f.status === "modified" && !trackedPaths.has(f.path));
   if (untrackedModified.length > 0) {
-    return textContent(`Refused: this diff modifies file(s) not tracked by "${componentId}": ${untrackedModified.map((f) => f.path).join(", ")}. Link the right component first.`);
+    return textContent(`Refused: this diff modifies file(s) not tracked by "${componentId}": ${untrackedModified.map((f) => f.path).join(", ")}. Purix has no command that adds an existing file to a component: leave it out of this edit, or put new code and tests in a new file, which the same edit may add.`);
   }
   const newFilePaths = ingestRes.files.filter((f) => f.status === "added").map((f) => f.path);
 
@@ -2227,7 +2228,7 @@ async function handlePurixToolsPlan(args: ToolArgs) {
       lines.push(`${n.need.language}/${n.need.capability}: no tool in the catalog`);
       continue;
     }
-    lines.push(`${n.need.language}/${n.need.capability}: ${n.chosen.entry.id}@${n.chosen.entry.version} — ${n.state} (${n.chosen.reasons.join("; ")})`);
+    lines.push(`${n.need.language}/${n.need.capability}: ${shownTool(n)} — ${n.state} (${n.chosen.reasons.join("; ")})`);
   }
   lines.push("", "To get a missing tool call purix_tools_request_install; a human then approves it with `purix tools approve <requestId>`.");
   return textContent(lines.join("\n"));
@@ -2295,7 +2296,8 @@ async function handleToolCallInner(request: any, gatedActionBudget: ReturnType<t
 
     const handler = TOOL_HANDLERS.get(name);
     if (!handler) throw new Error(`Unknown tool: ${name}`);
-    return await handler(args, gatedActionBudget);
+    const run = () => handler(args, gatedActionBudget);
+    return TOOL_METADATA[String(name)]?.readOnly === false ? await withProjectLock(String(name), run) : await run();
   });
 }
 

@@ -41,8 +41,8 @@ The register holds 215 rows.
 
 Each sentence below has a named test or gate that asserts it.
 
-- “Everything in this repo runs without a Purix account.” (README-001; README). Evidence: `packages/core/src/licensing/tier.test.ts`.
-  - Note: Evidence level: ran on Linux with a faked model. Run by R7-Y on 2026-12-01, all named tests pass. Indirect: the whole suite and CI run with no login; no single test asserts 'every command works logged out'.
+- “Everything in this repo runs without a Purix account except two Pro features: audit export (`purix audit-log trail` and the MCP audit export) and webhook notifications.” (README-001; README). Evidence: `packages/core/src/licensing/tier.test.ts`.
+  - Note: Evidence level: ran on Linux with a faked model. Run by R7-Y on 2026-12-01, all named tests pass. Indirect: the whole suite and CI run with no login; no single test asserts 'every command works logged out'. 2026-12-22: the sentence now names the two Pro features; 25 no-model commands were run logged out on Linux from a packed 0.4.0-beta.7, and only `audit-log trail` refused. Webhooks were not exercised.
 - “…through one file (`packages/core/src/platform/net.ts`)” (README-002; README). Evidence: `scripts/check-single-point.ts`.
   - Note: Evidence level: ran on Linux with a faked model. Run by R7-Y on 2026-12-01, all named tests pass. Text matching, not a parser: a request built from pieces is not caught (limit stated in the script). R7-Y: since round 6 every request there names one of five purposes (llm-provider, webhook, purix-api, dependency-lookup, tool-download), read in platform/net.ts. The README sentence now lists them, and says no shipped catalog tool uses tool-download. The gate still only matches text.
 - “`purix check` makes no network request at all.” (README-003; README). Evidence: `packages/cli/src/check.no_network.test.ts`.

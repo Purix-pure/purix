@@ -64,7 +64,7 @@ Things worth knowing about these files:
 ## Usage data (telemetry)
 
 - **Sharing is off by default.** You turn it on only with `purix telemetry enable`. `DO_NOT_TRACK` and a CI environment turn it off regardless.
-- **Upload is not part of this version.** `purix telemetry status` says so. Turning telemetry on does not send anything in `0.4.0-beta.0`.
+- **Upload is not part of this version.** `purix telemetry status` says so. Turning telemetry on does not send anything in `0.4.0-beta.x`.
 - **A local ledger is always kept** in `~/.purix/usage-ledger.jsonl` for `purix stats`, for up to 90 days. Each row has only a UTC day (no time of day), an event name, a short code from a closed pattern (a command name, an exit word, a duration bucket, a gate or tool decision, an error code) and a count. It has no free-text field, so a path, a prompt or source code cannot be written to it.
 - **See exactly what would be shared:** `purix telemetry show` prints the payload. It contains a random install id (not linked to your email or account), the client version, your operating system name, and the aggregated ledger rows.
 - **Reset or erase:** `purix telemetry reset` makes a new install id. `purix telemetry forget` turns telemetry off, deletes the ledger and resets the id.

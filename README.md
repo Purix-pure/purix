@@ -17,7 +17,7 @@ engine, the CLI, and an MCP server that exposes the same governance pipeline to
 other AI agents over stdio. It is licensed under Apache 2.0 — see [LICENSE](./LICENSE).
 
 The hosted API (billing, entitlements, team accounts) is closed-source and lives
-in a separate repository. Everything in this repo runs without a Purix account.
+in a separate repository. Everything in this repo runs without a Purix account except two Pro features: audit export (`purix audit-log trail` and the MCP audit export) and webhook notifications.
 Purix's own code sends requests through one file (`packages/core/src/platform/net.ts`),
 and every request there names one of five purposes: the model provider you choose,
 a webhook URL if you configure notifications, the Purix API if you run `purix login`,
@@ -240,7 +240,7 @@ be enforced by the server.
 
 ## Release status
 
-The version in this repository is **0.4.0-beta.6**. It goes to npm under the `beta` tag, and you install it with `@purix/cli@beta`. The three packages (`@purix/core`, `@purix/mcp-server`, `@purix/cli`) move together at one version number. What changed is in the [changelog](./docs/compliance/CHANGELOG.md), what is and is not covered is in [BETA_SCOPE.md](./BETA_SCOPE.md), and the node-version policy is in [docs/NODE_SUPPORT_POLICY.md](./docs/NODE_SUPPORT_POLICY.md).
+The version in this repository is **0.4.0-beta.7**. It goes to npm under the `beta` tag, and you install it with `@purix/cli@beta`. The three packages (`@purix/core`, `@purix/mcp-server`, `@purix/cli`) move together at one version number. What changed is in the [changelog](./docs/compliance/CHANGELOG.md), what is and is not covered is in [BETA_SCOPE.md](./BETA_SCOPE.md), and the node-version policy is in [docs/NODE_SUPPORT_POLICY.md](./docs/NODE_SUPPORT_POLICY.md).
 
 Scripts that read `--json` output or exit codes: [docs/OUTPUT_STABILITY.md](./docs/OUTPUT_STABILITY.md) says what you may depend on.
 

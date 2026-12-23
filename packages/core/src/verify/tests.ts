@@ -138,28 +138,43 @@ export function detectTestFramework(baseDir: string, testFiles: string[]): TestF
 // "skipped", "pending" and "todo". None of them is a pass or a failure (A6-1; research 06 section 1).
 const NOT_RUN_STATUSES = new Set(["pending", "skipped", "todo", "disabled"]);
 
-function parseAssertionResults(output: string): ParsedTest[] {
+// A file that declares no test is reported as failed too; assessTestReport already reads that as "no test ran".
+const DECLARES_NO_TEST = /No test suite found|must contain at least one test/;
+
+/**
+ * Vitest and Jest report a test file that fails to LOAD as a failed file with no tests. Left out, its tests vanished without a word
+ * while the other files passed. It is returned as a failing entry named after the file, as node:test does, so the baseline compare
+ * names it when it was already broken and blocks it when the change broke it.
+ */
+function parseAssertionResults(output: string, testFiles: string[] = []): ParsedTest[] {
   try {
     const data = JSON.parse(output);
     const results: ParsedTest[] = [];
+    const notLoaded: ParsedTest[] = [];
     for (const file of data.testResults || []) {
+      if (file.status === "failed" && !(file.assertionResults || []).length && !DECLARES_NO_TEST.test(String(file.message ?? ""))) {
+        const path = String(file.name ?? "").replace(/\\/g, "/");
+        const known = testFiles.find((f) => path === f.replace(/\\/g, "/") || path.endsWith(`/${f.replace(/\\/g, "/")}`));
+        notLoaded.push({ name: known ?? (path.split("/").pop() || "a test file"), passed: false });
+      }
       for (const ar of file.assertionResults || []) {
         const skipped = NOT_RUN_STATUSES.has(ar.status);
         results.push({ name: ar.fullName || ar.title, passed: ar.status === "passed", ...(skipped ? { skipped: true } : {}) });
       }
     }
-    return results;
+    // With no test reported at all there is nothing to set these beside: the run stays "unreported", which fails with the runner's words.
+    return results.length > 0 ? [...results, ...notLoaded] : results;
   } catch {
     return [];
   }
 }
 
-export function parseJestJson(output: string): ParsedTest[] {
-  return parseAssertionResults(output);
+export function parseJestJson(output: string, testFiles?: string[]): ParsedTest[] {
+  return parseAssertionResults(output, testFiles);
 }
 
-export function parseVitestJson(output: string): ParsedTest[] {
-  return parseAssertionResults(output);
+export function parseVitestJson(output: string, testFiles?: string[]): ParsedTest[] {
+  return parseAssertionResults(output, testFiles);
 }
 
 export function parseMochaJson(output: string): ParsedTest[] {
@@ -270,9 +285,9 @@ function frameworkArgs(framework: TestFramework, dir: string, reportFile?: strin
   return ["--test", `--test-reporter=${reporterSpecifier(ensureNodeTestReporter(dir))}`, "--test-reporter-destination=stdout"];
 }
 
-function parseFor(framework: TestFramework, stdout: string): ParsedTest[] {
-  if (framework === "jest") return parseJestJson(stdout);
-  if (framework === "vitest") return parseVitestJson(stdout);
+function parseFor(framework: TestFramework, stdout: string, testFiles: string[]): ParsedTest[] {
+  if (framework === "jest") return parseJestJson(stdout, testFiles);
+  if (framework === "vitest") return parseVitestJson(stdout, testFiles);
   if (framework === "mocha") return parseMochaJson(stdout);
   return parseReporterOutput(stdout);
 }
@@ -313,7 +328,7 @@ function compareWithBaseline(framework: TestFramework, names: string[], testFile
       const res = runIsolated([...runner.command, ...frameworkArgs(framework, copy.dir, report), ...baseFiles], { cwd: copy.dir, writableDir: copy.dir, extraReadOnlyBinds: binds });
       const reportOut = reportText(res.stdout, report);
       if (failureOfStoppedRun(res, `The ${framework} run on the unmodified code`)) break; // stopped: no report, so nothing is forgiven
-      const parsed = parseFor(framework, reportOut);
+      const parsed = parseFor(framework, reportOut, testFiles);
       for (const name of names) {
         const seen = parsed.find((t) => t.name === name);
         if (seen && !seen.passed && !seen.skipped) failedThere.add(name);
@@ -448,8 +463,8 @@ export function runTestsWithQuarantine(
   }
 
   let parsedTests: ParsedTest[];
-  if (framework === "jest") parsedTests = parseJestJson(reportOut);
-  else if (framework === "vitest") parsedTests = parseVitestJson(reportOut);
+  if (framework === "jest") parsedTests = parseJestJson(reportOut, testFiles);
+  else if (framework === "vitest") parsedTests = parseVitestJson(reportOut, testFiles);
   else if (framework === "mocha") parsedTests = parseMochaJson(reportOut);
   else parsedTests = parseReporterOutput(reportOut);
 
@@ -675,7 +690,7 @@ export function runMutantTests(testFiles: string[], baseDir: string, deadlineMs?
   const reportOut = reportText(res.stdout, report);
   if (res.stopped === "timeout") return done({ kind: "timeout" }, framework);
   if (res.stopped) return done({ kind: "errored", detail: `the run was stopped (${res.stopped})` }, framework);
-  const parsed = parseFor(framework, reportOut);
+  const parsed = parseFor(framework, reportOut, testFiles);
   const failing = parsed.filter((t) => !t.passed && !t.skipped).map((t) => t.name);
   // node:test reports a test file that fails to LOAD as a failing entry named after the file (measured, R3-E). That is a mutant that does
   // not run, not a test that noticed something, so it is never counted as caught.

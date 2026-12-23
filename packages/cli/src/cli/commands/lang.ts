@@ -110,7 +110,7 @@ export function registerLangCommands(program: Command) {
           continue;
         }
         const state = n.state === "installed" ? "installed" : n.state === "project-provided" ? "provided by your project" : `missing (purix tools install ${n.chosen.entry.id})`;
-        console.log(`  - ${n.need.capability}: ${n.chosen.entry.id}@${n.chosen.entry.version} ${state}`);
+        console.log(`  - ${n.need.capability}: ${broker.shownTool(n)} ${state}`);
       }
     });
 

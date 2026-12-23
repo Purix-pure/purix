@@ -8,6 +8,17 @@ same version number.
 
 ## [Unreleased]
 
+## [0.4.0-beta.7]
+
+### Fixed (found on a real project, 2026-12-23)
+
+- **MCP changes could not be applied.** `purix mcp-serve` released the project lock as soon as it had connected, so every commit made through MCP was refused ("This process no longer holds the repository lock"). Reproduced on the published `0.4.0-beta.6`. The server now takes the lock for each tool call that writes, and holds nothing between calls, so `purix approve` and other commands run beside it.
+- A Vitest or Jest test file that failed to load was left out of the result without a word while the other files passed. It is now a failing entry named after the file: named as already failing when it failed before the change, and refused when the change broke it.
+- `purix tools plan`, `purix lang status`, `purix tools search` and the MCP tool plan showed the catalog's version for a tool the project provides. They show the project's installed version.
+- The refusal for an edit to a file outside the component no longer says to "link" it; there is no command that does.
+- README: "runs without a Purix account" now names the two Pro features.
+- Version sentences in `docs/WINDOWS.md` and `docs/real-client-runs/README.md` are now covered by `scripts/sync-versions.mjs`.
+
 ### Fixed (dependency audit, 2026-12-21)
 
 - The Python dependency audit (`pip-audit`) now runs on Linux with bubblewrap. It was started with the network removed, so it could not reach the OSV service, printed no report, and Purix correctly said "scan did not run", which meant no Python audit at all there. That one step is now run with the network allowed (`allowNetwork`); no other step is. Files stay confined as before: the project is read-only, one folder is writable, and the only extra mounts are the read-only name-lookup and certificate files (`/etc/resolv.conf`, `/etc/hosts`, `/etc/nsswitch.conf`, `/etc/ssl`, `/etc/ca-certificates`, `/etc/pki`). Such a run reports isolation `filesystem-only`, not `network-namespace`. Checked on Linux with real bubblewrap (network reached, home folder and `/etc/passwd` not visible, writes outside the project refused) and with unit tests that use a fake bubblewrap. The macOS profile for the same option is written but not run on macOS.

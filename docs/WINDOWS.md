@@ -8,7 +8,7 @@ Evidence levels are the four used in the claims register: ran on Linux with a fa
 
 | What | Evidence level | Where it is recorded |
 |---|---|---|
-| OpenCode with Purix connected and its hook installed, one run, on win32-x64 on 2026-11-03. The hook ran, a governed edit was blocked, an ungoverned edit was allowed, the hook config was untouched, and `purix check` passed (17 hook calls). | Ran against a real tool, but on Purix 0.4.0-beta.0. The current version is 0.4.0-beta.5, so none of the code written since has run on Windows. | `docs/client-runs.json` |
+| OpenCode with Purix connected and its hook installed, one run, on win32-x64 on 2026-11-03. The hook ran, a governed edit was blocked, an ungoverned edit was allowed, the hook config was untouched, and `purix check` passed (17 hook calls). | Ran against a real tool, but on Purix 0.4.0-beta.0. The current version is 0.4.0-beta.7, and no agent run on Windows is recorded for any code written since. | `docs/client-runs.json` |
 | `scripts/windows-test.ps1` (launchers, CRLF, BOM, locked files, a killed server, secret file permissions). A full pass was reported on 2026-10-07. | Not run in this repository's records: there is no log in the repository, and the pass predates rounds 1 to 7. | `docs/TESTING-PLAN.md`, row 4.1 |
 | The CI jobs for `windows-2022` and `windows-latest` | Not run as a gate. Both jobs have `continue-on-error: true`, so a failure does not stop a release. | `.github/workflows/ci.yml` |
 

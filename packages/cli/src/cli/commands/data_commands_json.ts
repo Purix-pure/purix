@@ -58,9 +58,9 @@ export async function lockWrittenJson(file: string, components: number, files: n
 }
 
 type ToolsToolNeed = { capability: string; state: string; tool: { id: string; version: string } | null; note: string | null };
-type PlanNeed = { need: { capability: string; language?: string }; state: string; chosen: { entry: { id: string; version: string }; reasons: string[] } | null; candidates: { entry: { id: string } }[]; note?: string };
+type PlanNeed = { need: { capability: string; language?: string }; state: string; chosen: { entry: { id: string; version: string }; reasons: string[] } | null; candidates: { entry: { id: string } }[]; note?: string; projectVersion?: string | null };
 
-const toolNeed = (n: PlanNeed): ToolsToolNeed => ({ capability: n.need.capability, state: n.state, tool: n.chosen ? { id: n.chosen.entry.id, version: n.chosen.entry.version } : null, note: n.note ?? null });
+const toolNeed = (n: PlanNeed): ToolsToolNeed => ({ capability: n.need.capability, state: n.state, tool: n.chosen ? { id: n.chosen.entry.id, version: n.state === "project-provided" ? n.projectVersion ?? "unknown" : n.chosen.entry.version } : null, note: n.note ?? null });
 
 export async function langListJson(rows: { id: string; minSupportedVersion: string; entitled: boolean; tier: string; needed: number; missing: number }[]): Promise<void> {
   await emitJson(LangListDoc, "purix.lang.list", 0, { languages: rows.map((r) => ({ id: r.id, minSupportedVersion: r.minSupportedVersion, entitled: r.entitled, tier: r.tier, tools: { needed: r.needed, missing: r.missing } })) });

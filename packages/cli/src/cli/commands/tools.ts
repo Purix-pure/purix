@@ -93,7 +93,7 @@ export function registerToolsCommands(program: Command) {
           const id = n.chosen.entry.id;
           const state =
             n.state === "installed" ? "installed" : n.state === "project-provided" ? "project provides its own" : `missing — run: purix tools install ${id}`;
-          console.log(`  ${label} ${id}@${n.chosen.entry.version} — ${state}`);
+          console.log(`  ${label} ${broker.shownTool(n)} — ${state}`);
           console.log(`  ${" ".repeat(10)} why: ${n.chosen.reasons.join("; ")}`);
           const others = n.candidates.slice(1).map((c) => c.entry.id);
           if (others.length > 0) console.log(`  ${" ".repeat(10)} also available: ${others.join(", ")}`);

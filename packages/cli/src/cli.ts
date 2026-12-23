@@ -630,7 +630,7 @@ function createBaseProgram(): Command {
     // this hook never fires for those. Same bug class as the ts-morph
     // fix, just at the top of this file instead of inside a command
     // module.
-    const [{ reconcilePendingOperations }, { acquireRepoLock }, { startScheduler }] = await Promise.all([
+    const [{ reconcilePendingOperations }, { acquireRepoLock, releaseRepoLock }, { startScheduler }] = await Promise.all([
       import("@purix/core/state/reconcile"),
       import("@purix/core/state/repo_lock"),
       import("@purix/core/state/scheduler"),
@@ -641,8 +641,17 @@ function createBaseProgram(): Command {
     // The lock first, then reconcile: reconciling rolls back or completes whatever the journal says is unfinished, which is
     // only safe once no other process can be the one finishing it (research 11). A busy lock refuses this command before it
     // has touched anything.
-    acquireRepoLock();
-    if (storeExists()) await reconcilePendingOperations();
+    const isServer = commandPath(actionCommand) === "mcp-serve";
+    try {
+      acquireRepoLock();
+      if (storeExists()) await reconcilePendingOperations();
+    } catch (err) {
+      // A server still starts when another writer holds the lock: each of its writing tool calls takes the lock itself.
+      if (!isServer) throw err;
+      console.error(`[purix-mcp] ${err instanceof Error ? err.message : String(err)}`);
+    }
+    // The server holds nothing between tool calls, so `purix approve` and other commands can run beside it.
+    if (isServer) releaseRepoLock();
     // Only announce the scheduler starting for the one genuinely long-lived
     // command (mcp-serve stays up and actually reaches later polls). Every
     // other command here is a one-shot process that starts the scheduler
@@ -659,7 +668,8 @@ function createBaseProgram(): Command {
     await listProjectAfter(actionCommand);
     await recordCommandRun(actionCommand, 0);
     await syncSavingsAfter(actionCommand);
-    if (isReadOnlyCommand(actionCommand)) return;
+    // mcp-serve reaches this as soon as it has connected, while it is still serving: a tool call may be holding the lock now.
+    if (isReadOnlyCommand(actionCommand) || commandPath(actionCommand) === "mcp-serve") return;
     const { releaseRepoLock } = await import("@purix/core/state/repo_lock");
     releaseRepoLock();
   });

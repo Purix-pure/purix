@@ -27,7 +27,7 @@ export function planDeletions(input: DeletionPlanInput): DeletionPlan {
   if (foreign.length > 0) {
     return {
       ok: false,
-      reason: `this diff deletes file(s) this component does not track: ${foreign.join(", ")}. Link the right component first; Purix does not guess which component owns a file it removes.`,
+      reason: `this diff deletes file(s) this component does not track: ${foreign.join(", ")}. Purix does not guess which component owns a file it removes: delete it through the component that tracks it.`,
     };
   }
 

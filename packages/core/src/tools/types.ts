@@ -104,6 +104,8 @@ export interface PlannedNeed {
   chosen: Candidate | null;
   candidates: Candidate[];
   note?: string;
+  /** For a project-provided tool: the version installed in the project, or null when it cannot be read. Never the catalog's pin. */
+  projectVersion?: string | null;
 }
 
 export interface PlanResult {
