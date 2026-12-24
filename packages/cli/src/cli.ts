@@ -355,6 +355,12 @@ const READ_ONLY_COMMANDS = new Set([
   "git-hooks uninstall",
   "git-hooks status",
   "panel",
+  // These four only report: the hook settings files, the hook canary (itself the read-only `hook` command), waivers and
+  // migration records. Before, each took the repository lock and ran reconcile, so a busy lock made them exit 1.
+  "hooks status",
+  "hooks doctor",
+  "waive list",
+  "migration list",
 ]);
 
 /**

@@ -10,6 +10,10 @@ same version number.
 
 ## [0.4.0-beta.7]
 
+### Fixed (found by the CI run of 2026-12-23)
+- A writer to `.purix/config.json` now waits up to 10 seconds for the lock. Two writers at once could time out on a slow disk (seen on a Windows runner).
+- `hooks status`, `hooks doctor`, `waive list` and `migration list` no longer take the repository lock or run reconcile. A busy lock no longer stops them, and they do less work.
+
 ### Fixed (found on a real project, 2026-12-23)
 
 - **MCP changes could not be applied.** `purix mcp-serve` released the project lock as soon as it had connected, so every commit made through MCP was refused ("This process no longer holds the repository lock"). Reproduced on the published `0.4.0-beta.6`. The server now takes the lock for each tool call that writes, and holds nothing between calls, so `purix approve` and other commands run beside it.

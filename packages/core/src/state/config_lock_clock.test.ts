@@ -32,8 +32,7 @@ describe("config lock: a lock stamped in the future (clock stepped back)", () =>
   it("a freshly made lock with no holder yet is still left alone (a small lead is ordinary clock noise)", () => {
     const lock = join(dir, "config.lock");
     mkdirSync(lock);
-    // A minute ahead: well inside the 5-minute skew allowance, and far enough that the 100 waits (about 2 s of sleeping, 6 s on a slow
-    // runner) cannot run the clock past the 5 s "no holder" age limit. At 1 s ahead the lock was stolen after 6 s on a slow macOS runner.
+    // A minute ahead: well inside the 5-minute skew allowance, and far enough that the 10 s wait cannot run the clock past the 5 s "no holder" age limit. At 1 s ahead the lock was stolen after 6 s on a slow macOS runner.
     const slightlyAhead = new Date(Date.now() + 60_000);
     utimesSync(lock, slightlyAhead, slightlyAhead);
     const store = createConfigStoreInDir(dir);

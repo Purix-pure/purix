@@ -37,7 +37,10 @@ function lockPath(stateDir: string): string {
   return join(stateDir, "config.lock");
 }
 
-const CONFIG_LOCK_RETRIES = 100;
+// How long a writer waits for the lock. A time limit, not a number of attempts: a writer that releases and takes the lock again
+// at once can keep a sleeping waiter out for its whole run, and on a slow disk that outlasted the former 100 attempts (seen on a
+// Windows CI runner). The random part of the delay stops the waiter from polling in step with the holder.
+const CONFIG_LOCK_WAIT_MS = 10_000;
 const CONFIG_LOCK_RETRY_DELAY_MS = 20;
 // BUG FIX (found via 1-in-20 flaky failures in an external concurrent-write
 // audit script, cross-checked against this file): this used to be a single
@@ -184,7 +187,8 @@ function acquireConfigLock(stateDir: string): void {
   const dir = dirname(configPath(stateDir));
   if (!existsSync(dir)) mkdirSync(dir, { recursive: true });
   const lock = lockPath(stateDir);
-  for (let attempt = 0; attempt < CONFIG_LOCK_RETRIES; attempt++) {
+  const deadline = performance.now() + CONFIG_LOCK_WAIT_MS;
+  while (performance.now() < deadline) {
     try {
       mkdirSync(lock);
       // Record who holds it, so a future waiter can check liveness
@@ -208,7 +212,7 @@ function acquireConfigLock(stateDir: string): void {
       } catch {
         continue; // lock vanished between mkdir and stat — holder released it
       }
-      waitSync(CONFIG_LOCK_RETRY_DELAY_MS);
+      waitSync(1 + Math.random() * CONFIG_LOCK_RETRY_DELAY_MS);
     }
   }
   throw new Error(
