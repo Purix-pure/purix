@@ -149,7 +149,7 @@ Things that must hold when something goes wrong or someone tries to get around P
 | ID | Test | What it checks | How | Status |
 | --- | --- | --- | --- | --- |
 | 4.1 | Windows real machine | Launchers, CRLF, BOM, locked files, killed server, secret file permissions | `scripts/windows-test.ps1` (a stage of the runner on Windows). Run it again after today's changes; the last full Windows pass you told me about was 2026-10-07 | Built |
-| 4.2 | Whole runner on Windows and macOS | Everything in Step 1 on each OS | The `os-smoke` job in `ci.yml` (windows-2022, windows-latest, macos-15, macos-latest). It runs the new speed stages too, with budgets scaled by machine speed | Built, updated by the runner change |
+| 4.2 | Whole runner on Windows and macOS | Everything in Step 1 on each OS | The `os-smoke` job in `ci.yml` (windows-2022, windows-latest, macos-15-intel, macos-latest). It runs the new speed stages too, with budgets scaled by machine speed | Built, updated by the runner change |
 | 4.3 | Node matrix | Node 22.13.0 (the declared floor), 24 and latest | The `validate` job in `ci.yml` | Built |
 | 4.4 | Make 4.2 required | Today it is allowed to fail. The CI file says to make it required after three green runs in a row on every image | Your decision when the three runs exist | Rule exists |
 | 4.5 | Isolation matrix | Result with and without a sandbox tool; the result must say `isolation: none` when there is none | Built in parts; real-tool run on macOS and Windows still to do | Partly built |

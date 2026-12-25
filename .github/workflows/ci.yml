@@ -95,6 +95,8 @@ jobs:
   # Images: GitHub moved windows-latest to Visual Studio 2026 (June 2026) and is moving macos-latest from macOS 15 to macOS 26
   # (github.blog changelog 2026-05-14). Each OS therefore runs one pinned older image and `-latest`, so a red result can be told
   # apart: red on both = our code; red only on the newer image = the runner moved.
+  # macOS 15 runs on the Intel image (2026-12-25): jobs for the arm64 `macos-15` label were cancelled after 15 minutes without
+  # getting a runner. So the pair differs in processor as well as macOS version: read a red result on one of them with that in mind.
   # continue-on-error is deliberate and temporary: it records results without blocking releases. Remove it (make the jobs required)
   # after THREE green runs in a row on every image listed here (C-23).
   os-smoke:
@@ -105,7 +107,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2022, windows-latest, macos-15, macos-latest]
+        os: [windows-2022, windows-latest, macos-15-intel, macos-latest]
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: pnpm/setup@5d160c5bc68a09337ad0d5654e237e03253b5879 # v1
