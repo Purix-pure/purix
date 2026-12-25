@@ -42,6 +42,10 @@ const isWin = process.platform === "win32";
 const bp = (p) => p.replace(/\\/g, "/");
 const WIN_KEEP = ["systemroot", "windir", "temp", "tmp", "comspec", "userprofile", "homedrive", "homepath", "programdata"];
 
+// No startup files, as on the runner (GitHub starts bash with --noprofile --norc). Without this, bash on macOS reads ~/.bashrc even for `-c`
+// when its input is a socket, which is how Node connects it, and a PATH set there puts the real pnpm ahead of the stub.
+const NO_RC = ["--noprofile", "--norc"];
+
 function bashCandidates() {
   const out = [];
   if (process.env.PURIX_TEST_BASH) out.push(process.env.PURIX_TEST_BASH);
@@ -57,7 +61,7 @@ function bashCandidates() {
 function findBash() {
   for (const c of bashCandidates()) {
     if (c !== "bash" && !existsSync(c)) continue;
-    const r = spawnSync(c, ["-c", "echo ok"], { encoding: "utf8", env: cleanEnv({}, [], c) });
+    const r = spawnSync(c, [...NO_RC, "-c", "echo ok"], { encoding: "utf8", env: cleanEnv({}, [], c) });
     if (r.status === 0 && r.stdout.trim() === "ok") return c;
   }
   return null;
@@ -81,7 +85,7 @@ const skipBash = BASH ? false : "no usable bash found (on Windows install Git fo
 /** What went wrong with a spawn, for an assertion message: the spawn error first, because a bash that never started has no output at all. */
 const why = (r) => `${r.error ? `spawn error: ${r.error.message}\n` : ""}${r.signal ? `signal ${r.signal}\n` : ""}${r.stderr ?? ""}${r.stdout ?? ""}`;
 
-const sh = (script, env, cwd) => spawnSync(BASH, ["-e", "-c", script], { env: cleanEnv(env), cwd, encoding: "utf8" });
+const sh = (script, env, cwd) => spawnSync(BASH, [...NO_RC, "-e", "-c", script], { env: cleanEnv(env), cwd, encoding: "utf8" });
 
 describe("structure", () => {
   it("has a weekly schedule and an on-demand trigger", () => {
@@ -235,7 +239,7 @@ mkdir -p .eval && : > .eval/l2-live.jsonl && : > .eval/l2-live.md
   const baseEnv = { ...cleanEnv({}, [bin]), EXPECT_KEY: KEY, GITHUB_STEP_SUMMARY: bp(join(dir, "summary.md")) };
 
   it("hands the key to the eval only under the provider's variable name, never in arguments, and drops the secret variable", () => {
-    const r = spawnSync(BASH, ["-e", "-c", stepScript("Live run")], {
+    const r = spawnSync(BASH, [...NO_RC, "-e", "-c", stepScript("Live run")], {
       cwd: work,
       encoding: "utf8",
       env: { ...baseEnv, CEILING: "7.5", PROVIDER: "anthropic", KEY_ENV_VAR: "ANTHROPIC_API_KEY", TRIALS: "3", L2_SECRET: KEY },
@@ -253,11 +257,11 @@ mkdir -p .eval && : > .eval/l2-live.jsonl && : > .eval/l2-live.md
     const env = { ...baseEnv, CEILING: "7.5", PROVIDER: "anthropic", KEY_ENV_VAR: "ANTHROPIC_API_KEY", TRIALS: "3", L2_SECRET: KEY };
     rmSync(stubLog, { force: true });
     const cfg = "haiku:PURIX_ANTHROPIC_MODEL_LOW=m-1,PURIX_TIER_REPAIR=low";
-    const r = spawnSync(BASH, ["-e", "-c", stepScript("Live run")], { cwd: work, encoding: "utf8", env: { ...env, L2_CONFIG: cfg } });
+    const r = spawnSync(BASH, [...NO_RC, "-e", "-c", stepScript("Live run")], { cwd: work, encoding: "utf8", env: { ...env, L2_CONFIG: cfg } });
     assert.equal(r.status, 0, why(r));
     assert.ok(readFileSync(stubLog, "utf8").includes(`--config ${cfg} --out`));
     rmSync(stubLog, { force: true });
-    const r2 = spawnSync(BASH, ["-e", "-c", stepScript("Live run")], { cwd: work, encoding: "utf8", env: { ...env, L2_CONFIG: "" } });
+    const r2 = spawnSync(BASH, [...NO_RC, "-e", "-c", stepScript("Live run")], { cwd: work, encoding: "utf8", env: { ...env, L2_CONFIG: "" } });
     assert.equal(r2.status, 0, why(r2));
     assert.ok(!readFileSync(stubLog, "utf8").includes("--config"));
   });
@@ -272,7 +276,7 @@ mkdir -p .eval && : > .eval/l2-live.jsonl && : > .eval/l2-live.md
   const rec = (caseId, passed) => JSON.stringify({ schema: "purix.eval.l2.record", version: 1, caseId, kind: "classify", set: "regression", config: "default", trial: 1, passed });
   const file = (n, passes) => Array.from({ length: n }, (_, i) => rec(`c${i % 10}`, i < passes)).join("\n") + "\n";
   const compareStep = stepScript("Compare the regression set with the baseline");
-  const runCompare = (allow) => spawnSync(BASH, ["-c", compareStep], { cwd: work, encoding: "utf8", env: { ...baseEnv, ALLOW_NO_BASELINE: allow } });
+  const runCompare = (allow) => spawnSync(BASH, [...NO_RC, "-c", compareStep], { cwd: work, encoding: "utf8", env: { ...baseEnv, ALLOW_NO_BASELINE: allow } });
 
   it("compare step: no baseline fails, unless explicitly allowed", () => {
     rmSync(join(work, "eval/l2-baseline.jsonl"), { force: true });
