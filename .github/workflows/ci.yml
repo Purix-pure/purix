@@ -27,7 +27,7 @@ jobs:
       matrix:
         node: ['22.13.0', '24', 'latest']
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       # pnpm/action-setup only supports pnpm v10 and older. pnpm's own docs
       # (as of pnpm 11) point installers at the successor action, pnpm/setup,
       # for v11+ — using the old action here would either fail outright or
@@ -40,7 +40,7 @@ jobs:
           version: 12.29.0
           # pnpm/setup would otherwise run its own `pnpm install` here, before setup-node, on the runner's default Node. The next steps install explicitly.
           install: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: ${{ matrix.node }}
           cache: 'pnpm'
@@ -56,7 +56,7 @@ jobs:
         run: node scripts/purix-04-run-all.mjs --skip conformance,release,windows,network
       - name: Keep the stage logs
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: test-logs-validate-node-${{ matrix.node }}
           path: .test-logs
@@ -67,13 +67,13 @@ jobs:
   conformance:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: pnpm/setup@5d160c5bc68a09337ad0d5654e237e03253b5879 # v1
         with:
           version: 12.29.0
           # pnpm/setup would otherwise run its own `pnpm install` here, before setup-node, on the runner's default Node. The next steps install explicitly.
           install: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24'
           cache: 'pnpm'
@@ -83,7 +83,7 @@ jobs:
         run: node scripts/hide-sandbox-tools.mjs pnpm exec tsx packages/core/src/language/conformance/run.ts
       - name: Upload Parity Report Artifact
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: language-parity-report
           path: language-parity-report.json
@@ -95,8 +95,9 @@ jobs:
   # Images: GitHub moved windows-latest to Visual Studio 2026 (June 2026) and is moving macos-latest from macOS 15 to macOS 26
   # (github.blog changelog 2026-05-14). Each OS therefore runs one pinned older image and `-latest`, so a red result can be told
   # apart: red on both = our code; red only on the newer image = the runner moved.
-  # macOS 15 runs on the Intel image (2026-12-25): jobs for the arm64 `macos-15` label were cancelled after 15 minutes without
-  # getting a runner. So the pair differs in processor as well as macOS version: read a red result on one of them with that in mind.
+  # Both macOS entries are Intel images (2026-12-26): jobs for the arm64 labels (`macos-15`, then `macos-latest`) were cancelled
+  # after 15 minutes without getting a runner. Apple silicon is therefore NOT tested here. Put an arm64 label back when
+  # GitHub assigns those runners again.
   # continue-on-error is deliberate and temporary: it records results without blocking releases. Remove it (make the jobs required)
   # after THREE green runs in a row on every image listed here (C-23).
   os-smoke:
@@ -107,9 +108,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2022, windows-latest, macos-15-intel, macos-latest]
+        os: [windows-2022, windows-latest, macos-15-intel, macos-26-intel]
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: pnpm/setup@5d160c5bc68a09337ad0d5654e237e03253b5879 # v1
         if: ${{ !(runner.os == 'macOS' && runner.arch == 'X64') }}
         with:
@@ -120,7 +121,7 @@ jobs:
       - name: Install pnpm (Intel macOS)
         if: ${{ runner.os == 'macOS' && runner.arch == 'X64' }}
         run: npm install -g pnpm@12.29.0
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24'
           cache: 'pnpm'
@@ -130,7 +131,7 @@ jobs:
         run: node scripts/purix-04-run-all.mjs --skip network
       - name: Keep the stage logs
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
           name: test-logs-${{ matrix.os }}
           path: .test-logs
@@ -143,13 +144,13 @@ jobs:
   network-audit:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: pnpm/setup@5d160c5bc68a09337ad0d5654e237e03253b5879 # v1
         with:
           version: 12.29.0
           # pnpm/setup would otherwise run its own `pnpm install` here, before setup-node, on the runner's default Node. The next steps install explicitly.
           install: false
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24'
           cache: 'pnpm'

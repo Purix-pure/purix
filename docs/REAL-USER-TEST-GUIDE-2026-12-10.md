@@ -146,7 +146,7 @@ Push the branch, not `main`. `ci.yml` runs on every pull request, on pushes to `
 | `validate` (Node 22.13.0, 24, latest) | `purix-04-run-all.mjs --skip conformance,release,windows,network` | All three green. A red on 22.13.0 only is a floor bug |
 | `conformance` | TypeScript and Python parity suite; uploads `language-parity-report.json` | Green |
 | `network-audit` | The dependency audit must detect a known vulnerable package | Green |
-| `os-smoke` (windows-2022, windows-latest, macos-15-intel, macos-latest) | The whole runner, including release-only and Windows stages | **Allowed to fail on purpose** (`continue-on-error`). Record each image's result. The CI file says to make it required after three green runs in a row on every image |
+| `os-smoke` (windows-2022, windows-latest, macos-15-intel, macos-26-intel) | The whole runner, including release-only and Windows stages | **Allowed to fail on purpose** (`continue-on-error`). Record each image's result. The CI file says to make it required after three green runs in a row on every image |
 
 Download the `test-logs-*` artifacts of any red job. If `windows-2022` and `windows-latest` both fail, it is Purix; if only the newer image fails, the runner moved.
 
