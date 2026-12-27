@@ -114,6 +114,7 @@ const STAGES = [
   { group: "gates", name: "tool-boundary-check", kind: "tools install only through the broker (ADR-060), plus the checker's own tests", cmd: "pnpm run tool-boundary-check && pnpm run tool-boundary-check:test", min: 5 },
   { group: "gates", name: "artifact-check", kind: "no build junk committed", cmd: "pnpm run artifact-check", min: 5 },
   { group: "gates", name: "version-check", kind: "release version and tool pins agree everywhere they are written (scripts/sync-versions.mjs)", cmd: "pnpm run version-check", min: 1 },
+  { group: "gates", name: "exposure-quotes", kind: "every line reference quoted in docs/MCP_RESULT_EXPOSURE.md is still on that line (publish.yml runs this too)", cmd: "pnpm run exposure-quotes:check", min: 1 },
   { group: "gates", name: "version-check-tests", kind: "the version bump tool (scripts/sync-versions.mjs): sites, changelog roll, downgrade guard, stale scan, on a temporary copy", cmd: "pnpm run version-check:test", min: 10 },
   { group: "gates", name: "registry-check-tests", kind: "the npm registry pre/post-publish check logic (scripts/check-registry.mjs), offline", cmd: "pnpm run registry-check:test", min: 1 },
   { group: "gates", name: "claim-ledger", kind: "every ledgered public sentence still exists with its evidence; no banned phrase; unmapped claim-shaped README sentences do not grow", cmd: "node scripts/check-claims.mjs", min: 5 },
