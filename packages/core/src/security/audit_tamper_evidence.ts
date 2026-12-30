@@ -5,6 +5,7 @@ import { existsSync, readFileSync, unlinkSync } from "node:fs";
 import { join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { withImmediateTx } from "../platform/sqlite_tx.js";
+import { withSqliteRetry } from "../llm/sqlite_retry.js";
 import { writeJsonAtomic } from "../platform/atomic_write.js";
 import { resolveSharedStateDir } from "../state/git_common_dir.js";
 
@@ -83,12 +84,15 @@ function appendInTransaction(payloadStr: string): TamperEvidenceRecord {
  * Appends one record. Read-last-hash and insert are one transaction, so concurrent writers (other processes, the MCP server and a
  * CLI command) queue instead of both extending the same record (research 08: 4 writers x 200 appends forked the chain in 5 of 5
  * runs and verify then called it tampering). After the commit the head is written to the receipt file (see below).
+ * SQLite's busy wait does not queue writers fairly: one can be kept out past the 5 s timeout while others take the lock again and
+ * again (seen on a Windows CI runner, 4 writers). So a busy append is tried again; a refused BEGIN has written nothing.
  */
 export function appendAuditRecord(payload: object): TamperEvidenceRecord {
-  ensureTable();
-  const raw = getRawDb();
   const payloadStr = JSON.stringify(payload);
-  const { value, joined } = inWriteTransaction(raw, () => appendInTransaction(payloadStr));
+  const { value, joined } = withSqliteRetry(() => {
+    ensureTable();
+    return inWriteTransaction(getRawDb(), () => appendInTransaction(payloadStr));
+  }, "audit_chain_append");
   // Inside a caller's transaction the record is not durable yet, and a receipt for a record that is then rolled back would read
   // as a cut tail. The next top-level append writes the receipt for everything before it.
   if (!joined) writeAuditReceiptFromDb();

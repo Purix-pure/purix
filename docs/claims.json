@@ -4313,7 +4313,7 @@
         "evidence": [
           {
             "file": "packages/core/src/security/audit_tamper_evidence.ts",
-            "contains": "inWriteTransaction(raw, () => appendInTransaction(payloadStr))"
+            "contains": "inWriteTransaction(getRawDb(), () => appendInTransaction(payloadStr))"
           },
           {
             "file": "packages/core/src/security/audit_tamper_evidence.ts",
@@ -4321,7 +4321,7 @@
           },
           {
             "file": "packages/core/src/security/audit_chain_concurrency.test.ts",
-            "contains": "spawn(cmd!, [...pre, worker, dir, String(count), label], { stdio: \"ignore\" })"
+            "contains": "spawn(cmd!, [...pre, worker, dir, String(count), label], { stdio: [\"ignore\", \"ignore\", \"pipe\"] })"
           },
           {
             "file": "packages/core/src/security/audit_chain_concurrency.test.ts",

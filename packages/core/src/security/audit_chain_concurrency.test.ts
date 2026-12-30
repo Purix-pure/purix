@@ -12,11 +12,14 @@ import { safeRmSync } from "../platform/fs_retry.js";
 
 const worker = join(import.meta.dirname, "audit_chain_worker.ts");
 
-function runWorker(dir: string, count: number, label: string): Promise<number | null> {
+// Resolves to "" for a clean exit, else the exit code and what the worker wrote to stderr, so a failure says why.
+function runWorker(dir: string, count: number, label: string): Promise<string> {
   const [cmd, ...pre] = resolveTsxCommand();
   return new Promise((resolve) => {
-    const child = spawn(cmd!, [...pre, worker, dir, String(count), label], { stdio: "ignore" });
-    child.on("exit", (code) => resolve(code));
+    const child = spawn(cmd!, [...pre, worker, dir, String(count), label], { stdio: ["ignore", "ignore", "pipe"] });
+    let err = "";
+    child.stderr!.on("data", (d) => (err += d));
+    child.on("close", (code) => resolve(code === 0 ? "" : `exit ${code}: ${err.slice(-1500)}`));
   });
 }
 
@@ -49,11 +52,27 @@ describe("audit chain under concurrent writers", () => {
     appendAuditRecord({ seed: true });
     closeDb();
     const codes = await Promise.all(["a", "b", "c", "d"].map((w) => runWorker(dir, 60, w)));
-    expect(codes).toEqual([0, 0, 0, 0]);
+    expect(codes).toEqual(["", "", "", ""]);
     const { rows } = readAuditChain();
     expect(rows.length).toBe(241);
     expect(forkPoints(rows)).toBe(0);
     expect(verifyAuditChain().valid).toBe(true);
+  });
+
+  it("an append waits out a write lock held longer than SQLite's 5 s busy wait", async () => {
+    appendAuditRecord({ seed: true });
+    closeDb();
+    // Another process takes the write lock for 6.5 s. appendAuditRecord blocks this thread, so it cannot be released from here.
+    const script = `const { DatabaseSync } = require("node:sqlite"); const db = new DatabaseSync(process.argv[1]); db.exec("BEGIN IMMEDIATE"); process.stdout.write("held"); setTimeout(() => db.exec("COMMIT"), 6500);`;
+    const holder = spawn(process.execPath, ["-e", script, join(dir, ".purix", "manifest.db")], { stdio: ["ignore", "pipe", "inherit"] });
+    try {
+      await new Promise((resolve) => holder.stdout.once("data", resolve));
+      appendAuditRecord({ after: "lock" });
+      expect(readAuditChain().rows.length).toBe(2);
+      expect(verifyAuditChain().valid).toBe(true);
+    } finally {
+      holder.kill();
+    }
   });
 
   it("the store refuses two records on one predecessor (UNIQUE prev_hash)", async () => {

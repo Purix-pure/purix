@@ -69,7 +69,7 @@ export function withSqliteRetry<T>(fn: () => T, label: string, maxAttempts = 5):
       if (!isRetryableSqliteError(err)) throw err;
       if (attempt === maxAttempts) throw new SqliteRetryExhaustedError(label, maxAttempts, err);
       const waitMs = 50 * 2 ** (attempt - 1);
-      console.log(`  [${label}] retryable SQLite contention — retrying in ${waitMs}ms (attempt ${attempt}/${maxAttempts})`);
+      console.error(`  [${label}] retryable SQLite contention — retrying in ${waitMs}ms (attempt ${attempt}/${maxAttempts})`);
       sleepSync(waitMs);
     }
   }

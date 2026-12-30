@@ -10,6 +10,10 @@ same version number.
 
 ## [0.4.0-beta.7]
 
+### Fixed (found by the CI run of 2026-12-27)
+- An audit record is no longer lost when another writer keeps the database locked past SQLite's 5 second wait: the append is tried again. On a Windows runner one of four concurrent writers crashed.
+- The database retry notice is printed to stderr, not stdout.
+
 ### Fixed (found by the CI run of 2026-12-23)
 - A writer to `.purix/config.json` now waits up to 10 seconds for the lock. Two writers at once could time out on a slow disk (seen on a Windows runner).
 - `hooks status`, `hooks doctor`, `waive list` and `migration list` no longer take the repository lock or run reconcile. A busy lock no longer stops them, and they do less work.
