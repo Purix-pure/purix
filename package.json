@@ -37,6 +37,7 @@
     "tool-boundary-check:test": "node --import tsx --test scripts/check-tool-boundary.test.ts",
     "artifact-check": "node --import tsx scripts/check-no-toolchain-artifacts.ts",
     "version-check": "node scripts/sync-versions.mjs --check",
+    "hooks:install": "git config core.hooksPath .githooks",
     "exposure-quotes:check": "node scripts/spikes/check-exposure-quotes.mjs",
     "e2e-corpus": "node scripts/e2e-corpus.mjs run",
     "e2e-corpus:test": "node --import tsx --test scripts/e2e-corpus.test.ts",

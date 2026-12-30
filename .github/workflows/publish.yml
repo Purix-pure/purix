@@ -29,98 +29,30 @@ on:
         default: false
         type: boolean
 
+# No job may write to the repository. Only the publish job can ask GitHub for an identity token.
 permissions:
   contents: read
-  id-token: write   # required for OIDC trusted publishing
 
+# Two publish runs at once would race each other to npm.
+concurrency:
+  group: npm-publish
+  cancel-in-progress: false
+
+# preflight (seconds): is this version publishable at all?
+#   -> ci: the whole of ci.yml on the commit being released, including Windows
+#   -> build: pack once, then check those exact files
+#   -> publish: send those files to npm. This job installs no dependencies, so no third-party code runs next to the publish identity.
 jobs:
-  publish:
+  preflight:
     if: ${{ !inputs.debug_oidc_only }}
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.dist_tag.outputs.tag }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-
-      # pnpm/action-setup only supports pnpm v10 and older — see the same
-      # note in ci.yml. Using it here would break the release pipeline
-      # specifically, which is the one workflow with zero room for a silent
-      # failure (it publishes to the real npm registry on a tag push).
-      - uses: pnpm/setup@5d160c5bc68a09337ad0d5654e237e03253b5879 # v1
-        with:
-          version: 12.29.0
-          # pnpm/setup would otherwise run its own `pnpm install` here, before setup-node, on the runner's default Node. The next steps install explicitly.
-          install: false
-
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: '24'
-          cache: 'pnpm'
-
-      # setup-node's registry-url option writes a user-level .npmrc (in $RUNNER_TEMP, not
-      # the repo) containing "_authToken=${NODE_AUTH_TOKEN}" and "always-auth=true", and
-      # exports a placeholder NODE_AUTH_TOKEN. With trusted publishing there is no token,
-      # so that config only gets in the way. npm already defaults to registry.npmjs.org,
-      # so registry-url is omitted above and this step fails the job if a token sneaks in.
-      - name: Assert no static npm token is configured
-        run: |
-          if [ -n "${NODE_AUTH_TOKEN:-}" ]; then echo "::error::NODE_AUTH_TOKEN is set; trusted publishing must not use a token"; exit 1; fi
-          if npm config list 2>/dev/null | grep -qi '_authToken'; then echo "::error::an _authToken is configured in npm config"; exit 1; fi
-
-      # Trusted publishing needs npm CLI 11.5.1+. Pin explicitly rather
-      # than trust whatever version ships with the Node version installed above
-      # — that pairing isn't guaranteed to include a new-enough npm, and
-      # this is exactly the kind of thing that should fail loudly in CI,
-      # not silently downgrade to a token-based auth attempt that doesn't
-      # exist anymore.
-      - name: Ensure npm CLI is new enough for trusted publishing
-        run: npm install -g npm@^11.5.1 && npm --version
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      # Never publish anything that hasn't passed the same gates CI checks
-      # on every PR. A tag push skips normal PR review, so this is the one
-      # thing standing between "someone pushed a bad tag" and a broken
-      # release reaching real users.
-      # A release must never go out with the version written differently in two places (package.json, server.json, the lockfile, docker-compose, READMEs)
-      # or with a tool pin that disagrees with another copy of itself. `pnpm run version-set <x.y.z>` changes them all together.
-      - name: Version consistency
-        run: pnpm run version-check
-      # docs/MCP_RESULT_EXPOSURE.md quotes server.ts and outcome.ts by line. A code change that moves those lines must refresh the document.
-      - name: MCP exposure document quotes
-        run: pnpm run exposure-quotes:check
-      - name: Boundary check
-        run: pnpm run boundary-check
-      - name: Single-point check
-        run: pnpm run single-point-check && pnpm run single-point-check:test
-      - name: Tool boundary check
-        run: pnpm run tool-boundary-check && pnpm run tool-boundary-check:test
-      - name: Artifact check
-        run: pnpm run artifact-check
-      - name: Typecheck
-        run: pnpm run typecheck
-      - name: Lint
-        run: pnpm run lint
-      - name: Test
-        run: pnpm run test
-
-      # The CI scenario for `purix check --strict` (purix lock, then a fresh checkout with no local store). A release
-      # must not go out if the committed-lock path that CI depends on is broken.
-      - name: CI lock flow
-        run: pnpm run build && pnpm run ci-lock-flow
-      - name: Hook flow
-        run: pnpm run ci-hook-flow
-      - name: Bypass flow (hooks installed block a direct edit; uninstalled, check --strict names it)
-        run: pnpm run ci-bypass-flow
-      - name: Connect harness (every supported agent's config starts a server that answers)
-        run: pnpm run connect-harness
-
-      # Same two gates ci.yml enforces (the coverage threshold job and the language
-      # conformance job). A tag push skips PR review, so publishing must not be able to
-      # succeed while either of them would fail on a pull request.
-      - name: Coverage gate
-        run: pnpm run coverage
-      - name: Language conformance suite
-        run: node scripts/hide-sandbox-tools.mjs pnpm exec tsx packages/core/src/language/conformance/run.ts
 
       # A prerelease (0.2.0-beta.0) must never take npm's default "latest" tag: pnpm/npm
       # publish to "latest" unless told otherwise, so `npm install @purix/cli` would hand
@@ -175,12 +107,44 @@ jobs:
       - name: Registry check before publishing
         run: node scripts/check-registry.mjs pre --version "$(node -p "require('./packages/cli/package.json').version")" --tag "${{ steps.dist_tag.outputs.tag }}"
 
+
+  # One list of gates: ci.yml's. publish.yml used to keep its own copy, which checked things CI did not and missed things CI did.
+  ci:
+    needs: [preflight]
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+    with:
+      for_release: true
+
+  build:
+    needs: [preflight, ci]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+
+      # pnpm/action-setup only supports pnpm v10 and older — see the same
+      # note in ci.yml. Using it here would break the release pipeline
+      # specifically, which is the one workflow with zero room for a silent
+      # failure (it publishes to the real npm registry on a tag push).
+      - uses: pnpm/setup@5d160c5bc68a09337ad0d5654e237e03253b5879 # v1
+        with:
+          version: 12.29.0
+          # pnpm/setup would otherwise run its own `pnpm install` here, before setup-node, on the runner's default Node. The next steps install explicitly.
+          install: false
+
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          cache: 'pnpm'
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
       # Build once, pack once, and publish exactly what was packed. Publishing
       # with `pnpm publish` re-runs prepublishOnly (a second build), so the
-      # bytes that shipped were never the bytes that were tested. Here the
-      # three tarballs are created a single time, checksummed, installed into
-      # an empty directory and smoke-tested, and then those same files are
-      # what npm receives. pnpm pack rewrites workspace: ranges to real semver.
+      # bytes that shipped were never the bytes that were tested. pnpm pack
+      # rewrites workspace: versions to real ones.
       - name: Build and pack tarballs (once)
         run: |
           set -euo pipefail
@@ -191,21 +155,48 @@ jobs:
           done
           (cd "$RUNNER_TEMP/tarballs" && sha256sum *.tgz | tee SHA256SUMS)
 
-      - name: Smoke-test the packed tarballs in an empty directory
-        run: |
-          set -euo pipefail
-          mkdir "$RUNNER_TEMP/smoke" && cd "$RUNNER_TEMP/smoke"
-          npm init -y >/dev/null
-          npm install "$RUNNER_TEMP"/tarballs/purix-core-*.tgz "$RUNNER_TEMP"/tarballs/purix-mcp-server-*.tgz "$RUNNER_TEMP"/tarballs/purix-cli-*.tgz
-          if tar -xzOf "$RUNNER_TEMP"/tarballs/purix-cli-*.tgz package/package.json | grep -q 'workspace:'; then
-            echo "::error::packed @purix/cli still contains a workspace: range"; exit 1
-          fi
-          EXPECTED=$(node -p "require('$GITHUB_WORKSPACE/packages/cli/package.json').version")
-          test "$(npx purix --version)" = "$EXPECTED"
-          npx purix --help | grep -q adopt
+      # Clean install into an empty folder, first use of the CLI, a change sent over MCP, tarball contents, SBOM, audit.
+      - name: Check the packed tarballs
+        run: node scripts/release-check.mjs package --tarballs "$RUNNER_TEMP/tarballs"
 
       - name: Upload tarballs and checksums
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: release-tarballs
+          path: ${{ runner.temp }}/tarballs/
+
+  publish:
+    needs: [preflight, build]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write   # required for OIDC trusted publishing
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+
+      # setup-node's registry-url option writes a user-level .npmrc (in $RUNNER_TEMP, not
+      # the repo) containing "_authToken=${NODE_AUTH_TOKEN}" and "always-auth=true", and
+      # exports a placeholder NODE_AUTH_TOKEN. With trusted publishing there is no token,
+      # so that config only gets in the way. npm already defaults to registry.npmjs.org,
+      # so registry-url is omitted above and this step fails the job if a token sneaks in.
+      - name: Assert no static npm token is configured
+        run: |
+          if [ -n "${NODE_AUTH_TOKEN:-}" ]; then echo "::error::NODE_AUTH_TOKEN is set; trusted publishing must not use a token"; exit 1; fi
+          if npm config list 2>/dev/null | grep -qi '_authToken'; then echo "::error::an _authToken is configured in npm config"; exit 1; fi
+
+      # Trusted publishing needs npm CLI 11.5.1+. Pin explicitly rather
+      # than trust whatever version ships with the Node version installed above
+      # — that pairing isn't guaranteed to include a new-enough npm, and
+      # this is exactly the kind of thing that should fail loudly in CI,
+      # not silently downgrade to a token-based auth attempt that doesn't
+      # exist anymore.
+      - name: Ensure npm CLI is new enough for trusted publishing
+        run: npm install -g npm@^11.5.1 && npm --version
+
+      - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         with:
           name: release-tarballs
           path: ${{ runner.temp }}/tarballs/
@@ -220,13 +211,13 @@ jobs:
           cd "$RUNNER_TEMP/tarballs"
           sha256sum -c SHA256SUMS
           for pkg in core mcp-server cli; do
-            npm publish "./purix-$pkg-$(node -p "require('$GITHUB_WORKSPACE/packages/cli/package.json').version").tgz" --access public --provenance --loglevel verbose --tag "${{ steps.dist_tag.outputs.tag }}"
+            npm publish "./purix-$pkg-$(node -p "require('$GITHUB_WORKSPACE/packages/cli/package.json').version").tgz" --access public --provenance --loglevel verbose --tag "${{ needs.preflight.outputs.tag }}"
           done
 
       # After publishing, ask npm what is really there: all three versions, the dist-tag, the provenance attestation, and a
       # fresh install of @purix/cli from the registry that runs. Retries for up to 20 minutes while the registry catches up (npm's CDN caches package documents for up to 5).
       - name: Registry check after publishing (and install from npm)
-        run: node scripts/check-registry.mjs post --version "$(node -p "require('./packages/cli/package.json').version")" --tag "${{ steps.dist_tag.outputs.tag }}" --install
+        run: node scripts/check-registry.mjs post --version "$(node -p "require('./packages/cli/package.json').version")" --tag "${{ needs.preflight.outputs.tag }}" --install
 
   oidc-debug:
     if: ${{ inputs.debug_oidc_only }}

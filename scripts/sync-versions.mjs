@@ -58,7 +58,7 @@ function versionSites() {
   for (const p of PACKAGES) {
     const f = `packages/${p}/package.json`;
     sites.push({ file: f, what: "package version", re: new RegExp(`^\\s*"version":\\s*"${VER}"`, "gm"), min: 1 });
-    sites.push({ file: f, what: "workspace ranges", re: new RegExp(`"@purix/[a-z-]+":\\s*"workspace:\\^${VER}"`, "g"), min: 0 });
+    sites.push({ file: f, what: "workspace ranges", re: new RegExp(`"@purix/[a-z-]+":\\s*"workspace:${VER}"`, "g"), min: 0 });
     sites.push({ file: `packages/${p}/README.md`, what: "README beta banner", re: new RegExp(`[Bb]eta \\(\`${VER}\`\\)`, "g"), min: 1 });
   }
   for (const f of ["server.json", "packages/mcp-server/server.json"]) {
@@ -70,7 +70,7 @@ function versionSites() {
   sites.push({ file: "CHANGELOG.md", what: "current-version sentence", re: new RegExp("current package version is " + BT + VER + BT, "g"), min: 1 });
   sites.push({ file: "CHANGELOG.md", what: "current-version section name", re: new RegExp("its notes are the " + BT + "\\[" + VER + "\\]" + BT + " section", "g"), min: 1 });
   sites.push({ file: ".github/workflows/publish.yml", what: "workflow input example", re: new RegExp("\\(e\\.g\\. " + VER + "\\)", "g"), min: 1 });
-  if (has("pnpm-lock.yaml")) sites.push({ file: "pnpm-lock.yaml", what: "workspace specifiers", re: new RegExp(`specifier:\\s*workspace:\\^${VER}`, "g"), min: 1 });
+  if (has("pnpm-lock.yaml")) sites.push({ file: "pnpm-lock.yaml", what: "workspace specifiers", re: new RegExp(`specifier:\\s*workspace:${VER}`, "g"), min: 1 });
   sites.push({ file: "docs/WINDOWS.md", what: "current-version sentence", re: new RegExp("The current version is " + VER + ",", "g"), min: 1 });
   sites.push({ file: "docs/real-client-runs/README.md", what: "expected --version output", re: new RegExp("should print " + BT + VER + BT, "g"), min: 1 });
   return sites.filter((s) => has(s.file));

@@ -8,6 +8,10 @@ same version number.
 
 ## [Unreleased]
 
+### Changed
+- `@purix/cli` and `@purix/mcp-server` now depend on the exact matching version of the other Purix packages. Before, installing an older CLI could pull newer packages that had not been tested with it.
+- Publishing runs all of CI on the released commit, including Windows, and checks the packed files, including a change sent over MCP, before uploading them. See `docs/RELEASING.md`.
+
 ## [0.4.0-beta.7]
 
 ### Fixed (found by the CI run of 2026-12-27)

@@ -5,6 +5,7 @@
 //   node scripts/release-check.mjs full     ~6 min   "is it ready to finalize?"  (fast + extra gates)
 //   node scripts/release-check.mjs full --tag v0.4.0-beta.0   also checks the tag matches the package versions
 //   node scripts/release-check.mjs package   only the release-only checks (used by purix-04-run-all.mjs, which already ran the rest)
+//   node scripts/release-check.mjs package --tarballs <dir>   check tarballs that are already packed (publish.yml: test what ships)
 //
 // Every step ends as PASS, FAIL, or NOT CHECKED. A step that could not run is never a PASS.
 // The script never publishes, never tags, never touches the registry with write access.
@@ -13,7 +14,7 @@ import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { platform, tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const mode = process.argv[2] === "full" ? "full" : process.argv[2] === "package" ? "package" : "fast";
@@ -21,6 +22,8 @@ const mode = process.argv[2] === "full" ? "full" : process.argv[2] === "package"
 // scripts/purix-04-run-all.mjs runs everything else exactly once, then calls this with "package".
 const tagIdx = process.argv.indexOf("--tag");
 const tag = tagIdx > -1 ? process.argv[tagIdx + 1] : null;
+const tarIdx = process.argv.indexOf("--tarballs");
+const givenTarDir = tarIdx > -1 ? resolve(process.argv[tarIdx + 1]) : null;
 
 function findRoot(dir) {
   for (let i = 0; i < 6; i++) {
@@ -31,9 +34,10 @@ function findRoot(dir) {
 }
 const root = findRoot(dirname(fileURLToPath(import.meta.url)));
 const outDir = join(root, ".release-check");
-const tarDir = join(outDir, "tarballs");
+const tarDir = givenTarDir ?? join(outDir, "tarballs");
 rmSync(outDir, { recursive: true, force: true });
-mkdirSync(tarDir, { recursive: true });
+mkdirSync(outDir, { recursive: true });
+if (!givenTarDir) mkdirSync(tarDir, { recursive: true });
 
 const results = [];
 const isWin = process.platform === "win32";
@@ -86,16 +90,19 @@ sstep("Build, all packages", "pnpm exec turbo run build --force", "Produces the 
 
 // Pack the real artifacts once, then test THOSE files.
 let packOk = true;
-console.log("... Pack the three packages into tarballs");
-{
-  const t = Date.now();
-  for (const p of pkgs) {
-    const r = run(`pnpm pack --pack-destination "${tarDir}"`, { cwd: join(root, "packages", p) });
-    if (r.code !== 0) { packOk = false; record(`Pack @purix/${p}`, "FAIL", r.out.trim().split("\n").slice(-6).join("\n"), 0); }
+if (!givenTarDir) {
+  console.log("... Pack the three packages into tarballs");
+  {
+    const t = Date.now();
+    for (const p of pkgs) {
+      const r = run(`pnpm pack --pack-destination "${tarDir}"`, { cwd: join(root, "packages", p) });
+      if (r.code !== 0) { packOk = false; record(`Pack @purix/${p}`, "FAIL", r.out.trim().split("\n").slice(-6).join("\n"), 0); }
+    }
+    if (packOk) record("Pack the three packages into tarballs", "PASS", "ok", Math.round((Date.now() - t) / 1000));
   }
-  if (packOk) record("Pack the three packages into tarballs", "PASS", "ok", Math.round((Date.now() - t) / 1000));
 }
 const tarballs = packOk ? readdirSync(tarDir).filter((f) => f.endsWith(".tgz")).sort() : [];
+if (packOk && tarballs.length !== pkgs.length) { packOk = false; record("One tarball per package", "FAIL", `expected ${pkgs.length} .tgz files in ${tarDir}, found: ${tarballs.join(", ") || "none"}`); }
 
 if (packOk) {
   // What a stranger does: install the published files into a folder, then use the CLI on a project. Both folders have spaces and
@@ -148,6 +155,11 @@ if (packOk) {
       if (after.code !== 1 || !/a\.ts/.test(after.out)) { ok = false; detail = `check --strict must exit 1 and name src/a.ts after the file was edited, but exited ${after.code}:\n${after.out.slice(-300)}`; }
     }
   } else detail = inst.out.trim().split("\n").slice(-8).join("\n");
+  // The handshake and the read-only calls of the smoke test pass even when no change can be committed (0.4.0-beta.6 shipped like that).
+  if (inst.code === 0) {
+    const w = run(`node "${join(root, "scripts", "check-mcp-write.mjs")}" "${join(clean, "node_modules", "@purix", "cli", "dist", "cli.js")}"`, { env });
+    record("A change sent over MCP to the installed package lands on disk", w.code === 0 ? "PASS" : "FAIL", w.code === 0 ? "ok" : w.out.trim().split("\n").slice(0, 12).join("\n"), w.secs);
+  }
   rmSync(clean, { recursive: true, force: true });
   record("Clean install of the packed files works (version, help, index, adopt, lock, strict check on a fresh checkout, a caught edit)", ok ? "PASS" : "FAIL", detail, Math.round((Date.now() - t) / 1000));
 }
@@ -227,6 +239,15 @@ if (mode === "full") {
       const list = run(`tar -tzf "${full}"`).out.split("\n").map((s) => s.trim()).filter(Boolean);
       const has = (re) => list.some((x) => re.test(x));
       if (!has(/package\/package\.json$/)) bad.push(`${f}: no package.json`);
+      // The three packages are built and tested as one set. A range such as ^0.4.0-beta.6 lets an install pick newer ones nobody tested with it.
+      else {
+        const manifest = run(`tar -xzOf "${full}" package/package.json`).out;
+        let deps = null;
+        try { deps = JSON.parse(manifest).dependencies ?? {}; } catch { bad.push(`${f}: package.json cannot be read`); }
+        for (const [name, range] of Object.entries(deps ?? {})) {
+          if (name.startsWith("@purix/") && range !== versions[name.slice("@purix/".length)]) bad.push(`${f}: depends on ${name} "${range}", expected exactly "${versions[name.slice("@purix/".length)]}"`);
+        }
+      }
       if (!has(/package\/LICENSE$/)) bad.push(`${f}: no LICENSE`);
       if (!has(/package\/NOTICE$/)) bad.push(`${f}: no NOTICE`);
       if (!has(/package\/dist\//)) bad.push(`${f}: no dist/ folder`);
@@ -246,14 +267,19 @@ if (mode === "full") {
     record("Tarball contents are clean (dist only, LICENSE present, no secrets/tests)", bad.length ? "FAIL" : "PASS", bad.length ? bad.join("\n") : "digests saved to .release-check/tarball-digests.txt");
   }
 
-  // Workflow parity: publish.yml must enforce what ci.yml enforces
-  const pub = existsSync(join(root, ".github/workflows/publish.yml")) ? readFileSync(join(root, ".github/workflows/publish.yml"), "utf8") : "";
+  // Workflow parity: publishing must run CI itself, not a second hand-written list of gates that can drift from it.
+  const workflow = (name) => (existsSync(join(root, ".github/workflows", name)) ? readFileSync(join(root, ".github/workflows", name), "utf8") : "");
+  const pub = workflow("publish.yml");
+  const ci = workflow("ci.yml");
   const gaps = [];
-  if (!/run:\s*pnpm run coverage/.test(pub)) gaps.push("publish.yml does not run the coverage gate");
-  if (!/conformance\/run\.ts/.test(pub)) gaps.push("publish.yml does not run the conformance suite");
+  if (!/uses:\s*\.\/\.github\/workflows\/ci\.yml/.test(pub)) gaps.push("publish.yml does not call ci.yml, so a release is not held to what CI checks");
+  if (!/needs:\s*\[[^\]]*\bci\b[^\]]*\]/.test(pub)) gaps.push("no job in publish.yml waits for the ci job");
+  if (!/^\s*workflow_call:/m.test(ci)) gaps.push("ci.yml cannot be called by publish.yml (no workflow_call trigger)");
+  if (!/purix-04-run-all\.mjs/.test(ci)) gaps.push("ci.yml does not run scripts/purix-04-run-all.mjs");
+  if (!/release-check\.mjs package --tarballs/.test(pub)) gaps.push("publish.yml does not check the tarballs it publishes");
   if (!/--tag\s+\S+/.test(pub)) gaps.push("publish.yml publishes without --tag (npm will set 'latest' on prereleases)");
   if (/prerelease|beta|alpha|rc/.test(versions.cli) === false && /--tag beta/.test(pub)) gaps.push("stable version but --tag beta is set");
-  record("Release workflow enforces the same gates as CI, and sets a dist-tag", gaps.length ? "FAIL" : "PASS", gaps.length ? gaps.join("\n") : "ok");
+  record("Publishing runs CI, checks the tarballs it ships, and sets a dist-tag", gaps.length ? "FAIL" : "PASS", gaps.length ? gaps.join("\n") : "ok");
 
   // An audit that could not reach the registry says nothing about vulnerabilities. It must not be reported as a failure of the
   // code (or as a pass): it is NOT CHECKED, and the network stage of the runner (`--network`) is where it is proven.

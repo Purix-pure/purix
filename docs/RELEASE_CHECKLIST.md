@@ -21,7 +21,7 @@ Status key: **Done** (already in the repository), **Added** (written in the 2026
 |---|---|---|
 | One version across all packages | Done | `0.4.0-beta.0` in every `package.json`, the root `server.json`, and the lockfile ranges. |
 | Prerelease published under a `beta` tag | Done (in CI) | `publish.yml` derives the tag from the version. |
-| `latest` tag decided | **You** | Points at `0.3.0-beta.0` today. See `RELEASING.md` step 4. |
+| `latest` tag decided | **You** | Points at `0.3.0-beta.0` today. See `RELEASING.md`, "A release". |
 | Per-package README, LICENSE, metadata | Added | |
 | Tarball contents checked | **Machine** | `release-check` checks it after a build. `npm pack --dry-run` already shows the right files before the build. |
 | Engines and Node policy | Added | `docs/NODE_SUPPORT_POLICY.md`. |

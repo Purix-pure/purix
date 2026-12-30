@@ -7,6 +7,13 @@ on:
   schedule:
     - cron: '0 9 1 * *'
   workflow_dispatch:
+  # publish.yml calls this whole file, so a release is held to exactly what every commit is held to.
+  workflow_call:
+    inputs:
+      for_release:
+        description: 'Called by publish.yml: leave out the macOS runners, which do not block and have often not been assigned.'
+        type: boolean
+        default: false
 
 # Least privilege: every job here only reads the repository. Nothing in this file writes to it or publishes.
 permissions:
@@ -98,17 +105,17 @@ jobs:
   # Both macOS entries are Intel images (2026-12-26): jobs for the arm64 labels (`macos-15`, then `macos-latest`) were cancelled
   # after 15 minutes without getting a runner. Apple silicon is therefore NOT tested here. Put an arm64 label back when
   # GitHub assigns those runners again.
-  # continue-on-error is deliberate and temporary: it records results without blocking releases. Remove it (make the jobs required)
-  # after THREE green runs in a row on every image listed here (C-23).
+  # Windows blocks: two real concurrency bugs (the config lock and the audit chain) showed up only there. macOS records results
+  # without blocking; remove continue-on-error for it after THREE green runs in a row on every image listed here (C-23).
   os-smoke:
     name: os-smoke (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
-    continue-on-error: true
+    continue-on-error: ${{ startsWith(matrix.os, 'macos') }}
     timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-2022, windows-latest, macos-15-intel, macos-26-intel]
+        os: ${{ fromJSON(inputs.for_release && '["windows-2022","windows-latest"]' || '["windows-2022","windows-latest","macos-15-intel","macos-26-intel"]') }}
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
       - uses: pnpm/setup@5d160c5bc68a09337ad0d5654e237e03253b5879 # v1

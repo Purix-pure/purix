@@ -1,0 +1,4 @@
+#!/bin/sh
+# Runs the quick gates before anything leaves this machine. Turn on once per clone:  pnpm run hooks:install
+# The tests are not run here; CI runs them on every pull request. To push anyway:  git push --no-verify
+exec node scripts/purix-04-run-all.mjs --only gates,build

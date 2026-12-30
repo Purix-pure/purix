@@ -72,7 +72,7 @@ I looked for published studies and engineering books from large companies. Each 
 | 1.24 | ci-bypass-flow | Simulated agent: hooks installed block a direct edit; uninstalled, it lands and `check --strict` names it | Either half differs | Built |
 | 1.25 | connect-harness | For every supported agent, the written config starts a server that answers (config level only) | Any agent's check fails | Built |
 | 1.26 | mcp-smoke-test | Real MCP server over stdio: handshake and tool calls | Handshake or call fails | Built |
-| 1.27 | release-only-checks | Pack, clean install in a folder with spaces and non-ASCII (index, adopt, lock, strict check on a fresh checkout, an edit is caught), versions, tarball contents, workflow parity, audit, SBOM | Any of them differs | Updated |
+| 1.27 | release-only-checks | Pack, clean install in a folder with spaces and non-ASCII (index, adopt, lock, strict check on a fresh checkout, an edit is caught), a change sent over MCP lands, versions, tarball contents and exact internal versions, workflow parity, audit, SBOM | Any of them differs | Updated |
 | 1.28 | windows-real-machine | Launchers, CRLF, BOM, locked files, killed server, secret permissions | Windows only | Built |
 | 1.29 | dependency-audit-detection | The audit really finds a known vulnerable package (live npm and pip) | Needs `--network` | Built |
 
@@ -159,7 +159,7 @@ Things that must hold when something goes wrong or someone tries to get around P
 
 | ID | Test | What it checks | How | Status |
 | --- | --- | --- | --- | --- |
-| 5.1 | Pack and clean install | Tarballs install in a folder with spaces and non-ASCII characters; version and help work; index, adopt, lock work; `check --strict` passes on a fresh checkout (files and lock, no store) and fails, naming the file, after an edit; versions, tarball contents and workflow files are right. With the store present, `check --strict` exits 1 on a file nothing has tested, so the fresh-checkout case is the one judged | `node scripts/release-check.mjs package` (stage 1.27) | Built, updated |
+| 5.1 | Pack and clean install | Tarballs install in a folder with spaces and non-ASCII characters; version and help work; index, adopt, lock work; `check --strict` passes on a fresh checkout (files and lock, no store) and fails, naming the file, after an edit; a change sent over MCP to the installed package lands on disk; versions, tarball contents and workflow files are right. With the store present, `check --strict` exits 1 on a file nothing has tested, so the fresh-checkout case is the one judged | `node scripts/release-check.mjs package` (stage 1.27) | Built, updated |
 | 5.2 | Dependency audit detects | The audit really finds a known vulnerable package against live npm and pip | `node scripts/purix-04-run-all.mjs --only network --network` | Built |
 | 5.3 | Release candidate from the registry | Publish an `rc` tag, install it in a clean folder on each OS from the real registry, run the first-run path | To run |  |
 | 5.4 | First-run walk | A person who has never seen Purix follows the README exactly; time from install to first useful result; every point where they stop | To run |  |

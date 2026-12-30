@@ -80,7 +80,7 @@ test("a bump changes every site, rolls the changelog, and --check passes afterwa
   assert.ok(log.indexOf("## [Unreleased]") < log.indexOf("## [9.9.9-test.1]"), "new section sits under [Unreleased]");
   assert.ok(log.indexOf("## [9.9.9-test.1]") < log.indexOf(`## [${old}]`), "new section sits above the previous release");
   assert.equal(run(d, "--check").code, 0);
-  assert.doesNotMatch(readFileSync(join(d, "pnpm-lock.yaml"), "utf8"), new RegExp(`specifier: workspace:\\^${old.replace(/\./g, "\\.")}`));
+  assert.doesNotMatch(readFileSync(join(d, "pnpm-lock.yaml"), "utf8"), new RegExp(`specifier: workspace:${old.replace(/\./g, "\\.")}`));
 });
 
 test("`next` works out the following version, sets it everywhere, and --check passes afterwards", () => {

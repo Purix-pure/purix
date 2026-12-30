@@ -19,7 +19,13 @@ permissions:
 
 jobs:
   repeat:
-    runs-on: ubuntu-latest
+    name: repeat (${{ matrix.os }})
+    # Windows too: both concurrency bugs found so far showed up only there.
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 350
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
@@ -37,6 +43,7 @@ jobs:
       - name: Build
         run: pnpm run build
       - name: Run the suite repeatedly
+        shell: bash
         env:
           RUNS: ${{ github.event.inputs.runs || '20' }}
           REPEAT_RUN_LOGS: ${{ runner.temp }}/repeat-run-logs
@@ -45,5 +52,5 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
         with:
-          name: repeat-run-logs
+          name: repeat-run-logs-${{ matrix.os }}
           path: ${{ runner.temp }}/repeat-run-logs
