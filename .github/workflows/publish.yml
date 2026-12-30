@@ -224,7 +224,7 @@ jobs:
           done
 
       # After publishing, ask npm what is really there: all three versions, the dist-tag, the provenance attestation, and a
-      # fresh install of @purix/cli from the registry that runs. Retries for up to 6 minutes while the registry catches up (npm's CDN caches package documents for up to 5).
+      # fresh install of @purix/cli from the registry that runs. Retries for up to 20 minutes while the registry catches up (npm's CDN caches package documents for up to 5).
       - name: Registry check after publishing (and install from npm)
         run: node scripts/check-registry.mjs post --version "$(node -p "require('./packages/cli/package.json').version")" --tag "${{ steps.dist_tag.outputs.tag }}" --install
 

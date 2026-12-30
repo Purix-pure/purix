@@ -7,7 +7,7 @@
 //   node scripts/check-registry.mjs post --version 0.4.0-beta.2 --tag beta [--install]
 //       After publishing. Fails unless all three packages show that version, the dist-tag points at it, and the version
 //       carries a provenance attestation. With --install it also installs @purix/cli from the registry into an empty
-//       folder and checks `purix --version`. Retries for up to 6 minutes, because the registry can lag behind a publish.
+//       folder and checks `purix --version`. Retries for up to 20 minutes, because the registry can lag behind a publish.
 //
 // Exit 0 = fine, 1 = the registry disagrees, 2 = bad usage. PURIX_REGISTRY overrides the registry URL (used by the tests).
 import { execFileSync } from "node:child_process";
@@ -74,8 +74,9 @@ async function main() {
     return;
   }
   let problems = [];
-  // 24 tries 15 s apart = 6 minutes: longer than the CDN's 5-minute cache, in case a cached copy is returned anyway.
-  const ATTEMPTS = 24;
+  // 80 tries 15 s apart = 20 minutes. 6 minutes was not enough: at 0.4.0-beta.7 npm showed @purix/cli only after the check had given up,
+  // and a release that was fine was reported as failed. A good release still ends at the first try that finds everything.
+  const ATTEMPTS = 80;
   for (let attempt = 1; attempt <= ATTEMPTS; attempt++) {
     problems = checkPost(await load(), version, tag);
     if (!problems.length) break;
