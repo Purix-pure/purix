@@ -118,10 +118,22 @@ export function detectLanguages(deps: BrokerDeps): string[] {
   return guessLanguages(deps.baseDir);
 }
 
-export function planForLanguages(deps: BrokerDeps, languages: readonly string[]): PlanResult & { warning?: string } {
+/** `testRunner` is the runner the verifier will really use for JavaScript and TypeScript here; the plan must name the same one. */
+export function planForLanguages(deps: BrokerDeps, languages: readonly string[], testRunner?: string): PlanResult & { warning?: string } {
   const needs: ToolNeed[] = [];
   for (const language of languages) for (const capability of STANDARD_CAPABILITIES) needs.push({ capability, language });
-  return planNeeds(deps, needs);
+  const plan = planNeeds(deps, needs);
+  if (testRunner === undefined) return plan;
+  return {
+    ...plan,
+    needs: plan.needs.map((n) => {
+      if (n.need.capability !== "run-tests" || !/^(typescript|javascript)$/.test(n.need.language) || n.chosen?.entry.id === testRunner) return n;
+      const chosen = n.candidates.find((c) => c.entry.id === testRunner);
+      if (!chosen) return n;
+      const state = chosen.installedByPurix ? "installed" : chosen.usedByProject ? "project-provided" : "missing";
+      return { ...n, chosen, state: state as typeof n.state, note: "the runner the verifier uses for this project" };
+    }),
+  };
 }
 
 export type InstalledState = "ok" | "missing-binary" | "bin-path-unsafe" | "catalog-changed" | "lock-file-modified" | "unknown-tool";

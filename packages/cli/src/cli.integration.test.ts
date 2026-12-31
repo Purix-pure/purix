@@ -196,7 +196,7 @@ describe("Purix CLI integration contract", () => {
       const commands = [
         ["status"], ["library"], ["stats"], ["audit-log", "verify"], ["diagnostics"],
         ["secret", "status"], ["provider", "list"], ["provider", "status"], ["tier-status"],
-        ["migration", "list"], ["config", "set", "integration.number", "42"],
+        ["migration", "list"], ["config", "set", "milestone-threshold", "42"],
         ["config", "get", "integration.number"], ["config", "delete", "integration.number"],
         ["remember", "integration convention"], ["lang", "list"],
       ];

@@ -97,7 +97,13 @@ export function runnerToolId(framework: TestFramework): "jest" | "vitest" | "moc
   return framework === "node:test" ? "tsx" : framework;
 }
 
-export function locateRunner(baseDir: string, framework: TestFramework): ToolLocation | null {
+/** `node --test` runs plain JavaScript tests by itself; only TypeScript tests need tsx. */
+const PLAIN_JS_TEST = /\.[cm]?js$/i;
+
+export function locateRunner(baseDir: string, framework: TestFramework, testFiles: readonly string[] = []): ToolLocation | null {
+  if (framework === "node:test" && testFiles.length > 0 && testFiles.every((f) => PLAIN_JS_TEST.test(f))) {
+    return { id: "node", command: [process.execPath], source: "project" } as ToolLocation;
+  }
   return locateTool({ baseDir }, runnerToolId(framework));
 }
 
@@ -398,7 +404,7 @@ export function runTestsWithQuarantine(
   // bwrap's default-deny needs that target, and a pnpm store above it, bound read-only (nodeModulesBinds).
   const extraBinds = nodeModulesBinds(baseDir);
 
-  const runner = locateRunner(baseDir, framework);
+  const runner = locateRunner(baseDir, framework, testFiles);
   if (!runner) {
     const id = runnerToolId(framework);
     return {
@@ -676,7 +682,7 @@ export function runMutantTests(testFiles: string[], baseDir: string, deadlineMs?
   const done = (outcome: MutantOutcome, framework?: TestFramework) => ({ outcome, ms: Date.now() - started, ...(framework ? { framework } : {}) });
   const framework = detectTestFramework(baseDir, testFiles);
   if (!framework) return done({ kind: "unavailable", reason: "no supported test framework detected" });
-  const runner = locateRunner(baseDir, framework);
+  const runner = locateRunner(baseDir, framework, testFiles);
   if (!runner) return done({ kind: "unavailable", reason: `${runnerToolId(framework)} is not installed` }, framework);
   const binds = nodeModulesBinds(baseDir);
   if (runner.toolHome) binds.push(runner.toolHome);

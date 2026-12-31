@@ -19,6 +19,7 @@ import { toPosixPath, storedPosixPath } from "../platform/layout.js";
 import type { ManifestEntry } from "./schema.js";
 import { CURRENT_SCHEMA_VERSION } from "./schema_migrations.js";
 import { computeSyncHash } from "../state/hash.js";
+import { testsToAdopt } from "./related_tests.js";
 import { planAdoptEdges } from "./edges.js";
 import { writeManifest } from "./store.js";
 
@@ -152,11 +153,17 @@ export function buildAdoptedEntry(input: BuildAdoptedInput): AdoptedPlan {
     throw new Error(`"${file}" is in the index but no longer exists on disk. Run \`purix index\` to refresh, then try again.`);
   }
   const owner = ownerOf(file, manifest);
-  if (owner) throw new Error(`"${file}" already belongs to component "${owner}". Use that id: purix modify ${owner} "<instruction>".`);
+  if (owner) throw new Error(`"${file}" already belongs to component "${owner}". Use that id: purix change "<instruction>" --component ${owner}.`);
 
   const files = [file];
   const test = siblingTestFile(file, baseDir);
   if (test && !ownerOf(test, manifest)) files.push(test);
+  // Tests kept in test/ or tests/ import the file but do not sit beside it.
+  try {
+    for (const t of testsToAdopt([file], manifest, baseDir)) if (!files.includes(t)) files.push(t);
+  } catch {
+    // finding tests is a convenience: adoption goes on with the file and its sibling test
+  }
 
   const index = manifest.find((e) => e.component_id === CODEBASE_INDEX_COMPONENT_ID);
   const language = index?.components?.find((r) => r.file_location === file)?.language;

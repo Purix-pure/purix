@@ -11,7 +11,7 @@
 //   - the checks that come before this function (drift, idempotency, injection scans) and the writing after it.
 // No new behaviour: every event detail and every argument each door passed before is passed here the same way. Where the two doors
 // differed, the difference is an input (`events`, `verify`, `holdDecision`), not a new rule. Those differences are listed in
-// docs/HANDOFF-2026-11-27-R2-A.md as parity gaps for a later, deliberate change.
+// docs/internal/history/HANDOFF-2026-11-27-R2-A.md as parity gaps for a later, deliberate change.
 import { classifyAndCompile } from "../recovery/classify_and_compile.js";
 import { resolveVerification } from "../recovery/resolve_verification.js";
 import { runEscalation } from "../recovery/escalate.js";
@@ -24,6 +24,7 @@ import { buildReviewBrief, formatReviewBrief } from "../cli-io/review_brief.js";
 import { recordEvent } from "../manifest/events.js";
 import { resolveLanguage, getLanguageProvider } from "../language/registry.js";
 import { hasTestCoverage, recordTrustGateDecision, type TrustGateDecision } from "../gates/trustgate.js";
+import { exportSurfaceChanged } from "../verify/surface_changed.js";
 import { decideTrust, projectWaivers, waiveSecurityAdvisories, waiverLines } from "../gates/waiver_wiring.js";
 import type { DofCheckResult } from "../gates/trustgate.js";
 import { buildProtectionSummary, type ProtectionSummary } from "./protection_summary.js";
@@ -261,6 +262,8 @@ export async function runModifyPipeline(input: ModifyPipelineInput, hooks: Modif
   const reviewLines = reviewResult.lines;
   // S2.11 remainder (round 3): the touched files against the request, by word match. A note, never a block (the stop below is off by default).
   const before = new Map(originalFiles.map((f) => [f.path.replace(/\\/g, "/"), f.content]));
+  // The model's answer can be raised here, never lowered: a changed export is a contract change whatever the model said.
+  if (!verdict.contract_changing && exportSurfaceChanged(before, finalFiles)) verdict.contract_changing = true;
   const intentScope = compareIntentToFiles({
     intent: `${input.rawInstruction}\n${refined.explicit_instruction}`,
     files: finalFiles.map((f) => ({ path: f.path, before: before.get(f.path.replace(/\\/g, "/")) ?? null, after: f.new_content })),

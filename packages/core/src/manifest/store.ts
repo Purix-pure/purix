@@ -66,7 +66,7 @@ export function storeExists(): boolean {
 }
 
 /** Shown by read-only commands when there is no store yet. */
-export const NO_STATE_MESSAGE = "No Purix state here yet — nothing is tracked. Run \"purix create <name>\" or \"purix adopt\" to start.";
+export const NO_STATE_MESSAGE = "No Purix state here yet — nothing is tracked. Run \"purix change '<what to build>'\" or \"purix adopt\" to start.";
 
 export type StoreInspection =
   | { state: "absent" }

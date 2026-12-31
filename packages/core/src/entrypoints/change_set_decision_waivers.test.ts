@@ -1,4 +1,5 @@
 // R8-X (S6.10): a set's trust decision uses the audited waivers, shows what was waived, and records a use only when it decided the outcome.
+import { createConfigStore } from "../state/config.js";
 import { describe, it } from "node:test";
 import { expect } from "expect";
 import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs";
@@ -21,7 +22,7 @@ const modifyStep = (path: string): AppliedStep => ({
 });
 const createStep: AppliedStep = { id: "s2", operation: "create", componentId: "n", instruction: "y", changes: [], reviewLines: [], reviewFindings: [], testIntegrity: { flagged: false, findings: [] }, language: "typescript", notes: [] };
 const verified = (extra: object = {}): PassedVerification => ({ status: "pass", isolation: "network-namespace", idiomFindings: [], ...extra } as unknown as PassedVerification);
-const project = (fn: (dir: string) => void): void => { const d = mkdtempSync(join(tmpdir(), "set-waivers-")); try { mkdirSync(join(d, "src")); fn(d); } finally { safeRmSync(d, { recursive: true, force: true }); } };
+const project = (fn: (dir: string) => void): void => { const d = mkdtempSync(join(tmpdir(), "set-waivers-")); try { createConfigStore(d).set("auto-commit", true); mkdirSync(join(d, "src")); fn(d); } finally { safeRmSync(d, { recursive: true, force: true }); } };
 
 describe("change set decision and waivers", () => {
   it("without a waiver a modify step with no test asks a person (the control)", () => {

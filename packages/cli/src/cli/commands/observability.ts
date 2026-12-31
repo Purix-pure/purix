@@ -32,7 +32,7 @@ export function registerObservabilityCommands(program: Command) {
       const { components: all, indexRow } = splitIndexRow(listManifest());
       const indexedLine = indexedFilesLine(indexRow);
       if (all.length === 0) {
-        console.log("No components registered yet. Run \"purix create <name>\".");
+        console.log("No components registered yet. Run \"purix change '<what to build>'\".");
         if (indexedLine) console.log(indexedLine);
         return;
       }
@@ -173,7 +173,7 @@ export function registerObservabilityCommands(program: Command) {
         }
         if (opts.component) {
           const { readManifest, storeExists: hasStore } = await import("@purix/core/manifest/store");
-          if (!hasStore()) throw new Error(`No manifest entry for "${opts.component}" (no Purix state here yet). Run "purix create" or "purix adopt" first.`);
+          if (!hasStore()) throw new Error(`No manifest entry for "${opts.component}" (no Purix state here yet). Run "purix change" or "purix adopt" first.`);
           if (!readManifest(opts.component)) throw new Error(`No manifest entry for "${opts.component}". Run "purix status" to see what's tracked.`);
         }
         const { storeExists, NO_STATE_MESSAGE } = await import("@purix/core/manifest/store");

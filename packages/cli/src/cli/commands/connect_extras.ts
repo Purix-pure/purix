@@ -95,7 +95,8 @@ export function hookAgentFor(connectId: string): string | undefined {
 
 /** True when `name` resolves to a file on PATH (with PATHEXT on Windows). */
 export function commandOnPath(name: string, env: NodeJS.ProcessEnv = process.env, platform: NodeJS.Platform = process.platform): boolean {
-  const dirs = (env.PATH ?? env.Path ?? "").split(delimiter).filter(Boolean);
+  // npx adds its own temporary folder to PATH for this run only; an agent started later will not have it.
+  const dirs = (env.PATH ?? env.Path ?? "").split(delimiter).filter((d) => d !== "" && !/[\\/]_npx[\\/]/.test(d));
   const exts = platform === "win32" ? ["", ...(env.PATHEXT ?? ".COM;.EXE;.BAT;.CMD").split(";")] : [""];
   return dirs.some((d) => exts.some((e) => existsSync(join(d, name + e))));
 }

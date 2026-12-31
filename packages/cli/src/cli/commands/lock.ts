@@ -15,8 +15,8 @@ export function registerLockCommand(program: Command) {
         const [{ readStoreSnapshot }, lockMod] = await Promise.all([import("@purix/core/manifest/store"), import("@purix/core/state/governed_lock")]);
         const read = readStoreSnapshot();
         if (read.state === "absent") {
-          if (opts.json) { await (await import("./data_commands_json.js")).lockFailureJson("none", "No Purix state here, so there is nothing to lock. Run \"purix create\" or \"purix adopt\" first."); return; }
-          console.error("🛑 No Purix state here, so there is nothing to lock. Run \"purix create\" or \"purix adopt\" first.");
+          if (opts.json) { await (await import("./data_commands_json.js")).lockFailureJson("none", "No Purix state here, so there is nothing to lock. Run \"purix change\" or \"purix adopt\" first."); return; }
+          console.error("🛑 No Purix state here, so there is nothing to lock. Run \"purix change\" or \"purix adopt\" first.");
           process.exitCode = 1;
           return;
         }

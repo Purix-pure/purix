@@ -1,4 +1,5 @@
 // src/gates/security_gate.ts
+import { flowCheck } from "./flow_check.js";
 import { scanForSecrets } from "../security/secrets.js";
 import { recordOverrideAudit } from "../security/override_audit.js";
 import { lockDeltaFindings } from "./lock_delta.js";
@@ -26,7 +27,7 @@ export interface SecurityFindingItem {
  * fails if a category is added or removed there without being added or removed here, so the list cannot drift into a claim the code does not back.
  */
 export const SECURITY_CHECK_GROUPS: readonly { group: string; how: string; categories: readonly string[] }[] = [
-  { group: "Code patterns", how: "each line of a changed source file, one line at a time", categories: ["Hardcoded Secret", "SQL Injection", "Command/Code Injection", "Unsafe Deserialization / Evaluation", "Secret Exfiltration", "Weak Cryptography"] },
+  { group: "Code patterns", how: "each line of a changed source file; SQL and shell strings are also followed through variables inside one function (TypeScript, JavaScript, Python), not across functions or files", categories: ["Hardcoded Secret", "SQL Injection", "Command/Code Injection", "Unsafe Deserialization / Evaluation", "Secret Exfiltration", "Weak Cryptography"] },
   { group: "Manifest and .npmrc changes", how: "what the change did to package.json or .npmrc, against what it held before", categories: ["Typosquatting Risk", "Dependency Source", "Install Script", "Registry Change", "Override Added"] },
   { group: "Lockfile changes", how: "what the change did to a lockfile, against what it held before", categories: ["Lockfile Source", "Lockfile Host", "Lockfile Integrity", "Lockfile Unreadable"] },
   { group: "Registry and advisory lookup", how: "only when PURIX_DEP_LOOKUP is set; otherwise these are reported as not checked", categories: ["Dependency Not Found", "New Package", "Known Vulnerability", "Malicious Package", "Dependency Check"] },
@@ -49,6 +50,7 @@ export interface SecurityGateResult {
 }
 
 const SQL_INJECTION_RE = /(query|execute|run)\s*\(\s*['"`].*(\+|\$\{)/i;
+const SQL_STATEMENT_RE = /['"`]\s*(?:SELECT\s[^'"`]*\sFROM|INSERT\s+INTO|UPDATE\s+\w+\s+SET|DELETE\s+FROM)\b/i;
 const COMMAND_INJECTION_RE = /\b(exec|spawn|execSync|spawnSync|eval)\s*\([^)]*(\+|`|\$\{)/;
 const WEAK_CRYPTO_RE = /createHash\s*\(\s*['"](md5|sha1)['"]\s*\)|createCipher\(|createDecipher\(/i;
 const UNSAFE_DESERIALIZATION_RE = /vm\.runInNewContext|eval\s*\(/;
@@ -80,7 +82,7 @@ const SHELL_EVAL_VAR_RE = /(?<![\w-])eval\s+[^#\n]*\$(?:\w|\{)/;
 const SHELL_C_VAR_RE = /(?<![\w-])(?:ba|z|k)?sh\s+-c\s+[^#\n]*\$(?:\w|\{)/;
 const SHELL_PIPE_TO_SHELL_RE = /\b(?:curl|wget)\b[^|#\n]*\|\s*(?:sudo\s+)?(?:ba|z|k)?sh\b/;
 
-const PYTHON_OS_SHELL_RE = /\bos\.(?:system|popen)\s*\(\s*(?:[fF][rR]?['"]|(?![rRbBuU]?['"])[A-Za-z_(])/;
+const PYTHON_OS_SHELL_RE = /\bos\.(?:system|popen)\s*\(\s*(?:[fF][rR]?['"]|(?![rRbBuU]?['"])[A-Za-z_(]|'[^']*'\s*[+%]|"[^"]*"\s*[+%])/;
 const PYTHON_SHELL_TRUE_RE = /\bsubprocess\.\w+\s*\(.*\bshell\s*=\s*True/;
 const PYTHON_EXEC_RE = /(?<![\w.])(?:exec|eval)\s*\(/;
 // C4: exec( or eval( that sits inside a quoted string (a message, a docstring line) is text, not a call. Judged by quote parity before the match,
@@ -104,7 +106,8 @@ const PYTHON_NETWORK_RE = /\b(?:urllib\.request\.urlopen|urlopen|requests\.(?:ge
 const PYTHON_BULK_ENV_RE = /\bos\.environ\b(?!\s*(?:\[|\.get\s*\())|\bdict\s*\(\s*os\.environ|\bos\.environ\.(?:items|copy)\s*\(/;
 const PYTHON_ENV_IN_URL_RE = /https?:\/\/[^\s'"]*(?:\{\s*os\.environ|['"]\s*\+\s*os\.environ|%\s*os\.environ)/;
 
-const PYTHON_SQL_INJECTION_RE = /\.execute\s*\(\s*(f['"].*\{|['"].*%|['"].*\+)/i;
+// A `%` or `+` counts only after the closing quote: `execute("... id = %s", (i,))` passes the value as a parameter and is safe.
+const PYTHON_SQL_INJECTION_RE = /\.execute\s*\(\s*(f['"].*\{|(?:"(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')+\s*[%+])/i;
 const PYTHON_WEAK_CRYPTO_RE = /hashlib\.(md5|sha1)/i;
 const PYTHON_UNSAFE_DESERIALIZATION_RE = /pickle\.loads|yaml\.load\b/i;
 
@@ -294,7 +297,8 @@ function collectAll(files: { path: string; content: string }[]): { findings: Sec
     const scanLine = (line: string, lineNo: number): void => {
       // C4: a Python file is read by the Python rules below only; the JavaScript rules would read its strings and comments as code.
       if (cls !== "python" && cls !== "shell") {
-        if (SQL_INJECTION_RE.test(line)) {
+        // `run` is also an ordinary method name (job.run("item-" + n)), so on its own it needs text that looks like SQL.
+        if (SQL_INJECTION_RE.test(line) && (/\b(?:query|execute)\s*\(/i.test(line) || SQL_STATEMENT_RE.test(line))) {
           findings.push({
             path: file.path,
             line: lineNo,
@@ -530,6 +534,23 @@ function collectAll(files: { path: string; content: string }[]): { findings: Sec
     }
   }
 
+  // 4. SQL and shell strings followed through local variables. A line the rules above already flagged is not reported twice.
+  const flow = flowCheck(files);
+  for (const f of flow.findings) {
+    const category = f.kind === "sql" ? "SQL Injection" : "Command/Code Injection";
+    if (findings.some((x) => x.path === f.path && x.line === f.line && x.category === category)) continue;
+    findings.push({
+      path: f.path,
+      line: f.line,
+      category,
+      severity: "Critical",
+      message: f.kind === "sql"
+        ? "SQL text is joined to a value here and then run as a query. Pass the value as a query parameter instead."
+        : "A shell command is joined to a value here and then run. Pass arguments as a list, without a shell.",
+    });
+  }
+  notRead.push(...flow.notRead);
+
   return { findings, notRead };
 }
 
@@ -601,7 +622,7 @@ export interface SecurityGateOptions {
   /**
    * F03-02: a source of known-vulnerability data for exact (name, version) pairs. It must answer on the synchronous path (a local
    * database or a cache). Returning undefined, or throwing, means "could not look up": those pairs are reported as not checked, never
-   * as clean. With no source configured every pair is reported as not checked. The OSV lookup (security/dep_lookup.ts) fills such a cache before the gate runs when PURIX_DEP_LOOKUP is set; it is off by default (D-q, docs/DECISIONS-2026-11-12.md), and the gate itself never touches the network (ADR-009).
+   * as clean. With no source configured every pair is reported as not checked. The OSV lookup (security/dep_lookup.ts) fills such a cache before the gate runs when PURIX_DEP_LOOKUP is set; it is off by default (D-q, docs/internal/history/DECISIONS-2026-11-12.md), and the gate itself never touches the network (ADR-009).
    */
   advisoryLookup?: (pairs: DepPair[]) => DepAdvisory[] | undefined;
   /**
@@ -725,7 +746,7 @@ function dependencyFindings(files: SecurityGateFile[], options: SecurityGateOpti
     if (answered !== undefined) {
       for (const a of answered) {
         if (a.ids.length === 0) continue;
-        // D-r (docs/DECISIONS-2026-11-12.md): a known vulnerability is reported and never blocks; a malicious-package record (OSV `MAL-` id)
+        // D-r (docs/internal/history/DECISIONS-2026-11-12.md): a known vulnerability is reported and never blocks; a malicious-package record (OSV `MAL-` id)
         // means the package itself is malware, there is no good reason to add it, so it blocks (and an audited override can lift it).
         const malicious = a.ids.filter((id) => id.startsWith("MAL-"));
         if (malicious.length > 0) {

@@ -24,7 +24,7 @@ export async function runAdopt(target: string, baseDir: string = process.cwd()):
   const found = adopt.lookupAdoptable(target, manifest, baseDir);
 
   if (found.outcome === "already_owned") {
-    return { ok: false, message: `"${found.file}" already belongs to component "${found.owner}". Use it directly: purix modify ${found.owner} "<instruction>".` };
+    return { ok: false, message: `"${found.file}" already belongs to component "${found.owner}". Use it directly: purix change "<instruction>" --component ${found.owner}.` };
   }
   if (found.outcome === "ambiguous") {
     return { ok: false, message: `"${target}" is defined in more than one indexed file:\n${found.candidates.map((c) => `  - ${c}`).join("\n")}\nRe-run with the file path, e.g. purix adopt ${found.candidates[0]}` };
@@ -63,7 +63,7 @@ Run \`purix index\` first. Adopt registers ownership only; it does not edit code
 Examples:
   $ purix adopt src/billing/totals.ts
   $ purix adopt roundTotal
-  $ purix modify totals "round to 2 decimals"
+  $ purix change "round to 2 decimals" --component totals
 `
     )
     .action(async (target: string) => {
@@ -80,7 +80,7 @@ Examples:
           return;
         }
         console.log(`✅ ${result.message}`);
-        console.log(`   Next: purix modify ${result.componentId} "<what to change>"`);
+        console.log(`   Next: purix change "<what to change>" --component ${result.componentId}`);
       } catch (err) {
         console.error(`\n🛑 ${err instanceof Error ? err.message : String(err)}`);
         process.exitCode = 1;

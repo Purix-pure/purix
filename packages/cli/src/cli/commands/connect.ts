@@ -20,6 +20,7 @@
 // Purix state (.purix/) — it only writes the agent's own config.
 import type { Command } from "commander";
 import type { HookAgent } from "@purix/core/hooks/protocol";
+import { PURIX_VERSION } from "../../version.js";
 
 type AgentModule = typeof import("./connect_agent.js");
 
@@ -167,7 +168,13 @@ Examples:
       }
       if (connected.length === 0) return;
 
-      if (!extras.commandOnPath("purix")) {
+      const viaNpx = mod.runsFromNpxCache();
+      const onPath = extras.commandOnPath("purix");
+      if (viaNpx) {
+        console.log(
+          `\nYou ran Purix through npx, so the config starts it with \`npx -y @purix/cli@${PURIX_VERSION}\`. Where Purix or your agent says \`purix <command>\`, type \`npx -y @purix/cli@${PURIX_VERSION} <command>\`, or install it once with npm install -g @purix/cli@beta and run connect again.`,
+        );
+      } else if (!onPath) {
         console.log(
           "\n⚠ `purix` is not on your PATH, and the agent starts the server with that command. Install it globally (npm install -g @purix/cli) or edit the config to use `npx -y @purix/cli mcp-serve`.",
         );
@@ -185,7 +192,11 @@ Examples:
       }
 
       // Hooks are what make Purix enforce rather than advise. Offered, never installed silently, and never without a person to answer.
-      if (options.hooks !== false) {
+      // A hook runs the bare `purix` command and fails closed, so installing one without it would block every edit.
+      if (options.hooks !== false && viaNpx && !onPath) {
+        console.log("\nHooks were not installed: they need the `purix` command. Run npm install -g @purix/cli@beta, then purix hooks install.");
+        if (options.hooks === true) process.exitCode = 1;
+      } else if (options.hooks !== false) {
         // Loaded only when there is something to ask or install: a plain `purix connect` run should not pay for them.
         const offer = await extras.offerHooks({
           cwd,

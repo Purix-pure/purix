@@ -51,7 +51,7 @@ const PATTERNS: { name: string; re: RegExp }[] = [
 // not matched by the key-assignment rule): an unbounded lookahead made 600 KB of `API_KEY=` take 114 s, found by the stress test. The scheme part of the URL rule is length-capped so a
 // long run of letters and dots cannot make it quadratic. Each rule names its value as the group `v`.
 const CONTEXT_PATTERNS: { name: string; re: RegExp; minEntropy?: number }[] = [
-  { name: "Hardcoded password", re: /\b(?:password|passwd|pwd)\b['"]?\s*[:=]\s*(['"])(?![$<{%])(?<v>[^'"\s]{6,})\1/i },
+  { name: "Hardcoded password", re: /(?:password|passwd|pwd)['"]?\s*[:=]\s*(['"])(?![$<{%])(?<v>[^'"\s]{6,})\1/i },
   {
     name: "Key assignment",
     // A7-1 extension: up to four name segments may come before the keyword (AWS_SECRET_ACCESS_KEY, azure_client_secret). The
@@ -89,14 +89,15 @@ const SCRUB_PATTERNS_GLOBAL = SCRUB_PATTERNS.map(({ name, re }) => ({
   re: new RegExp(re.source, re.flags.includes("g") ? re.flags : re.flags + "g"),
 }));
 
-// Words that say a value is not a real secret. Matched anywhere in the lower-cased value.
-const NOT_REAL_WORDS = /password|passwd|secret|changeme|change-me|example|sample|dummy|fake|placeholder|replace|your[-_]|redacted|insecure|localhost|postgres|mysql|mongo|admin|root|default|demo|test|token|xxxx|todo|unset|none|null|undefined/;
+
+// A "not real" word counts only as a separate piece of the value (alice-password-1), not glued inside it (SecretPassw0rd).
+const PLACEHOLDER_WORD = /(?:^|[-_.\s/:])(?:password|passwd|secret|changeme|change-me|example|sample|dummy|fake|placeholder|replace|your|redacted|insecure|localhost|postgres|mysql|mongo|admin|root|default|demo|test|token|xxxx|todo|unset|none|null|undefined)\d*(?=$|[-_.\s/:])/;
 
 /** A value after a secret-looking name is plausible as a real secret: it has a letter and a digit, is not one repeated character, and holds no "not real" word. */
 function plausibleSecretValue(v: string, minEntropy = 0): boolean {
   if (!/\d/.test(v) || !/[A-Za-z]/.test(v)) return false;
   if (/^(.)\1+$/.test(v)) return false;
-  if (NOT_REAL_WORDS.test(v.toLowerCase())) return false;
+  if (PLACEHOLDER_WORD.test(v.toLowerCase())) return false;
   if (minEntropy > 0 && shannonEntropy(v) < minEntropy) return false;
   return true;
 }

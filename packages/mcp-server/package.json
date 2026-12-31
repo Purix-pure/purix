@@ -1,6 +1,6 @@
 {
   "name": "@purix/mcp-server",
-  "version": "0.4.0-beta.7",
+  "version": "0.4.0-beta.8",
   "type": "module",
   "license": "Apache-2.0",
   "engines": {
@@ -35,7 +35,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "catalog:",
-    "@purix/core": "workspace:0.4.0-beta.7"
+    "@purix/core": "workspace:0.4.0-beta.8"
   },
   "devDependencies": {
     "@types/node": "catalog:",

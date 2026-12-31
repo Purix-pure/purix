@@ -8,6 +8,20 @@ same version number.
 
 ## [Unreleased]
 
+## [0.4.0-beta.8]
+
+### Fixes from the 0.4.0-beta.7 package test
+
+- **Connect through npx:** `npx @purix/cli connect` now writes an `npx` command with the version pinned, and does not install hooks when `purix` is not on PATH (they would have blocked every edit).
+- **Security gate:** `job.run("item-" + n)` is no longer read as SQL. A parameterised `LIKE` such as `execute("... %s", ("%" + q + "%",))` is not blocked. A Python file that cannot be parsed is reported as not checked. Variables built from each other no longer make the check run for minutes.
+- **Settings:** all `scheduler.*` settings are accepted by `config set`.
+- **Pipes:** a command whose output pipe closes early keeps its own exit code, so a failing `check --strict` does not exit 0.
+- **Changed:** writing without approval is now off by default. Turn it on from a terminal with `purix config set auto-commit true`. A changed export now counts as a contract change whatever the model answered.
+- **Security gate:** SQL and shell strings are followed through variables inside one function (TypeScript, JavaScript, Python). Passwords under `dbPassword` / `DB_PASSWORD` names, passwords with a placeholder word glued inside, and `os.system('..' + x)` are found. `run()` without SQL text and Python `%s` parameters are no longer blocked.
+- **Tests in `test/` or `tests/`:** `adopt` includes tests that import the file directly; `ingest` asks to link one.
+- **First run:** missing Python tools are named together; `tools plan` names the runner the verifier uses; JavaScript `node:test` files no longer need `tsx`.
+- **Messages:** an open pipe no longer hangs a prompt; `| head` no longer crashes; unknown settings are refused; provider connection errors say where and why; `help <command> <subcommand>` works.
+
 ### Changed
 - `@purix/cli` and `@purix/mcp-server` now depend on the exact matching version of the other Purix packages. Before, installing an older CLI could pull newer packages that had not been tested with it.
 - Publishing runs all of CI on the released commit, including Windows, and checks the packed files, including a change sent over MCP, before uploading them. See `docs/RELEASING.md`.
@@ -84,14 +98,14 @@ same version number.
 - `purix change --help`, `create --help`, `modify --help`, `delete --help` and `ingest --help` took about 500 ms because they loaded the TypeScript compiler; they now take about 130 ms. No behaviour change.
 - When the Python dependency scan cannot run, the result now carries a `reason` (exit code and the end of pip-audit's own output), and the language conformance suite prints it. Before, it printed only `ran:false`. No behaviour change otherwise.
 - The speed test knows eight commands it did not (`doctor`, `evidence sbom`, `waive list|add|remove`, `git-hooks status|install|uninstall`).
-- About 36 error messages (evidence trailer, audit-log trail, receipt, secret input, `change --steps`, backup restore, connect, lock, ingest and approve refusals, scaffold, waivers, memory notes, override reasons) now say what to do next. Exit codes are unchanged (docs/ERROR_REVIEW-2026-12-09.md).
+- About 36 error messages (evidence trailer, audit-log trail, receipt, secret input, `change --steps`, backup restore, connect, lock, ingest and approve refusals, scaffold, waivers, memory notes, override reasons) now say what to do next. Exit codes are unchanged (docs/internal/history/ERROR_REVIEW-2026-12-09.md).
 
 ### Added (evaluation tooling)
 
 - An end-to-end corpus of 29 constructed cases (`benchmark/corpus/`) with a replay runner (`scripts/e2e-corpus.mjs`), for the paired benchmark in `docs/BENCHMARK_PROTOCOL.md`. Replay only: no model is called.
 - A weekly and on-demand workflow for the live L2 eval (`.github/workflows/eval-l2-live.yml`) with a required cost ceiling and a regression-set compare (`scripts/eval-l2-compare.mjs`). Not yet run.
 - `scripts/calibrate-tokens.ts`: prints measured characters per token from the call log and, with a key, from Anthropic's token-count endpoint. Measures only; `CHARS_PER_TOKEN` is unchanged.
-- `docs/WP-0.4-RUN-SHEET-2026-12-09.md`: the commands for the baseline run.
+- `docs/internal/history/WP-0.4-RUN-SHEET-2026-12-09.md`: the commands for the baseline run.
 - `docs/real-client-runs/`: one script per client (Claude Code, Claude Desktop, Cursor, VS Code, Codex) for the first real-client runs of the MCP tools. No run has been done; no result is recorded. A proposed, unapplied patch to the run harness sits beside them.
 
 ### Tests and documents (round 3, 2026-12-09)

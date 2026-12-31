@@ -29,7 +29,9 @@ describe("preflightVerification", () => {
   });
 
   it("a component with no TypeScript files is never blocked on the compiler", () => {
-    expect(preflightVerification(["a.py", "README.md"], dir)).toEqual([]);
+    expect(preflightVerification(["README.md"], dir)).toEqual([]);
+    // Python files name every missing Python tool at once (none is installed in this fixture).
+    expect(preflightVerification(["a.py"], dir).every((p) => ["pyright", "ruff"].includes(p.tool))).toBe(true);
   });
 
   it("a test file with a detected framework and no runner is blocked; with the runner present it is not", () => {

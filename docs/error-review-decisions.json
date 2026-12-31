@@ -1,5 +1,5 @@
 {
- "about": "Reviewer decisions for docs/ERROR_REVIEW-2026-12-09.md, keyed by the collector id (file|kind|text|n). Rebuild the table with: node scripts/collect-errors.mjs --render <file>",
+ "about": "Reviewer decisions for docs/internal/history/ERROR_REVIEW-2026-12-09.md, keyed by the collector id (file|kind|text|n). Rebuild the table with: node scripts/collect-errors.mjs --render <file>",
  "rows": {
   "packages/cli/src/cli.ts|stderr|[timing-summary] startupToFirstLineMs={…} cumulativeImportMs={…} parseMs={…} actionMs={…}|1": {
    "status": "not a failure message, or plumbing",

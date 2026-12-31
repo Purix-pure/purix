@@ -29,7 +29,7 @@ export function indexSummaryLines(
 ): string[] {
   const lines = [
     `✅ Indexed ${result.componentCount} components across ${result.fileCount} files. Components synced to .purix/components.json`,
-    `   Indexed, not verified: nothing was compiled or tested. Purix verifies a file the first time you change it (purix modify or purix change).`,
+    `   Indexed, not verified: nothing was compiled or tested. Purix verifies a file the first time you change it (purix change).`,
   ];
   if (result.fileListSource === "walk") {
     lines.push(`   File list: a folder walk, because this is not inside a git repository (or git could not run). It skips folders named build and dist, and reads .gitignore only as literal paths. Inside a git repository the list is git's own.`);

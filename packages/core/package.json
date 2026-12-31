@@ -1,6 +1,6 @@
 {
   "name": "@purix/core",
-  "version": "0.4.0-beta.7",
+  "version": "0.4.0-beta.8",
   "description": "Purix core: the classify, verify and record-evidence pipeline behind the @purix/cli and @purix/mcp-server packages. Most people want @purix/cli.",
   "keywords": [
     "ai",
@@ -292,6 +292,10 @@
       "types": "./dist/manifest/repair_curve.d.ts",
       "default": "./dist/manifest/repair_curve.js"
     },
+    "./manifest/related_tests": {
+      "types": "./dist/manifest/related_tests.d.ts",
+      "default": "./dist/manifest/related_tests.js"
+    },
     "./manifest/resolver": {
       "types": "./dist/manifest/resolver.d.ts",
       "default": "./dist/manifest/resolver.js"
@@ -575,6 +579,10 @@
     "./verify/partial_line_record": {
       "types": "./dist/verify/partial_line_record.d.ts",
       "default": "./dist/verify/partial_line_record.js"
+    },
+    "./verify/tests": {
+      "types": "./dist/verify/tests.d.ts",
+      "default": "./dist/verify/tests.js"
     },
     "./verify/preflight": {
       "types": "./dist/verify/preflight.d.ts",

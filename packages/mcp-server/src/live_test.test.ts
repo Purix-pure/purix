@@ -201,7 +201,9 @@ describe("MCP Server Live Protocol Test across Languages", () => {
     const pyGenuinelySucceeded = pyText.includes("Modification verified and committed");
     const pyGenuinelyFailedWithReason = pyText.includes("Sandbox verification and escalation both failed") || pyText.includes("Escalation failed") ||
       // Release 1 surface: a missing Python tool is "could not check" (not a failure of the code), and the result must say so.
-      pyText.includes("Could not check") || pyText.includes("Not checked: unsupported language");
+      pyText.includes("Could not check") || pyText.includes("Not checked: unsupported language") ||
+      // Missing tools are named before anything is sent to the model.
+      pyText.includes("this change could not be verified here");
     expect(pyGenuinelySucceeded || pyGenuinelyFailedWithReason).toBe(true);
     if (pyGenuinelySucceeded) {
       // If this environment does have a full enough Python toolchain for

@@ -220,6 +220,14 @@ async function registerCommandModules(
 }
 
 
+// `purix ... | head` closes the pipe early. Ignore the failed writes and let the command finish: it keeps its own exit code (a failing
+// `check --strict` must not turn into exit 0), releases its lock as usual, and is never cut off half way through a write.
+for (const stream of [process.stdout, process.stderr]) {
+  stream.on("error", (err: NodeJS.ErrnoException) => {
+    if (err.code !== "EPIPE") throw err;
+  });
+}
+
 process.on("uncaughtException", (err) => {
   void (async () => {
     logError(err, "uncaughtException");
@@ -737,6 +745,11 @@ function isDirectlyExecuted(): boolean {
 
 if (isDirectlyExecuted()) {
   const main = async () => {
+    // `purix help audit-log verify`: Commander's own help command reads one name and printed the parent's help.
+    const words = process.argv.slice(2);
+    if (words[0] === "help" && words.length > 2 && words.every((w) => !w.startsWith("-"))) {
+      process.argv = [...process.argv.slice(0, 2), ...words.slice(1), "--help"];
+    }
     const argv = process.argv.slice(2);
     // Real bug, found while smoke-testing the built binary directly (not
     // hypothetical): this used to also skip registration for `--help`/`-h`

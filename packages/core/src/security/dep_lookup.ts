@@ -1,6 +1,6 @@
 // src/security/dep_lookup.ts
 //
-// F03-03 and the lookup half of F03-02 (research 03, tasks 3.1 and 3.4; decision D-q, docs/DECISIONS-2026-11-12.md).
+// F03-03 and the lookup half of F03-02 (research 03, tasks 3.1 and 3.4; decision D-q, docs/internal/history/DECISIONS-2026-11-12.md).
 //
 // What it does: for the dependencies a change ADDS or RAISES, ask (a) the package registry whether the name exists and when it was first
 // published, and (b) OSV whether the exact (name, version) has advisories or a malicious-package record (`MAL-` ids). It is OFF unless

@@ -4,6 +4,7 @@
 //  - exactly one waiver_use record is on the audit chain,
 //  - an expired waiver changes nothing and records nothing.
 // What is fake: the model. Linux only. AUTO_CONFIRM is turned off so a held change is really declined.
+import { createConfigStore } from "@purix/core/state/config";
 import { createServer, type Server } from "node:http";
 import { spawnSync } from "node:child_process";
 import { writeFileSync } from "node:fs";
@@ -65,7 +66,7 @@ for (const door of ["modify", "change --steps"] as const) {
     };
     before(async () => (model = await startModel()));
     after(async () => model.close());
-    beforeEach(async () => { model.body = SAFE_BODY; p = await makeProject(model); }); // no related test: the reason is trust:no-coverage
+    beforeEach(async () => { model.body = SAFE_BODY; p = await makeProject(model); createConfigStore(p.dir).set("auto-commit", true); }); // no related test: the reason is trust:no-coverage
     afterEach(() => p.cleanup());
 
     test("without a waiver a person must approve; declined, nothing lands", async () => {
@@ -100,7 +101,7 @@ for (const door of ["modify", "change --steps"] as const) {
     };
     before(async () => (model = await startModel()));
     after(async () => model.close());
-    beforeEach(async () => { model.body = LONG_BODY; p = await makeProject(model, { withTest: true }); });
+    beforeEach(async () => { model.body = LONG_BODY; p = await makeProject(model, { withTest: true }); createConfigStore(p.dir).set("auto-commit", true); });
     afterEach(() => p.cleanup());
 
     test("no waiver: no note is shown as waived and no record exists (here the unisolated run also needs a person, who is not there, so nothing lands)", async () => {

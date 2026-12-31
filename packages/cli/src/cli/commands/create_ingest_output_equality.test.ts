@@ -2,7 +2,7 @@
 //
 // S1.1 remainder (round 3, session G) guard: `purix ingest` prints the same words before and after the shared review
 // stage is added. The golden file was RECORDED FROM THE CODE BEFORE THAT CHANGE (UPDATE_GOLDEN=1); the re-record is reviewed in
-// docs/HANDOFF-2026-11-28-R3-G.md. Real CLI, real tsc, fake model (an own local server: the shared one only answers modify's two calls).
+// docs/internal/history/HANDOFF-2026-11-28-R3-G.md. Real CLI, real tsc, fake model (an own local server: the shared one only answers modify's two calls).
 // Linux only; not run on Windows.
 import { describe, it, before, after } from "node:test";
 import { expect } from "expect";

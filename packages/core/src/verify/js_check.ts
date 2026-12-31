@@ -11,7 +11,7 @@
 // "temporary config" the plan asks for is not needed. It runs in the verification copy through the same sandbox as the TypeScript check.
 //  - A project's own config always wins: this is used only when neither tsconfig.json nor jsconfig.json exists in the folder.
 //  - REPORT-ONLY. A JavaScript type error is returned as a finding. It never fails the verification (plan section 8: a new check starts
-//    report-only until its false-positive rate is known; see docs/HANDOFF-2026-11-28-R3-F.md for the measured rate).
+//    report-only until its false-positive rate is known; see docs/internal/history/HANDOFF-2026-11-28-R3-F.md for the measured rate).
 //  - Not strict: `noImplicitAny` and `strict` are off, because untyped JavaScript fails them everywhere and they say nothing about a bug.
 //  - A missing input reads "not checked": no compiler installed, or a run that did not finish, is reported as such, never as a pass.
 import { existsSync, realpathSync } from "node:fs";

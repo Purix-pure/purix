@@ -76,6 +76,8 @@ export interface SpawnSyncOptions {
    * cheap probe such as `tool --version` should not pay. The places that run code under test turn it on (sandbox_exec.ts).
    */
   treeKill?: boolean;
+  /** Text written to the child's stdin. Not used with `treeKill`. */
+  input?: string;
 }
 
 /**
@@ -266,6 +268,7 @@ export function spawnSync(command: string[], opts: SpawnSyncOptions = {}): Spawn
   const result = crossSpawn.sync(bin, args, {
     cwd: opts.cwd,
     env: opts.env,
+    ...(opts.input !== undefined ? { input: Buffer.from(opts.input, "utf-8") } : {}),
     encoding: "buffer",
     timeout: budget.deadlineMs,
     killSignal: "SIGKILL",

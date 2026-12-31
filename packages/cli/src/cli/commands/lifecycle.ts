@@ -72,7 +72,7 @@ export async function runCreate(name: string, opts: CreateOptions = {}): Promise
   }
   const savingsBefore = snapshotSavings();
   if (readManifest(name)) {
-    console.error(`Component "${name}" already exists in the manifest. Use "purix modify" instead.`);
+    console.error(`Component "${name}" already exists in the manifest. Use "purix change --component" instead.`);
     process.exitCode = 1;
     return;
   }
@@ -91,7 +91,7 @@ export async function runCreate(name: string, opts: CreateOptions = {}): Promise
   // will actually be written (2026-09-24: otherwise a plan naming an
   // existing component would overwrite its manifest entry).
   if (plan.component_id !== name && readManifest(plan.component_id)) {
-    console.error(`The planned component id "${plan.component_id}" already exists in the manifest — nothing written. Use "purix modify" or "purix change --component ${plan.component_id}".`);
+    console.error(`The planned component id "${plan.component_id}" already exists in the manifest — nothing written. Use "purix change --component ${plan.component_id}".`);
     process.exitCode = 1;
     return;
   }
@@ -304,7 +304,7 @@ export async function runModify(componentId: string, instruction: string, option
   if (componentId === "purix-codebase-index") {
     console.error(
       `\n"purix-codebase-index" is Purix's internal listing of every indexed file, not a component you can change. ` +
-        `To change existing code, register the file first: purix adopt <file-or-symbol>, then purix modify <id> "<instruction>".`
+        `To change existing code, register the file first: purix adopt <file-or-symbol>, then purix change "<instruction>" --component <id>.`
     );
     process.exitCode = 1;
     return;
@@ -312,7 +312,7 @@ export async function runModify(componentId: string, instruction: string, option
 
   const entry = readManifest(componentId);
   if (!entry) {
-    console.error(`No manifest entry for "${componentId}". Run "purix create" first, or check the id.`);
+    console.error(`No manifest entry for "${componentId}". Check the id with "purix status", or create it with "purix change".`);
     process.exitCode = 1;
     return;
   }
@@ -452,7 +452,8 @@ export async function runModify(componentId: string, instruction: string, option
   // acceptance data stops growing rather than feeding on itself.
   const skipCheck = interpretationPromptSkip({ assumptions: refined.assumptions.length, acceptance: readCheckpointAcceptance("intent_refinement") });
   if (skipCheck.skip) console.log(`\n  Interpretation check skipped: ${skipCheck.reason}.`);
-  const intentOk = skipCheck.skip ? true : await confirmGated(`\nProceed with this interpretation?`, "intent_refinement", componentId);
+  if (options.dryRun && !skipCheck.skip) console.log(`\n  Dry run: nothing is written, so the interpretation is shown and not asked about.`);
+  const intentOk = skipCheck.skip || options.dryRun ? true : await confirmGated(`\nProceed with this interpretation?`, "intent_refinement", componentId);
   if (!intentOk) {
     console.log("Cancelled — nothing touched.");
     return;
@@ -605,7 +606,7 @@ export async function runModify(componentId: string, instruction: string, option
       // Parity gap 3 (round 3): MCP records its TrustGate abort as a verification_failure; the CLI left no such event.
       recordEvent("verification_failure", { component_id: componentId, operation: verdict.operation, detail: { stage: "direct_patch", reason: decision.reason } });
       console.error(`\n🛑 ${decision.reason}`);
-      console.error(`  Rephrase the instruction and re-run "purix modify" — no real files were touched.`);
+      console.error(`  Rephrase the instruction and re-run "purix change" — no real files were touched.`);
       process.exitCode = 1;
       return;
     }
@@ -662,7 +663,7 @@ export async function runModify(componentId: string, instruction: string, option
     contractChanged: verdict.contract_changing,
     provenance: { source_type: "instruction", source_agent: null },
     targetDir: process.cwd(),
-    reRunCommandHint: `"purix modify"`,
+    reRunCommandHint: `"purix change"`,
     editPath: "purix_model",
   });
   if (!result.ok) return;

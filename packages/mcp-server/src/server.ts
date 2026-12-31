@@ -1889,7 +1889,7 @@ async function handlePurixIngest(args: ToolArgs, gatedActionBudget: ReturnType<t
   const trackedPaths = new Set(entry.files);
   const untrackedModified = ingestRes.files.filter((f) => f.status === "modified" && !trackedPaths.has(f.path));
   if (untrackedModified.length > 0) {
-    return textContent(`Refused: this diff modifies file(s) not tracked by "${componentId}": ${untrackedModified.map((f) => f.path).join(", ")}. Purix has no command that adds an existing file to a component: leave it out of this edit, or put new code and tests in a new file, which the same edit may add.`);
+    return textContent(`Refused: this diff modifies file(s) not tracked by "${componentId}": ${untrackedModified.map((f) => f.path).join(", ")}. A test that imports this component can be linked by a person running \`purix ingest\` with this diff in a terminal. Otherwise leave the file out of this edit, or put new code and tests in a new file, which the same edit may add.`);
   }
   const newFilePaths = ingestRes.files.filter((f) => f.status === "added").map((f) => f.path);
 

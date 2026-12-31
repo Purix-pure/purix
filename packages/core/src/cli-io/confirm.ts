@@ -132,6 +132,12 @@ function refuseToPrompt(question: string): void {
 //        swallow all buffered piped input, so the second prompt saw EOF.
 // Lines that arrive before anyone asks are queued; EOF resolves pending and
 // future prompts with `null` so callers can fail closed.
+let pipedAnswerWaitMs = 15_000;
+/** Test seam only. */
+export function setPipedAnswerWaitForTests(ms: number): void {
+  pipedAnswerWaitMs = ms;
+}
+
 let reader: readline.Interface | null = null;
 let inputEnded = false;
 const lineQueue: string[] = [];
@@ -167,7 +173,22 @@ export function readInputLine(): Promise<string | null> {
   if (inputEnded || stdin.readableEnded) return Promise.resolve(null);
   const rl = ensureReader();
   return new Promise<string | null>((resolve) => {
-    waiters.push(resolve);
+    let timer: NodeJS.Timeout | undefined;
+    const waiter = (line: string | null): void => {
+      if (timer) clearTimeout(timer);
+      resolve(line);
+    };
+    waiters.push(waiter);
+    // A pipe that stays open and sends nothing would wait for ever. A person at a terminal is given all the time they need.
+    if (!stdin.isTTY) {
+      timer = setTimeout(() => {
+        const at = waiters.indexOf(waiter);
+        if (at >= 0) waiters.splice(at, 1);
+        rl.pause();
+        stderr.write("\n[purix] No answer arrived on the piped input. Use --no-input in scripts, or run in a terminal.\n");
+        resolve(null);
+      }, pipedAnswerWaitMs);
+    }
     rl.resume();
   });
 }
