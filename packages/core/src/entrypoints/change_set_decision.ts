@@ -30,7 +30,7 @@ import {
 } from "../gates/trustgate.js";
 import { applyTrustWaivers } from "../gates/trust_waivers.js";
 import { chainWaiverUseAudit, type WaiverUseAudit, type WaiverUseRecord } from "../gates/security_waivers.js";
-import { projectWaivers, waiveSecurityAdvisories, waiverLines, type AdvisoryLike } from "../gates/waiver_wiring.js";
+import { holdUnlessAutoCommitOn, projectWaivers, waiveSecurityAdvisories, waiverLines, type AdvisoryLike } from "../gates/waiver_wiring.js";
 import type { LoadedWaivers, Waiver } from "../gates/waivers.js";
 import { holdForInjection, onlySeen, type InjectionSighting } from "../llm/injection_policy.js";
 import { formatChangeSetDiff } from "../cli-io/diff_format.js";
@@ -145,6 +145,7 @@ export function decideChangeSet(input: DecideInput): ChangeSetDecision {
       return decideChangeSet({ ...input, waivers: allWaivers, noTrustWaivers: true });
     }
   }
+  decision = holdUnlessAutoCommitOn(decision, baseDir);
   const sec = waiveSecurityAdvisories((verification as { securityAdvisories?: { path: string; line: number; category: string; message: string }[] } | undefined)?.securityAdvisories, allWaivers, input.waiverAudit);
   return { action: decision.action, reason: decision.reason, perStep, decidedBy: decidedBy.map((d) => d.stepId), floor, injectionHeld: seen.length > 0, ...(used.length > 0 ? { waived: used } : {}), ...(sec.waived.length > 0 ? { securityWaived: sec.waived.map((x) => ({ advisory: x.advisory, waiver: x.waiver })) } : {}) };
 }

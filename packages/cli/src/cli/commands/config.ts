@@ -9,6 +9,19 @@ async function loadConfigRuntime() {
   return { config: configModule.config };
 }
 
+/** The settings something in Purix reads. A new one is added here, or `config set` refuses it. */
+export const KNOWN_KEYS = ["auto-commit", "language", "show-savings", "milestone-threshold", "scope_stop_on_surprise", "scheduler.enabled", "scheduler.verifyAtStart", "scheduler.compactionIntervalMs", "scheduler.auditVerifyIntervalMs", "scheduler.auditPruneIntervalMs", "scheduler.auditRetentionDays", "scheduler.auditExportIntervalMs", "scheduler.logPruneIntervalMs", "scheduler.logRetentionDays", "operationLibrary.maxEntries", "purix.shareProjectId"];
+
+function distance(a: string, b: string): number {
+  let row = Array.from({ length: b.length + 1 }, (_, i) => i);
+  for (let i = 1; i <= a.length; i++) {
+    const next = [i];
+    for (let j = 1; j <= b.length; j++) next[j] = Math.min(next[j - 1]! + 1, row[j]! + 1, row[j - 1]! + (a[i - 1] === b[j - 1] ? 0 : 1));
+    row = next;
+  }
+  return row[b.length]!;
+}
+
 export function registerConfigCommands(program: Command) {
   const configCmd = program.command("config").description("List optional data flows, or read or change local Purix configuration for this project")
     .option("--json", "with no subcommand (or with list): print the optional data flows as one JSON document (schema purix.config.list)");
@@ -70,6 +83,18 @@ export function registerConfigCommands(program: Command) {
       if (value === "true" || value === "false") coerced = value === "true";
       else if (value !== "" && !Number.isNaN(Number(value))) coerced = Number(value);
 
+      if (!KNOWN_KEYS.includes(key)) {
+        const near = KNOWN_KEYS.find((k) => k.toLowerCase().includes(key.toLowerCase()) || distance(k, key) <= 3);
+        console.error(`Unknown setting "${key}".${near ? ` Did you mean "${near}"?` : ""} Known settings: ${KNOWN_KEYS.join(", ")}. Nothing was changed.`);
+        process.exitCode = 1;
+        return;
+      }
+      // Turning approval off is a person's decision: an agent's pipe has no terminal.
+      if (key === "auto-commit" && coerced === true && !process.stdin.isTTY) {
+        console.error("auto-commit can only be turned on from a terminal, by a person. Nothing was changed.");
+        process.exitCode = 1;
+        return;
+      }
       runtime.config.set(key, coerced);
       console.log(`✅ ${key} = ${coerced}`);
     });

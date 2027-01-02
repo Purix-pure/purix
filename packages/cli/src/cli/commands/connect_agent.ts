@@ -8,7 +8,7 @@
 // plain synchronous export — connect.test.ts and
 // connect.global-fallback.test.ts call it directly and destructure its
 // return value without awaiting, so its signature can't change here.
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readFileSync, realpathSync } from "node:fs";
 import { join } from "node:path";
 import {
   agents,
@@ -17,14 +17,29 @@ import {
   type AgentInput,
   type InstallResult,
 } from "add-mcp";
+import { PURIX_VERSION } from "../../version.js";
 
 /**
  * The command an agent runs to start Purix's MCP server. On native Windows `purix` is an npm `.cmd` shim, not an executable,
  * and an agent that spawns it directly gets "Connection closed" (Claude Code's own docs and many server READMEs prescribe
  * `cmd /c` for exactly this). `cmd` is a real executable on every Windows, and `cmd /c purix mcp-serve` works for every agent.
  */
-export function mcpLauncher(platform: NodeJS.Platform = process.platform): { command: string; args: string[] } {
-  return platform === "win32" ? { command: "cmd", args: ["/c", "purix", "mcp-serve"] } : { command: "purix", args: ["mcp-serve"] };
+export function mcpLauncher(platform: NodeJS.Platform = process.platform, npxVersion?: string): { command: string; args: string[] } {
+  // Run through npx, there is no `purix` command for the agent to find, so write the npx form, pinned to the version running now.
+  const run = npxVersion === undefined ? ["purix", "mcp-serve"] : ["npx", "-y", `@purix/cli@${npxVersion}`, "mcp-serve"];
+  return platform === "win32" ? { command: "cmd", args: ["/c", ...run] } : { command: run[0]!, args: run.slice(1) };
+}
+
+/** True when this process was started from npx's temporary package cache (`.../_npx/<hash>/node_modules/...`). */
+export function runsFromNpxCache(entry: string | undefined = process.argv[1]): boolean {
+  if (!entry) return false;
+  let path = entry;
+  try {
+    path = realpathSync(entry);
+  } catch {
+    /* keep the path as given */
+  }
+  return /[\\/]_npx[\\/]/.test(path);
 }
 
 /**
@@ -49,7 +64,7 @@ export function connectAgent(
     agentType,
     "purix",
     {
-      ...mcpLauncher(),
+      ...mcpLauncher(process.platform, runsFromNpxCache() ? PURIX_VERSION : undefined),
       env: { PURIX_MCP_AGENT_ID: agentId },
     },
     { local, cwd },

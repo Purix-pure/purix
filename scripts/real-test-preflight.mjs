@@ -40,7 +40,7 @@ say(new Set(versions).size === 1 ? "PASS" : "FAIL", "the three packages carry on
 
 // 3. Files the handoff says exist
 const missing = [];
-for (const f of ["benchmark/corpus/plan.json", "benchmark/corpus/README.md", "docs/real-client-runs/codex.md", "docs/USER-TEST-PROMPT.md", "scripts/real-agent-kit.mjs", "scripts/e2e-corpus.mjs"]) if (!existsSync(join(root, f))) missing.push(f);
+for (const f of ["benchmark/corpus/plan.json", "benchmark/corpus/README.md", "docs/real-client-runs/codex.md", "docs/internal/history/USER-TEST-PROMPT.md", "scripts/real-agent-kit.mjs", "scripts/e2e-corpus.mjs"]) if (!existsSync(join(root, f))) missing.push(f);
 let cases = 0;
 try { cases = readdirSync(join(root, "benchmark", "corpus", "tasks")).length; } catch { /* reported below */ }
 if (cases < 29) missing.push(`benchmark/corpus/tasks (${cases} case folders, the handoff says 29)`);

@@ -28,7 +28,7 @@ Before anything below: read Part 0 (what changed), then run Part A (preflight) a
 - Work only on git branch `purix-test`. Write down measured times, not guesses.
 - Mark each step PASS, FAIL, CONFUSING or SKIPPED, with one sentence from a user's view.
 
-**What the repo already gives you.** `docs/USER-TEST-PROMPT.md` is a 14-phase prompt for the agent, `scripts/real-agent-kit.mjs` tests the hook step by step, and `scripts/connect-harness.mjs` checks every agent's config file. This guide uses all three. Per the repo's own `BETA_SCOPE.md`, one real agent run exists (OpenCode, Windows, once) and Codex has never been run, so your Codex results are new evidence.
+**What the repo already gives you.** `docs/internal/history/USER-TEST-PROMPT.md` is a 14-phase prompt for the agent, `scripts/real-agent-kit.mjs` tests the hook step by step, and `scripts/connect-harness.mjs` checks every agent's config file. This guide uses all three. Per the repo's own `BETA_SCOPE.md`, one real agent run exists (OpenCode, Windows, once) and Codex has never been run, so your Codex results are new evidence.
 
 ## Part 0: The whole path, and what this revision corrected
 
@@ -84,7 +84,7 @@ Not run: Windows, macOS, `windows-test.ps1` (read only), the coverage gate, conf
 | `scripts/release-check.mjs` | One regex widened so its "tools discovered" line still matches the new smoke-test label |
 | `scripts/connect-harness.mjs` | Comment said `--expect 14`; now 15 |
 | `docs/TEST-COMMANDS.md` | "32 stages" is 33 |
-| `docs/USER-TEST-PROMPT.md` | `purix doctor` is no longer a command that does not exist |
+| `docs/internal/history/USER-TEST-PROMPT.md` | `purix doctor` is no longer a command that does not exist |
 
 ## Part A: Preflight (before any test)
 

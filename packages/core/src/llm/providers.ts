@@ -224,7 +224,7 @@ const REGISTRY: ProviderDefinition[] = [
     // 2026-12-10 (PD-12): gpt-4.1 and gpt-4.1-mini are Deprecated with a shutdown date of 2027-01-14; OpenAI's deprecation page names gpt-6-luna
     // as the replacement for both, and gpt-6.2-sol as its "go-to model for everyday work". Prices read 2026-12-09/10: luna $0.10 / cached $0.01 / $0.50
     // (model page); sol $2.00 / cached $0.10 / $10.00 (pricing page). Cache WRITES on these models cost 1.25x input and are not priced here (same gap
-    // as Anthropic, see docs/SESSION-2026-12-10-DECISIONS.md section 2). Purix sends only model, messages and max_completion_tokens, so no
+    // as Anthropic, see docs/internal/history/SESSION-2026-12-10-DECISIONS.md section 2). Purix sends only model, messages and max_completion_tokens, so no
     // sampling, reasoning-effort or function-calling parameter is involved. Not yet proved by a real call: run it in the WP-0.4 live run.
     price: { low: { input: 0.10, output: 0.50, cachedInput: 0.01 }, high: { input: 2.00, output: 10.00, cachedInput: 0.10 }, asOf: "2026-12-10", source: "https://developers.openai.com/api/docs/models/gpt-6-luna" },
   },
@@ -400,6 +400,21 @@ function genericTransientCheck(status: number | undefined, message: string): boo
   return false;
 }
 
+/** A connection that never got an answer says which provider, where, why and what to do, not only "fetch failed". */
+async function providerFetch(label: string, url: string, init: Parameters<typeof netFetch>[2]): ReturnType<typeof netFetch> {
+  try {
+    return await netFetch("llm-provider", url, init);
+  } catch (err) {
+    if (!(err instanceof TypeError) || !/fetch failed/i.test(err.message)) throw err;
+    const code = (err.cause as { code?: unknown } | undefined)?.code;
+    const origin = URL.canParse(url) ? new URL(url).origin : "its address";
+    throw new TypeError(
+      `${label}: fetch failed, no answer from ${origin}${typeof code === "string" ? ` (${code})` : ""}. Check the network and the address, then "purix provider status".`,
+      { cause: err.cause }
+    );
+  }
+}
+
 function modelOverride(def: ProviderDefinition, tier: ModelTier): string {
   const envKey = `PURIX_${def.id.toUpperCase()}_MODEL_${tier.toUpperCase()}`;
   return dataDrivenEnv(envKey) ?? def.models[tier];
@@ -431,7 +446,7 @@ function openAiCompatibleAdapter(def: ProviderDefinition): LlmProvider {
       // older name, which OpenAI-compatible servers broadly accept.
       const limit = options?.maxOutputTokens;
       const limitField = limit === undefined ? {} : MAX_COMPLETION_TOKENS_PROVIDERS.has(def.id) ? { max_completion_tokens: limit } : { max_tokens: limit };
-      const res = await netFetch("llm-provider", `${def.baseUrl!.replace(/\/$/, "")}/chat/completions`, {
+      const res = await providerFetch(def.label, `${def.baseUrl!.replace(/\/$/, "")}/chat/completions`, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
         body: JSON.stringify({ model, messages, ...limitField }),
@@ -473,7 +488,7 @@ function geminiAdapter(def: ProviderDefinition): LlmProvider {
       // WP-0.2: `generationConfig.maxOutputTokens` ("The maximum number of tokens to include in a response candidate", Gemini API
       // reference) is sent only when the caller sets a limit; a plain call's body is unchanged.
       const limit = options?.maxOutputTokens;
-      const res = await netFetch("llm-provider", `${GEMINI_ENDPOINT}/${encodeURIComponent(model)}:generateContent`, {
+      const res = await providerFetch(def.label, `${GEMINI_ENDPOINT}/${encodeURIComponent(model)}:generateContent`, {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-goog-api-key": key },
         body: JSON.stringify({
@@ -521,7 +536,7 @@ function anthropicAdapter(def: ProviderDefinition): LlmProvider {
     async generate(prompt, tier, system, options) {
       const key = resolveKey(def.keyEnvVar, def.label);
       const model = modelOverride(def, tier);
-      const res = await netFetch("llm-provider", "https://api.anthropic.com/v1/messages", {
+      const res = await providerFetch(def.label, "https://api.anthropic.com/v1/messages", {
         method: "POST",
         headers: { "Content-Type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
         body: JSON.stringify({

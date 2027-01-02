@@ -11,6 +11,7 @@
 //  - The trust waiver is recorded only when it decided the outcome. If a later hold (an escalation-authored fix, the front door's own
 //    hold, files the request did not explain) keeps the change in review, the waiver changed nothing and nothing is recorded.
 //  - The deterministic floor is applied inside `applyTrustWaivers`, so no door calls it separately for this decision.
+import { createConfigStore } from "../state/config.js";
 import { loadProjectPolicy } from "../config/project_policy.js";
 import { evaluateTrustGate, applyDeterministicFloor, type TrustGateDecision, type TrustGateInput } from "./trustgate.js";
 import { applyTrustWaivers, type FloorResult } from "./trust_waivers.js";
@@ -59,6 +60,20 @@ function remainingReasons(input: TrustGateInput, loaded: LoadedWaivers): { cover
   return covered.length > 0 && left.length > 0 ? { covered, left } : undefined;
 }
 
+/**
+ * Writing without asking is opt-in (`purix config set auto-commit true`). Until a project turns it on, a decision that would
+ * write on the model's own confidence asks a person instead. A setting that cannot be read counts as off.
+ */
+export function holdUnlessAutoCommitOn<T extends { action: "auto_commit" | "human_confirm" | "abort"; reason: string }>(decision: T, baseDir: string): T {
+  if (decision.action !== "auto_commit") return decision;
+  try {
+    if (createConfigStore(baseDir).get("auto-commit") === true) return decision;
+  } catch {
+    // unreadable settings: ask
+  }
+  return { ...decision, action: "human_confirm", reason: `${decision.reason}; writing without approval is off (turn it on with: purix config set auto-commit true)` };
+}
+
 /** `evaluateTrustGate`, the audited waivers and the deterministic floor, as one call. */
 export function decideTrust(input: TrustGateInput, paths: string[], baseDir: string, opts: DecideTrustOptions = {}): TrustDecision {
   const loaded = opts.loaded ?? projectWaivers(baseDir);
@@ -68,9 +83,9 @@ export function decideTrust(input: TrustGateInput, paths: string[], baseDir: str
   const notes = [...first.notes];
   if (first.waived.length === 0) {
     const rest = held.action === "human_confirm" ? remainingReasons(input, loaded) : undefined;
-    if (!rest) return { decision: held, floor: first.floor, waived: [], notes };
+    if (!rest) return { decision: holdUnlessAutoCommitOn(held, baseDir), floor: first.floor, waived: [], notes };
     const text = `${rest.covered.map((x) => `${x.rule} is waived by ${x.owner}`).join(", ")}, but ${rest.left.map((r) => `${r} still applies`).join(" and ")}, and no waiver covers it; no waiver was used`;
-    return { decision: { ...held, reason: `${held.reason}; ${text}` }, floor: first.floor, waived: [], notes: [...notes, text] };
+    return { decision: holdUnlessAutoCommitOn({ ...held, reason: `${held.reason}; ${text}` }, baseDir), floor: first.floor, waived: [], notes: [...notes, text] };
   }
 
   const withoutWaivers = (extra: string): TrustDecision => {
@@ -84,7 +99,7 @@ export function decideTrust(input: TrustGateInput, paths: string[], baseDir: str
   } catch {
     return withoutWaivers("a waiver use could not be written to the audit record, so it was not honoured");
   }
-  return { decision: held, floor: first.floor, waived: first.waived, notes };
+  return { decision: holdUnlessAutoCommitOn(held, baseDir), floor: first.floor, waived: first.waived, notes };
 }
 
 export interface AdvisoryLike { path: string; line: number; category: string; message: string }

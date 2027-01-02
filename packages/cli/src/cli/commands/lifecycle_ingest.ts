@@ -4,6 +4,7 @@
 // C1: this is the agent's own edit path, the default for an agent that has already written its change. Purix checks the edit in a copy and applies
 // it only if the checks pass, and makes NO model call of its own (no classifier, no repair): the agent that wrote the edit pays for its model, not
 // Purix. Purix's own model writes a change only through `purix change` / `purix modify`, the fallback for when no edit is given.
+import { confirm } from "@purix/core/cli-io/confirm";
 import { warnRecordProblems } from "./landed.js";
 import { isRuleRead } from "@purix/core/gates/waivers";
 import { formatStopLines } from "../change_summary.js";
@@ -40,7 +41,7 @@ export async function runIngest(componentId: string, diffFile: string, opts: { a
   // Node 2: State Resolver — identical requirement as the Instruction Path.
   const entry = readManifest(componentId);
   if (!entry) {
-    console.error(`No manifest entry for "${componentId}". This diff needs a component to land against — run "purix create" first, or link it under the right one.`);
+    console.error(`No manifest entry for "${componentId}". This diff needs a component to land against — run "purix change" to build it first, or link it under the right one.`);
     process.exitCode = 1;
     return;
   }
@@ -89,7 +90,19 @@ export async function runIngest(componentId: string, diffFile: string, opts: { a
   const deletedPaths = deletionPlan.deletedPaths;
 
   const trackedPaths = new Set(entry.files);
-  const untrackedModified = ingested.files.filter((f) => f.status === "modified" && !trackedPaths.has(f.path));
+  let untrackedModified = ingested.files.filter((f) => f.status === "modified" && !trackedPaths.has(f.path));
+  // A test that imports this component and belongs to no other one may be linked, if the person says so.
+  if (untrackedModified.length > 0) {
+    const { areLinkableTests, linkTests } = await import("@purix/core/manifest/related_tests");
+    const { listManifest } = await import("@purix/core/manifest/store");
+    const paths = untrackedModified.map((f) => f.path);
+    if (areLinkableTests(entry, paths, listManifest(), process.cwd()) && await confirm(`\n${paths.join(", ")} tests "${componentId}" but is not part of it yet. Add to the component?`)) {
+      entry.files = linkTests(entry, paths, process.cwd()).files;
+      const { readFileSync } = await import("node:fs");
+      for (const path of paths) originalFiles.push({ path, content: readFileSync(path, "utf8") });
+      untrackedModified = [];
+    }
+  }
   if (untrackedModified.length > 0) {
     console.error(
       `\n🛑 This diff modifies file(s) not tracked by "${componentId}": ${untrackedModified.map((f) => f.path).join(", ")}. ` +
@@ -232,7 +245,7 @@ export async function runIngest(componentId: string, diffFile: string, opts: { a
   if (!hasCoverage) {
     recordEvent("coverage_gate_flag", { component_id: componentId, operation: "diff_ingest", detail: { changed_files: changedFiles.map((f) => f.path) } });
   }
-  recordEvent("gate_evaluation", { component_id: componentId, operation: "diff_ingest", detail: { path: "diff", edit_path: EDIT_PATH_AGENT } });
+  recordEvent("gate_evaluation", { component_id: componentId, operation: "diff_ingest", detail: { path: "diff", edit_path: EDIT_PATH_AGENT, ...(sourceAgent ? { agent: sourceAgent } : {}) } });
 
   // TrustGate (§6.2) — now fed a real classifier confidence via
   // diff-classify (Node 3b's second mode) instead of the old

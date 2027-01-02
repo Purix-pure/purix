@@ -1,4 +1,5 @@
 // R8-X (S6.10): the waivers are used only through the audited path, and every use is recorded.
+import { createConfigStore } from "../state/config.js";
 import { describe, it } from "node:test";
 import { expect } from "expect";
 import { mkdtempSync, writeFileSync } from "node:fs";
@@ -14,7 +15,7 @@ const w = (rule: string, extra: Partial<Waiver> = {}): Waiver => ({ id: `w-${rul
 const loaded = (...ws: Waiver[]): LoadedWaivers => ({ state: "ok", active: ws, expired: [], problems: [] });
 const recorder = () => { const log: WaiverUseRecord[] = []; return { log, audit: { record: (r: WaiverUseRecord) => { log.push(r); } } }; };
 const input = (extra: Partial<TrustGateInput> = {}): TrustGateInput => ({ confidence: 0.97, contractChanging: false, injectionSuspected: false, hasCoverage: false, testIntegrity: { flagged: false }, isolation: "network-namespace", ...extra });
-const tmp = (fn: (dir: string) => void): void => { const d = mkdtempSync(join(tmpdir(), "waiver-wiring-")); try { fn(d); } finally { safeRmSync(d, { recursive: true, force: true }); } };
+const tmp = (fn: (dir: string) => void): void => { const d = mkdtempSync(join(tmpdir(), "waiver-wiring-")); try { createConfigStore(d).set("auto-commit", true); fn(d); } finally { safeRmSync(d, { recursive: true, force: true }); } };
 const adv = { path: "package.json", line: 1, category: "Override Added", message: "an override was added" };
 
 describe("decideTrust", () => {
@@ -92,5 +93,17 @@ describe("waiveSecurityAdvisories", () => {
     const lines = waiverLines([{ advisory: adv, waiver: w("security:override-added") }], [{ rule: "trust:no-coverage", waiver: w("trust:no-coverage") }]);
     expect(lines[0]).toContain("waived by ana until 2027-01-31");
     expect(lines[1]).toContain("trust:no-coverage");
+  });
+});
+
+describe("writing without approval is opt-in", () => {
+  it("asks a person for a high-confidence change unless the project turned it on", () => {
+    const d = mkdtempSync(join(tmpdir(), "waiver-optin-"));
+    try {
+      const input = { confidence: 0.99, contractChanging: false, hasCoverage: true, testIntegrity: { flagged: false } };
+      expect(decideTrust(input, ["src/a.ts"], d).decision.action).toBe("human_confirm");
+      createConfigStore(d).set("auto-commit", true);
+      expect(decideTrust(input, ["src/a.ts"], d).decision.action).toBe("auto_commit");
+    } finally { safeRmSync(d, { recursive: true, force: true }); }
   });
 });

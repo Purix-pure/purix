@@ -89,7 +89,7 @@ Run `purix index` first. Adopt registers ownership only; it does not edit code.
 Examples:
   $ purix adopt src/billing/totals.ts
   $ purix adopt roundTotal
-  $ purix modify totals "round to 2 decimals"
+  $ purix change "round to 2 decimals" --component totals
 
 
 $ purix approve --help

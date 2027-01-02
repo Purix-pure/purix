@@ -79,7 +79,10 @@ export function registerToolsCommands(program: Command) {
         const noFiles = `(no project files found here; showing every language in the catalog: ${languages.join(", ")})`;
         if (opts.json) process.stderr.write(`${noFiles}\n`); else console.log(noFiles);
       }
-      const plan = broker.planForLanguages(deps, languages);
+      // Name the same test runner the verifier will use.
+      const { detectTestFramework, runnerToolId } = await import("@purix/core/verify/tests");
+      const framework = detectTestFramework(deps.baseDir ?? process.cwd(), []);
+      const plan = broker.planForLanguages(deps, languages, framework ? runnerToolId(framework) : undefined);
       if (opts.json) { await (await import("./data_commands_json.js")).toolsPlanJson(languages, allCatalogLanguages, plan.warning, plan.needs); return; }
       if (plan.warning) console.log(`⚠ ${plan.warning}`);
       for (const language of languages) {

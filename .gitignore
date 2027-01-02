@@ -109,3 +109,6 @@ purix-mcp-report.md
 
 # Run results of the live L2 eval and the WP-0.4 run sheet (eval/ holds the committed baseline and is not ignored)
 .eval/
+
+# Local test output: it contains machine paths
+*.log

@@ -114,7 +114,7 @@ A configuration present on one side only counts as not enough data for that conf
 
 ## The baseline
 
-The baseline is the `.jsonl` written by the WP-0.4 decision run (three trials), copied to `eval/l2-baseline.jsonl` and committed. Rows hold no reply text, so the file is safe to commit. Steps are in `docs/WP-0.4-RUN-SHEET-2026-12-09.md`.
+The baseline is the `.jsonl` written by the WP-0.4 decision run (three trials), copied to `eval/l2-baseline.jsonl` and committed. Rows hold no reply text, so the file is safe to commit. Steps are in `docs/internal/history/WP-0.4-RUN-SHEET-2026-12-09.md`.
 
 The result rows do not say which model produced them. When you commit the baseline, put the provider, the model tier setting and the date in the commit message, and make a new baseline whenever PD-4 changes the models. A candidate run against a baseline from a different model is a model comparison, not a regression check.
 

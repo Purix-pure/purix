@@ -1,4 +1,5 @@
 // src/sandbox/sandbox.ts
+import { readableFailure } from "./readable_failure.js";
 import { duplicationEnabled, measureChangeDuplication } from "../verify/duplication.js";
 import { changedLineNumbers, summarizeCoverage, type ChangedLineCoverage } from "../verify/changed_line_coverage.js";
 import { coverageSettings } from "../verify/coverage_policy.js"; // R3-E (S4.1)
@@ -430,7 +431,7 @@ export function verifyInSandbox(
         };
       }
       if (verifyRes.status === "fail") {
-        return withExcluded({ ...verifyRes, reason: verifyRes.reason + excludedNote, idiomFindings: [] });
+        return withExcluded({ ...verifyRes, reason: readableFailure(verifyRes.reason ?? "verification failed", tmpRoot) + excludedNote, idiomFindings: [] });
       }
       noteIsolation(verifyRes.isolation);
 
@@ -462,7 +463,7 @@ export function verifyInSandbox(
         };
       }
       if (testRes.status === "fail") {
-        return withExcluded({ status: "fail", reason: (testRes.reason ?? "tests failed") + excludedNote, idiomFindings: [], ...(testRes.infrastructure ? { infrastructure: testRes.infrastructure } : {}) });
+        return withExcluded({ status: "fail", reason: readableFailure(testRes.reason ?? "tests failed", tmpRoot) + excludedNote, idiomFindings: [], ...(testRes.infrastructure ? { infrastructure: testRes.infrastructure } : {}) });
       }
       noteIsolation(testRes.isolation);
       if (testRes.counts) {

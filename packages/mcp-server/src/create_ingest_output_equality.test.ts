@@ -2,7 +2,7 @@
 //
 // S1.1 remainder (round 3, session G) guard: `purix_create` and `purix_ingest` answer with the same words, and leave the same events
 // behind, before and after the shared review stage is added. The golden file was RECORDED FROM THE CODE BEFORE THAT CHANGE
-// (UPDATE_GOLDEN=1); the later re-record is reviewed line by line in docs/HANDOFF-2026-11-28-R3-G.md.
+// (UPDATE_GOLDEN=1); the later re-record is reviewed line by line in docs/internal/history/HANDOFF-2026-11-28-R3-G.md.
 // Model faked at fetch(); a fake `tsc` stands in for the compiler. Linux only; nothing here ran on Windows.
 import { describe, test, beforeEach, afterEach, after } from "node:test";
 import { expect } from "expect";

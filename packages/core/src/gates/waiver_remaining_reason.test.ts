@@ -1,6 +1,7 @@
 // R10-Z task 3: when a waiver neutralises one reason and a second reason remains, the decision names the remaining reason.
 // Round 9 found it by hand: with mid confidence waived and no isolation still applying, a person was asked to approve with no word that a second
 // reason existed. A waiver neutralises the reason it names; this makes the output say which reason is left. The decision itself is unchanged.
+import { createConfigStore } from "../state/config.js";
 import { describe, it } from "node:test";
 import { expect } from "expect";
 import { mkdtempSync } from "node:fs";
@@ -16,7 +17,7 @@ const w = (rule: string, extra: Partial<Waiver> = {}): Waiver => ({ id: `w-${rul
 const loaded = (...ws: Waiver[]): LoadedWaivers => ({ state: "ok", active: ws, expired: [], problems: [] });
 const recorder = () => { const log: WaiverUseRecord[] = []; return { log, audit: { record: (r: WaiverUseRecord) => { log.push(r); } } }; };
 const base: TrustGateInput = { confidence: 0.5, contractChanging: false, injectionSuspected: false, hasCoverage: true, testIntegrity: { flagged: false }, isolation: "none" };
-const tmp = (fn: (dir: string) => void): void => { const d = mkdtempSync(join(tmpdir(), "waiver-remaining-")); try { fn(d); } finally { safeRmSync(d, { recursive: true, force: true }); } };
+const tmp = (fn: (dir: string) => void): void => { const d = mkdtempSync(join(tmpdir(), "waiver-remaining-")); try { createConfigStore(d).set("auto-commit", true); fn(d); } finally { safeRmSync(d, { recursive: true, force: true }); } };
 
 describe("decideTrust: the reason that remains after a partial waiver", () => {
   it("mid confidence waived, no isolation still applies: the decision names no isolation and records nothing", () => {

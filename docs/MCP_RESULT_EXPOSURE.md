@@ -1,10 +1,10 @@
 # MCP result exposure, tool by tool (WP-5.1)
 
-**Update 2026-12-09:** the code changes for rows 4, 6, 7 and 8 are made (`docs/HANDOFF-2026-12-08-R3-S1.md`). The analysis below was written against the code **before** that change and is kept as it was; only the `file:line` references were re-pointed at the current `server.ts` (every quote moved down by 19 or 20 lines, three quotes of code that changed were rewritten and say so). Section 7a says what is now true, row by row. `scripts/spikes/check-exposure-quotes.mjs` reports 0 mismatched on the merged tree. Rows 1 and 11 (full view) still need a decision.
+**Update 2026-12-09:** the code changes for rows 4, 6, 7 and 8 are made (`docs/internal/history/HANDOFF-2026-12-08-R3-S1.md`). The analysis below was written against the code **before** that change and is kept as it was; only the `file:line` references were re-pointed at the current `server.ts` (every quote moved down by 19 or 20 lines, three quotes of code that changed were rewritten and say so). Section 7a says what is now true, row by row. `scripts/spikes/check-exposure-quotes.mjs` reports 0 mismatched on the merged tree. Rows 1 and 11 (full view) still need a decision.
 
 **Update 2026-12-27:** the `file:line` references were re-pointed at the current code. Two quotes of code that changed (the failed-ingest reply and the catalog line) were rewritten. The analysis was not redone against the changes made since.
 
-Date: 2026-12-06. Plan: Purix AI Layer Build and Fix Plan, WP-5.1 (closes SF-5). Base: `packages.zip` (the merged tree of `docs/HANDOFF-2026-12-06-PHASES-0-4-MERGE.md`, Purix 0.4.0-beta.5). **Read-only analysis: no source file was changed.** Nothing here was run against a real agent or a real model.
+Date: 2026-12-06. Plan: Purix AI Layer Build and Fix Plan, WP-5.1 (closes SF-5). Base: `packages.zip` (the merged tree of `docs/internal/history/HANDOFF-2026-12-06-PHASES-0-4-MERGE.md`, Purix 0.4.0-beta.5). **Read-only analysis: no source file was changed.** Nothing here was run against a real agent or a real model.
 
 ## Answer in short
 
@@ -209,7 +209,7 @@ data notice in text: false
 
 ### 13. `purix_tools`
 
-- **(a)** `server.ts:2215` `return textContent(formatPurposeResult(searchPurpose({ baseDir: process.cwd() }, String(purpose)), { agent: true }));`; the lines are catalog entries (`core/tools/broker.ts:313` `lines.push(\`  ${e.id.padEnd(11)} ${version.padEnd(8)} ${e.description}\`);`) and the agent's own `purpose` (200 characters).
+- **(a)** `server.ts:2215` `return textContent(formatPurposeResult(searchPurpose({ baseDir: process.cwd() }, String(purpose)), { agent: true }));`; the lines are catalog entries (`core/tools/broker.ts:325` `lines.push(\`  ${e.id.padEnd(11)} ${version.padEnd(8)} ${e.description}\`);`) and the agent's own `purpose` (200 characters).
 - **(b)** None from the repository: the catalog ships with Purix.
 - **(c)** C1.
 - **(d)** **Acceptable.**

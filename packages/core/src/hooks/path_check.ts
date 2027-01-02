@@ -39,7 +39,8 @@ export function commandResolves(command: string = "purix", env: NodeJS.ProcessEn
   const path = env.PATH ?? env.Path ?? "";
   const names = candidateNames(command, env);
   for (const dir of path.split(delimiter)) {
-    if (dir === "") continue;
+    // npx adds its own temporary folder for one run only; the agent that runs the hook later will not have it.
+    if (dir === "" || /[\\/]_npx[\\/]/.test(dir)) continue;
     for (const name of names) if (isRunnableFile(join(dir.replace(/^"(.*)"$/, "$1"), name))) return true;
   }
   return false;

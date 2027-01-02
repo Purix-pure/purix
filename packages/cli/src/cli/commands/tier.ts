@@ -36,7 +36,7 @@ export function registerTierCommands(program: Command) {
       console.log(`  Audit export:           ${ent.auditExport ? "✅" : "❌"}`);
       console.log(`  Webhooks:               ${ent.webhooks ? "✅" : "❌"}`);
       if (ent.tier === "free") {
-        console.log(`\nRun "purix login" to upgrade.`);
+        console.log(`\nPro cannot be bought during this beta. If you already have it, run "purix login".`);
       }
     });
 }

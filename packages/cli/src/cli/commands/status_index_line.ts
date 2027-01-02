@@ -1,6 +1,6 @@
 // packages/cli/src/cli/commands/status_index_line.ts
 //
-// D-b (decided 2026-11-08, docs/DECISIONS-2026-11-08.md): `purix status` does not list the aggregate `purix-codebase-index` row as a
+// D-b (decided 2026-11-08, docs/internal/history/DECISIONS-2026-11-08.md): `purix status` does not list the aggregate `purix-codebase-index` row as a
 // component. It is Purix's own listing of indexed files, and nothing governs those files until one is adopted. It is shown as one
 // separate "indexed files" line instead. Pure functions, so the split and the wording are tested without a store.
 import type { ManifestEntry } from "@purix/core/manifest/schema";

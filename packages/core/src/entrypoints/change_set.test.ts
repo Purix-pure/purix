@@ -5,6 +5,7 @@
 // earlier results, the code (not the model) decides names and files, a bad step stops the set before more model calls are spent, a failing
 // set names the guilty step (every position of a five-step set, with a failure that shows up in a file no step touched), the strictest step
 // decides, a create or an adopt always asks a person, one override record covers the set, and nothing is ever landed.
+import { createConfigStore } from "../state/config.js";
 import { describe, it, beforeEach, afterEach } from "node:test";
 import { expect } from "expect";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, readdirSync, rmSync, symlinkSync, statSync } from "node:fs";
@@ -58,6 +59,7 @@ const PASS: VerificationResult = { status: "pass", isolation: "os-sandbox", notT
 
 function makeFixture(componentIds: string[] = ["a", "b", "c", "d", "e"]): Fixture {
   const dir = mkdtempSync(join(tmpdir(), "purix-cs-"));
+  createConfigStore(dir).set("auto-commit", true);
   mkdirSync(join(dir, "src"), { recursive: true });
   symlinkSync(NODE_MODULES, join(dir, "node_modules"));
   writeFileSync(join(dir, "package.json"), '{"name":"cs","type":"module"}');

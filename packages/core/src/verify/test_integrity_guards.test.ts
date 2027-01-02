@@ -1,4 +1,4 @@
-// S2.9 leftovers (R3 session E). Each pattern was first found in real public test suites (counts in docs/HANDOFF-2026-11-28-R3-E.md);
+// S2.9 leftovers (R3 session E). Each pattern was first found in real public test suites (counts in docs/internal/history/HANDOFF-2026-11-28-R3-E.md);
 // the controls show that an unchanged file, or a harmless neighbour of the pattern, stays quiet.
 import { describe, it } from "node:test";
 import { expect } from "expect";

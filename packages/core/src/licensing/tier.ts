@@ -277,7 +277,7 @@ export function requireEntitlement(feature: keyof Omit<Entitlements, "tier" | "c
   const ent = getEntitlements();
   if (!ent[feature]) {
     throw new Error(
-      `"${feature}" is a Pro feature. Current tier: ${ent.tier}. Run "purix login" to check your entitlements, or upgrade.`
+      `"${feature}" is a Pro feature. Current tier: ${ent.tier}. Pro cannot be bought during this beta. If you already have it, run "purix login".`
     );
   }
 }
