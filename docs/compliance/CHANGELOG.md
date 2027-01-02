@@ -8,8 +8,6 @@ same version number.
 
 ## [Unreleased]
 
-## [0.4.0-beta.8]
-
 ### Fixes from the 0.4.0-beta.7 package test
 
 - **Connect through npx:** `npx @purix/cli connect` now writes an `npx` command with the version pinned, and does not install hooks when `purix` is not on PATH (they would have blocked every edit).

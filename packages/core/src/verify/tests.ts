@@ -97,14 +97,26 @@ export function runnerToolId(framework: TestFramework): "jest" | "vitest" | "moc
   return framework === "node:test" ? "tsx" : framework;
 }
 
-/** `node --test` runs plain JavaScript tests by itself; only TypeScript tests need tsx. */
+/** Plain JavaScript tests run with node alone, so a project without tsx can still run them. */
 const PLAIN_JS_TEST = /\.[cm]?js$/i;
+const IMPORTS_TS = /["']\.{1,2}\/[^"'\n]*\.[cm]?tsx?["']/;
+
+/** A .js test that imports TypeScript needs tsx: Node before 22.18 cannot load it by itself. */
+function runsOnPlainNode(baseDir: string, testFiles: readonly string[]): boolean {
+  return testFiles.length > 0 && testFiles.every((f) => {
+    if (!PLAIN_JS_TEST.test(f)) return false;
+    try {
+      return !IMPORTS_TS.test(readFileSync(resolve(baseDir, f), "utf-8"));
+    } catch {
+      return true; // not readable here: the run itself will say what is wrong
+    }
+  });
+}
 
 export function locateRunner(baseDir: string, framework: TestFramework, testFiles: readonly string[] = []): ToolLocation | null {
-  if (framework === "node:test" && testFiles.length > 0 && testFiles.every((f) => PLAIN_JS_TEST.test(f))) {
-    return { id: "node", command: [process.execPath], source: "project" } as ToolLocation;
-  }
-  return locateTool({ baseDir }, runnerToolId(framework));
+  const tool = locateTool({ baseDir }, runnerToolId(framework));
+  if (tool || framework !== "node:test" || !runsOnPlainNode(baseDir, testFiles)) return tool;
+  return { id: "node", command: [process.execPath], source: "project" } as ToolLocation;
 }
 
 export function detectTestFramework(baseDir: string, testFiles: string[]): TestFramework | null {

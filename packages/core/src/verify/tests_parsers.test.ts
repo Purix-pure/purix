@@ -73,6 +73,20 @@ describe("locateRunner / runnerToolId", () => {
     expect(runnerToolId("mocha")).toBe("mocha");
     expect(runnerToolId("node:test")).toBe("tsx");
   });
+  it("runs plain .js tests on node only without tsx, and never one that imports TypeScript", () => {
+    const dir = mkdtempSync(join(tmpdir(), "purix-js-"));
+    try {
+      writeFileSync(join(dir, "a.test.js"), 'import { a } from "./a.js";\n');
+      writeFileSync(join(dir, "b.test.js"), 'import { b } from "./b.ts";\n');
+      expect(locateRunner(dir, "node:test", ["a.test.js"])?.command).toEqual([process.execPath]);
+      expect(locateRunner(dir, "node:test", ["a.test.js", "b.test.js"])).toBeNull();
+      mkdirSync(join(dir, "node_modules", ".bin"), { recursive: true });
+      writeFileSync(join(dir, "node_modules", ".bin", "tsx"), "");
+      expect(locateRunner(dir, "node:test", ["a.test.js"])?.command).toEqual([join(dir, "node_modules", ".bin", "tsx")]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
+  });
   it("finds the project's own runner, and returns null (never a package-runner fallback) when there is none", () => {
     const dir = mkdtempSync(join(tmpdir(), "purix-tsx-"));
     try {
