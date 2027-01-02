@@ -8,6 +8,8 @@ same version number.
 
 ## [Unreleased]
 
+## [0.4.0-beta.8]
+
 ### Fixes from the 0.4.0-beta.7 package test
 
 - **Connect through npx:** `npx @purix/cli connect` now writes an `npx` command with the version pinned, and does not install hooks when `purix` is not on PATH (they would have blocked every edit).
@@ -17,7 +19,7 @@ same version number.
 - **Changed:** writing without approval is now off by default. Turn it on from a terminal with `purix config set auto-commit true`. A changed export now counts as a contract change whatever the model answered.
 - **Security gate:** SQL and shell strings are followed through variables inside one function (TypeScript, JavaScript, Python). Passwords under `dbPassword` / `DB_PASSWORD` names, passwords with a placeholder word glued inside, and `os.system('..' + x)` are found. `run()` without SQL text and Python `%s` parameters are no longer blocked.
 - **Tests in `test/` or `tests/`:** `adopt` includes tests that import the file directly; `ingest` asks to link one.
-- **First run:** missing Python tools are named together; `tools plan` names the runner the verifier uses; JavaScript `node:test` files no longer need `tsx`.
+- **First run:** missing Python tools are named together; `tools plan` names the runner the verifier uses; plain JavaScript `node:test` files run without `tsx` when it is not installed (a `.js` test that imports TypeScript still uses it).
 - **Messages:** an open pipe no longer hangs a prompt; `| head` no longer crashes; unknown settings are refused; provider connection errors say where and why; `help <command> <subcommand>` works.
 
 ### Changed
